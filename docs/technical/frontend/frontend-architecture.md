@@ -1,3 +1,11 @@
+---
+id: frontend-architecture
+status: current
+last_reviewed: 2026-11-29
+type: reference
+scope: frontend/src
+---
+
 # Architektura Frontendu
 
 ## Stan serwerowy i cache
@@ -38,7 +46,18 @@
 - Globalny popup musi mieścić się na małych ekranach bez poziomego przewijania.
 - Komunikat korzysta z `role="status"` i `aria-live="polite"`, aby był ogłaszany
   przez technologie asystujące bez przejmowania fokusu.
-- Pozostałe zasady układu opisuje `frontend-responsive-layout.md`.
+
+### Układ
+
+Widoki mają działać bez poziomego przewijania strony na telefonie i zachować gęsty układ na desktopie.
+
+- Widoki chronione używają `PageShell` (stały panel boczny na desktopie, górny pasek i wysuwane
+  menu na mobile; `Sidebar` zamyka drawer po nawigacji).
+- Listy CRUD używają `DataTable`: od breakpointu `md` tabela, poniżej karty z etykietami pól.
+  Kolumna może mieć `mobileLabel` lub `hideOnMobile`.
+- Formularze i filtry schodzą do jednej kolumny na małych ekranach; pola i przyciski mają
+  wysokość co najmniej ok. `40px`.
+- `GroupsPage` ma osobne prezentacje mobilne (przypisania, karty BO, konfiguracja grupy).
 
 ## Moduł ankiet
 

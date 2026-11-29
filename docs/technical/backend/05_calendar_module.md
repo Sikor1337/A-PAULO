@@ -1,4 +1,12 @@
-# PAP-49 — moduł Wydarzeń i iCalendar
+---
+id: backend-calendar
+status: current
+last_reviewed: 2026-11-29
+type: reference
+scope: backend/modules/calendar
+---
+
+# Moduł `calendar` — wydarzenia i iCalendar
 
 ## Architektura backendu
 

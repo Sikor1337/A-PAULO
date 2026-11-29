@@ -1,0 +1,68 @@
+---
+id: backend-rest-api-contract
+status: current
+last_reviewed: 2026-11-29
+type: reference
+scope: backend/api
+---
+
+# Kontrakt REST API
+
+Opisuje to, co API faktycznie robi. Szczegóły endpointów: OpenAPI pod `/docs` uruchomionego backendu.
+Zmiana konwencji poniżej = aktualizacja tego pliku.
+
+## Konwencje
+
+- Prefiks `/api/v1`. **Wyjątek:** `/auth/*` (logowanie, rejestracja, odświeżanie tokenu) leży poza
+  prefiksem — zachowane dla wstecznej zgodności. Nowa wersja API tylko przy zmianie łamiącej
+  (usunięcie/zmiana pola, endpointu lub semantyki); dodanie opcjonalnego pola lub endpointu
+  łamiące nie jest.
+- Zasoby w liczbie mnogiej, hierarchia zwykle `/{zasób}/{id}/{podzasób}`
+  (np. `GET /beneficiaries/{id}/audit`); dla podzasobów-słowników dopuszczalny kolejny `/{klucz}`
+  (np. `.../submissions/{id}/onboarding-meetings/{type}`).
+- Metody: `GET` odczyt, `POST` tworzenie, `PATCH` częściowa edycja, `PUT` podmiana kolekcji lub
+  relacji (np. uprawnienia grupy, członkowie grupy, pola ankiety), `DELETE` usunięcie. Akcje poza
+  CRUD: `POST /{zasób}/{id}/{akcja}` (np. `POST /calendar/events/{id}/cancel`).
+- Pola JSON w `snake_case`, daty ISO 8601, pola nullable zwracane jawnie jako `null`.
+
+## Odpowiedzi
+
+- Pojedynczy zasób: płaski obiekt. Kolekcja: **goła tablica**. Wyjątek:
+  `GET /attachments/bo-cards` zwraca `{items, total, skip, limit}`.
+- Paginacja: `skip` (≥ 0) + `limit` (domyślnie 100, maks. 1000). Endpointy `/…/audit`:
+  `limit` (maks. 200) + `offset`. Wartość spoza zakresu → `422`.
+- Filtry jako parametry zapytania; nazwy zależą od zasobu.
+- `DELETE` zwraca `200 {"message": ...}` (moduł `pi`) lub `204` (m.in. `calendar`, `security`);
+  nowe endpointy: `204`.
+
+## Błędy
+
+Każdy błąd ma ciało `{"detail": ...}`:
+
+| Kod | Kiedy | `detail` |
+|---|---|---|
+| 400 | niepoprawna operacja domenowa | tekst |
+| 401 | brak/niepoprawny token, błędne dane logowania | tekst |
+| 403 | brak permission | tekst |
+| 404 | zasób nie istnieje | tekst |
+| 409 | konflikt (np. duplikat) | tekst |
+| 422 | walidacja Pydantic/FastAPI | lista błędów pól |
+| 429 | limit żądań (publiczne formularze rekrutacji), nagłówek `Retry-After` | tekst |
+| 500 | nieobsłużony wyjątek | `"Internal server error"` |
+
+## Autoryzacja
+
+Domyślnie Bearer JWT, a dostęp do endpointu wynika z permissions grup użytkownika
+([03_permissions.md](03_permissions.md)). Frontend nigdy nie zastępuje kontroli backendowej.
+
+**Wyjątki bez JWT** (chronione tokenem):
+- publiczne endpointy rekrutacyjne — token w nagłówku `X-Recruitment-Token` + rate limit,
+- feed iCalendar `GET /api/v1/calendar-feeds/{token}.ics` — token w URL
+  ([05_calendar_module.md](05_calendar_module.md)).
+
+Nowy endpoint publiczny wymaga takiego samego tokenu i opisu tutaj.
+
+## Operacje długotrwałe
+
+Brak wzorca zadań asynchronicznych — operacje są synchroniczne. Zmiana tej zasady wymaga
+opisania kontraktu tutaj.

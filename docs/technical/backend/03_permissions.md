@@ -1,4 +1,12 @@
-# PAP-58 — grupy użytkowników i permissions
+---
+id: backend-permissions
+status: current
+last_reviewed: 2026-11-29
+type: reference
+scope: backend/modules/security
+---
+
+# Grupy użytkowników i permissions
 
 ## Cel i rozdzielenie domen
 

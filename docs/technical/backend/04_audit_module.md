@@ -1,4 +1,12 @@
-# PAP-78: moduł audytowy
+---
+id: backend-audit
+status: current
+last_reviewed: 2026-11-29
+type: reference
+scope: backend/modules/audit
+---
+
+# Moduł `audit`
 
 ## Cel i granice
 

@@ -30,8 +30,9 @@ Backend wymaga PostgreSQL i `backend/.env` (`DATABASE_URL`, `SECRET_KEY` są wym
 - `frontend/src/{pages,components,hooks,services,stores,types}/` — Zustand (stan), TanStack
   Query + Axios (API).
 
-Przed zmianami czytaj: `docs/backend-architecture.md`, `docs/frontend-architecture.md`,
-`docs/rest-api-contract.md`, `docs/permissions-architecture.md`.
+Dokumentacja: zacznij od `docs/00_KNOWLEDGE-MAP.md` (jedyny punkt wejścia). Przed zmianami czytaj
+`docs/technical/backend/01_backend-architecture.md`, `docs/technical/backend/02_rest-api-contract.md`,
+`docs/technical/backend/03_permissions.md` i `docs/technical/frontend/frontend-architecture.md`.
 
 ## Constraints
 

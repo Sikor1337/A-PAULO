@@ -1,3 +1,11 @@
+---
+id: archive-google-calendar-spike
+status: archived
+last_reviewed: 2026-11-29
+type: spike
+scope: archive
+---
+
 # PAP-57 — analiza integracji z Google Calendar
 
 - **Status:** spike / analiza techniczna

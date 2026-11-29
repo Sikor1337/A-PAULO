@@ -1,3 +1,11 @@
+---
+id: archive-email-spike
+status: archived
+last_reviewed: 2026-11-29
+type: spike
+scope: archive
+---
+
 # PAP-86 [SPIKE] Rejestracja z prawdziwymi mailami — wybór serwisu
 
 Cel: rejestracja ma wysyłać mail z potwierdzeniem konta (a docelowo też reset

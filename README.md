@@ -78,11 +78,8 @@ Frontend działa pod adresem `http://localhost:5173`.
 
 ## Dokumentacja
 
-- [Wymagania biznesowe](docs/business-requirements.md)
-- [Architektura backendu](docs/backend-architecture.md)
-- [Architektura frontendu](docs/frontend-architecture.md)
-- [Plan hostingu](docs/hosting-PLAN.md)
-- [Responsywny layout frontendu](docs/frontend-responsive-layout.md)
+Punkt wejścia: [Mapa wiedzy](docs/00_KNOWLEDGE-MAP.md) — wymagania biznesowe, architektura backendu
+i frontendu, kontrakt REST, uprawnienia, dokumenty modułów, archiwum spike'ów.
 
 ## Testy
 
