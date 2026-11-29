@@ -13,7 +13,7 @@ Jedyny punkt wejścia do `docs/`. Zanim czegokolwiek szukasz, zacznij tutaj. Dok
 **stan systemu**; przy sprzeczności z kodem wygrywa kod, a sprzeczność jest defektem docs.
 
 Pliki mają front-matter: `id`, `status` (`current` / `archived`), `type`, `scope`,
-`last_reviewed` (wyjątki: wymagania biznesowe i plan hostingu — treść celowo bez zmian, bez front-matter). Zmieniasz zachowanie opisane w dokumencie → zaktualizuj dokument i `last_reviewed`.
+`last_reviewed` (wyjątki bez front-matter: wymagania biznesowe — zmieniane tylko na jawną decyzję właściciela produktu; plan hostingu — treść bez zmian). Zmieniasz zachowanie opisane w dokumencie → zaktualizuj dokument i `last_reviewed`.
 
 ## Od czego zacząć
 
@@ -47,6 +47,16 @@ Pliki mają front-matter: `id`, `status` (`current` / `archived`), `type`, `scop
 |---|---|
 | [architektura](./technical/frontend/frontend-architecture.md) | stan serwerowy, sesja, zimny start backendu, responsywność, ankiety |
 
+## Decyzje (`decisions/`)
+
+Wpisy zaakceptowane przez właściciela produktu (2026-11-29). Tylko „dlaczego" — „jak" jest
+w dokumentach technicznych.
+
+| Zakres | Wpisy |
+|---|---|
+| ADR (techniczne) | [decisions/adr/](./decisions/adr/) — 0001–0005: architektura i stos backendu, autoryzacja, audyt, feed iCalendar, formularze rekrutacji |
+| BDR (biznesowe) | [decisions/bdr/](./decisions/bdr/) — 0001–0003: grupy zamiast ról, obieg kart BO, edycja in-place i need-to-know |
+
 ## Archiwum (`archive/`)
 
 Spike'i i plany z już podjętymi decyzjami — kontekst historyczny, **nie opis stanu**.
@@ -59,6 +69,7 @@ Spike'i i plany z już podjętymi decyzjami — kontekst historyczny, **nie opis
 
 ## Czego tu nie ma
 
-- Słownika domeny (`CONTEXT.md`) i rejestru decyzji (ADR) — jeszcze nie istnieją.
+- Słownika domeny (`CONTEXT.md`) — jeszcze nie istnieje.
+- Decyzji o RODO i retencji danych, hostingu oraz dostawcy e-maili — nie spisano (hosting: tylko archiwum).
 - Dokumentów modułów `pi`, `core_data`, `departments`, `tasks`, `attachments`, `bug_reports`.
 - Runbooków wdrożeniowych (stan hostingu: tylko w archiwum).

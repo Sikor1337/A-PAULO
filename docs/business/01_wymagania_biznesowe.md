@@ -75,11 +75,11 @@ Kluczowym aspektem MVP jest **efektywność zarządzania danymi**.
 
 ## 2.1 Definicja Ról Systemowych
 
-System musi rozróżniać i wymuszać następujące poziomy dostępu. Hierarchia jest liniowa: wyższa rola dziedziczy podstawowe widoki niższej, ale posiada szerszy zakres danych.
+Dostęp opiera się na **grupach użytkowników z permissions** (konfigurowalnych przez administratora), a nie na sztywnych rolach systemowych. Poniższe role to domyślny, docelowy zestaw grup z ich zasięgiem danych: wyższa rola ma szerszy zakres danych niż niższa.
 
 ### 2.1.1. Administrator (Superuser)
 *   **Zasięg:** Cały system.
-*   **Uprawnienia:** Pełny dostęp do bazy danych, zarządzanie użytkownikami, konfiguracja słowników, dostęp do panelu Django Admin.
+*   **Uprawnienia:** Pełny dostęp do bazy danych, zarządzanie użytkownikami, konfiguracja słowników, dostęp do panelu administracyjnego w aplikacji (Ustawienia).
 
 ### 2.1.2. Koordynator Działu (np. Koo Pomocy Indywidualnej)
 *   **Zasięg:** Cały dział (wszyscy podopieczni i wszyscy wolontariusze).
