@@ -20,10 +20,6 @@ start-dev.bat
 # Claude Code local config (per-developer)
 .claude/settings.local.json
 
-
-
-
-
-CLAUDE.md
-.claude/
 AGENTS.md
+.claude/
+.github/

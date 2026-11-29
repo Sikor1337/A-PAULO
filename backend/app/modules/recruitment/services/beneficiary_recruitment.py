@@ -31,8 +31,7 @@ from app.modules.recruitment.services.form_fields import (
 
 
 class BeneficiaryRecruitmentService(
-    ConfigurableFormFieldService,
-        RecruitmentFieldDraft
+    ConfigurableFormFieldService[BeneficiaryRecruitmentField, RecruitmentFieldDraft]
 ):
     def __init__(
         self,
