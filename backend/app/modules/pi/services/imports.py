@@ -166,7 +166,7 @@ VOLUNTEER_COLUMNS: tuple[ColumnSpec, ...] = (
     ColumnSpec(
         "Status",
         "status",
-        lambda r, h: r.choice(h, VolunteerStatus, VolunteerStatus.AKTYWNY),
+        lambda r, h: r.choice(h, VolunteerStatus, VolunteerStatus.NOWY),
     ),
     ColumnSpec(
         "Data przystąpienia",

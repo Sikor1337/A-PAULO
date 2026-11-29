@@ -48,6 +48,20 @@ def test_import_volunteers_happy_path(api_client) -> None:
     assert jan["join_date"].startswith("2026-02-15")
 
 
+def test_csv_import_defaults_volunteer_status_nowy(api_client) -> None:
+    csv_text = (
+        "Imię i nazwisko;Email;Status\r\n"
+        "Ewa Domyślna;ewa.domyslna@example.com;\r\n"
+    )
+    response = _upload(api_client, "/api/v1/imports/volunteers", csv_text)
+    assert response.status_code == 200
+    assert response.json()["imported"] == 1
+
+    listing = api_client.get("/api/v1/volunteers").json()
+    ewa = next(v for v in listing if v["email"] == "ewa.domyslna@example.com")
+    assert ewa["status"] == "Nowy"
+
+
 def test_import_volunteers_comma_delimiter(api_client) -> None:
     csv_text = "Imię i nazwisko,Email\r\nOla Przecinek,ola.przecinek@example.com\r\n"
     response = _upload(api_client, "/api/v1/imports/volunteers", csv_text)

@@ -10,6 +10,12 @@ scope: backend/modules/audit
 
 ## Cel i granice
 
+Wersjonowana historia pól „bieżące informacje” i „informacje o wolontariuszu” (tabela
+`pi_info_history_entries` w module `pi`) jest osobnym mechanizmem obok audytu: wpis historii i wpis
+audytu trafiają do tej samej transakcji, a pola wchodzą do snapshotów `*_audit_state`. Zob. ADR-0006.
+Audyt grupy filtruje klucze informacji o podopiecznym dla użytkowników bez `CAN_VIEW_BENEFICIARIES`
+(kopia odpowiedzi; zapisane zdarzenia nie są zmieniane).
+
 Moduł `app.modules.audit` jest niezależnym, append-only magazynem historii zmian.
 Nie zna reguł uprawnień modułów biznesowych i nie wystawia własnego publicznego API.
 Endpoint historii należy do modułu będącego właścicielem danych, np.

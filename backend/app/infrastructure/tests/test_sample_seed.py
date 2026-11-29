@@ -98,3 +98,16 @@ def test_sample_seed_restores_expected_people_and_group_assignments(
     assert (
         db_session.scalar(select(func.count()).select_from(RecruitmentSubmission)) == 5
     )
+
+
+def test_sample_seed_populates_current_info_and_volunteer_info(
+    db_session: Session,
+) -> None:
+    load_sample_data(db_session)
+
+    beneficiaries = db_session.scalars(select(Beneficiary)).all()
+    assignments = db_session.scalars(select(BeneficiaryAssignment)).all()
+
+    assert beneficiaries
+    assert all(item.current_info for item in beneficiaries)
+    assert all(item.volunteer_info for item in assignments)

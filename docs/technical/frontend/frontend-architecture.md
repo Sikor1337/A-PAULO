@@ -59,6 +59,20 @@ Widoki mają działać bez poziomego przewijania strony na telefonie i zachować
   wysokość co najmniej ok. `40px`.
 - `GroupsPage` ma osobne prezentacje mobilne (przypisania, karty BO, konfiguracja grupy).
 
+## Kolory, kolumny grup i sortowanie
+
+- Kolory statusów podopiecznych i wolontariuszy to stałe mapy w `lib/statusColors.ts` (każdy status
+  inny kolor w obrębie mapy). Kolor grupy pochodzi z API (`color`), a paleta wyboru jest w
+  `lib/groupColors.ts` i musi odpowiadać `GROUP_COLOR_PALETTE` w backendzie.
+- `GroupsPage` ma wspólną kolejność kolumn w `features/groups/groupTableColumns.ts`: Podopieczny,
+  Bieżące informacje, Wolontariusz, Informacje o wolontariuszu. Do API trafia `current_info` tylko dla
+  zmienionych wierszy.
+- Lista podopiecznych sortuje po stronie frontendu (`features/beneficiaries/beneficiarySort.ts`):
+  domyślnie OBECNY na górze, potem ostatni wyraz nazwy; kolumna Nr sortuje liczbowo. Lista jest
+  pobierana z `limit=1000`, bo sortowanie wymaga pełnego zbioru.
+- Modal „Historia” (`HistoryButton`) scala audyt z wpisami historii informacji i toleruje
+  niedostępność jednego źródła.
+
 ## Moduł ankiet
 
 - Wspólne elementy ankiet znajdują się w `frontend/src/features/surveys` i nie

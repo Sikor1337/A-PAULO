@@ -38,9 +38,6 @@ class DepartmentListItem(BaseModel):
 
 class DepartmentMemberResponse(BaseModel):
     """A volunteer belonging to a department.
-
-    `status` is the volunteer's own status (Aktywny/Były); `membership_status`
-    is the department membership lifecycle (PENDING/ACTIVE, PAP-91).
     """
 
     id: int

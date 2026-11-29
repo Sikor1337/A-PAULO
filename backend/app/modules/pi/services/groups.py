@@ -9,17 +9,31 @@ from app.modules.pi.audit_state import (
     group_audit_state,
 )
 from app.modules.pi.models.group import BeneficiaryAssignment, Group
+from app.modules.pi.models.history import (
+    INFO_FIELD_CURRENT_INFO,
+    INFO_FIELD_VOLUNTEER_INFO,
+    InfoHistoryEntry,
+)
 from app.modules.pi.repositories.groups import (
     BeneficiaryAssignmentRepository,
     GroupRepository,
 )
+from app.modules.pi.repositories.history import InfoHistoryRepository
+from app.modules.pi.services.info_history import record_previous_value
+
+CURRENT_INFO_AUDIT_KEY = "current_info"
+CURRENT_INFO_LABEL_PREFIX = "informacje o podopiecznym ("
 
 
-def _assignments_state(detail: dict) -> dict:
+def _assignments_state(
+    detail: dict, current_info_ids: set[int] | None = None
+) -> dict:
     """Flatten group assignments into per-beneficiary audit keys.
 
     One key per beneficiary (volunteer list) and one per beneficiary/volunteer
-    pair (additional info), so the audit delta only surfaces what changed.
+    pair (volunteer info), so the audit delta only surfaces what changed.
+    ``current_info_ids`` limits which beneficiaries get a current-info key
+    (None = all); empty values are never tracked.
     """
     state: dict = {}
     for item in detail.get("beneficiaries", []):
@@ -28,21 +42,65 @@ def _assignments_state(detail: dict) -> dict:
             vol["full_name"] + (" — główny" if vol["is_main"] else "")
             for vol in volunteers
         ]
+        if item.get("current_info") and (
+            current_info_ids is None or item["id"] in current_info_ids
+        ):
+            # The id keeps the key unique when beneficiaries share a name.
+            label = f"{item['full_name']} #{item['id']})"
+            state[f"{CURRENT_INFO_LABEL_PREFIX}{label}"] = item["current_info"]
         for vol in volunteers:
             # Only track non-empty info; otherwise adding/removing a volunteer
             # produces noise entries like "informacje (...): — → —".
-            if vol["additional_info"]:
+            if vol["volunteer_info"]:
                 key = f"informacje ({item['full_name']} / {vol['full_name']})"
-                state[key] = vol["additional_info"]
+                state[key] = vol["volunteer_info"]
     return state
+
+
+def mask_detail(detail: dict, can_view_beneficiaries: bool) -> dict:
+    """Return a copy of a group detail safe for the caller's permissions."""
+    if can_view_beneficiaries:
+        return detail
+    return {
+        **detail,
+        "beneficiaries": [
+            {**item, "current_info": None} for item in detail.get("beneficiaries", [])
+        ],
+    }
+
+
+def visible_group_audit_changes(events: list, can_view_beneficiaries: bool) -> list[dict]:
+    """Per event, a copy of its changes limited to what the caller may see."""
+    return [
+        filter_group_audit_changes(dict(event.changes), can_view_beneficiaries)
+        for event in events
+    ]
+
+
+def filter_group_audit_changes(changes: dict, can_view_beneficiaries: bool) -> dict:
+    """Drop beneficiary current-info keys from audit changes without VIEW."""
+    if can_view_beneficiaries:
+        return changes
+    return {
+        key: value
+        for key, value in changes.items()
+        if key != CURRENT_INFO_AUDIT_KEY
+        and not key.startswith(CURRENT_INFO_LABEL_PREFIX)
+    }
 
 
 class GroupService:
     """Service for group operations."""
 
-    def __init__(self, repo: GroupRepository, audit: AuditPort):
+    def __init__(
+        self,
+        repo: GroupRepository,
+        audit: AuditPort,
+        history: InfoHistoryRepository,
+    ):
         self.repo = repo
         self.audit = audit
+        self.history = history
 
     def _record(
         self,
@@ -98,6 +156,57 @@ class GroupService:
                 )
             )
 
+    @staticmethod
+    def _strip_current_info(assignments: list[dict]) -> list[dict]:
+        return [{**row, "current_info": None} for row in assignments]
+
+    def _record_info_history(
+        self,
+        actor: User,
+        old_current: dict[int, str],
+        old_volunteer: dict[tuple[int, int], str],
+        detail: dict,
+        can_manage_beneficiaries: bool,
+    ) -> None:
+        """Add history entries for changed info fields (same transaction)."""
+        for item in detail.get("beneficiaries", []):
+            beneficiary_id = item["id"]
+            if can_manage_beneficiaries and beneficiary_id in old_current:
+                record_previous_value(
+                    self.history,
+                    field=INFO_FIELD_CURRENT_INFO,
+                    beneficiary_id=beneficiary_id,
+                    volunteer_id=None,
+                    previous_value=old_current[beneficiary_id],
+                    new_value=item["current_info"] or "",
+                    actor=actor,
+                )
+            for vol in item.get("volunteers", []):
+                pair = (beneficiary_id, vol["id"])
+                if pair not in old_volunteer:
+                    continue
+                record_previous_value(
+                    self.history,
+                    field=INFO_FIELD_VOLUNTEER_INFO,
+                    beneficiary_id=beneficiary_id,
+                    volunteer_id=vol["id"],
+                    previous_value=old_volunteer[pair],
+                    new_value=vol["volunteer_info"],
+                    actor=actor,
+                )
+
+    @staticmethod
+    def _current_info_ids(
+        detail: dict, old_current: dict[int, str], old_ids: set[int]
+    ) -> set[int]:
+        """Beneficiaries whose current info belongs in the group audit state."""
+        return {
+            item["id"]
+            for item in detail.get("beneficiaries", [])
+            if item["id"] in old_ids
+            or (item.get("current_info") or "") != old_current.get(item["id"], "")
+        }
+
     def get_group_by_id(self, group_id: int) -> Group:
         """Get group by ID or raise NotFoundError."""
         group = self.repo.get_by_id(group_id)
@@ -117,13 +226,20 @@ class GroupService:
         count = self.repo.count(name=name)
         return groups, count
 
-    def create_group(self, actor: User, **kwargs) -> dict:
-        """Create new group with optional assignments."""
+    def create_group(
+        self, actor: User, *, can_manage_beneficiaries: bool, **kwargs
+    ) -> dict:
+        """Create new group with optional assignments (returns unmasked detail)."""
         try:
             assignments = kwargs.pop("assignments", [])
-            beneficiary_states = self._capture_beneficiaries(
-                {row["beneficiary"] for row in assignments}
-            )
+            if not can_manage_beneficiaries:
+                assignments = self._strip_current_info(assignments)
+            beneficiary_ids = {row["beneficiary"] for row in assignments}
+            beneficiary_states = self._capture_beneficiaries(beneficiary_ids)
+            old_current = {
+                key: state["current_info"] for key, state in beneficiary_states.items()
+            }
+            old_volunteer = self.repo.volunteer_infos_for(beneficiary_ids)
             group = self.repo.create(**kwargs)
             self.repo.flush()
             self.repo.refresh(group)
@@ -132,30 +248,46 @@ class GroupService:
             detail = self.get_group_detail(group.id)
             self._record_beneficiary_changes(beneficiary_states, group.id, actor)
             new_state = group_audit_state(group)
-            new_state.update(_assignments_state(detail))
+            new_state.update(
+                _assignments_state(
+                    detail, self._current_info_ids(detail, old_current, set())
+                )
+            )
             self._record("CREATE", group.id, actor, {}, new_state)
+            self._record_info_history(
+                actor, old_current, old_volunteer, detail, can_manage_beneficiaries
+            )
             self.repo.commit()
             return detail
         except Exception:
             self.repo.rollback()
             raise
 
-    def update_group(self, group_id: int, actor: User, **kwargs) -> dict:
-        """Update group with optional assignments."""
+    def update_group(
+        self, group_id: int, actor: User, *, can_manage_beneficiaries: bool, **kwargs
+    ) -> dict:
+        """Update group with optional assignments (returns unmasked detail)."""
         try:
             assignments = kwargs.pop("assignments", None)
+            if assignments is not None and not can_manage_beneficiaries:
+                assignments = self._strip_current_info(assignments)
             group = self.get_group_by_id(group_id)
             old_detail = self.get_group_detail(group_id)
             old_state = group_audit_state(group)
             old_state.update(_assignments_state(old_detail))
-            affected_beneficiary_ids = {
-                item["id"] for item in old_detail.get("beneficiaries", [])
-            }
+            old_ids = {item["id"] for item in old_detail.get("beneficiaries", [])}
+            affected_beneficiary_ids = set(old_ids)
             if assignments is not None:
                 affected_beneficiary_ids.update(
                     row["beneficiary"] for row in assignments
                 )
             beneficiary_states = self._capture_beneficiaries(affected_beneficiary_ids)
+            old_current = {
+                key: state["current_info"] for key, state in beneficiary_states.items()
+            }
+            old_volunteer = self.repo.volunteer_infos_for(
+                {row["beneficiary"] for row in assignments or []}
+            )
             updated_group = self.repo.update(group, **kwargs)
             self.repo.flush()
             self.repo.refresh(updated_group)
@@ -166,7 +298,11 @@ class GroupService:
             self.repo.flush()
             detail = self.get_group_detail(updated_group.id)
             new_state = group_audit_state(updated_group)
-            new_state.update(_assignments_state(detail))
+            new_state.update(
+                _assignments_state(
+                    detail, self._current_info_ids(detail, old_current, old_ids)
+                )
+            )
             changes = calculate_delta(old_state, new_state)
             if not changes:
                 # Genuine no-op: persist (nothing changed) without an audit entry.
@@ -174,6 +310,10 @@ class GroupService:
                 return detail
             self._record("UPDATE", group.id, actor, old_state, new_state)
             self._record_beneficiary_changes(beneficiary_states, group.id, actor)
+            if assignments is not None:
+                self._record_info_history(
+                    actor, old_current, old_volunteer, detail, can_manage_beneficiaries
+                )
             self.repo.commit()
             return detail
         except Exception:
@@ -221,9 +361,31 @@ class GroupService:
 class BeneficiaryAssignmentService:
     """Service for beneficiary assignment operations."""
 
-    def __init__(self, repo: BeneficiaryAssignmentRepository, audit: AuditPort):
+    def __init__(
+        self,
+        repo: BeneficiaryAssignmentRepository,
+        audit: AuditPort,
+        history: InfoHistoryRepository,
+    ):
         self.repo = repo
         self.audit = audit
+        self.history = history
+
+    def list_info_history(
+        self,
+        beneficiary_id: int,
+        volunteer_id: int,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> list[InfoHistoryEntry]:
+        """List previous volunteer_info values of a pair, newest first."""
+        if self.repo.get_beneficiary(beneficiary_id) is None:
+            raise NotFoundError(f"Beneficiary with ID {beneficiary_id} not found")
+        if self.repo.get_volunteer(volunteer_id) is None:
+            raise NotFoundError(f"Volunteer with ID {volunteer_id} not found")
+        return self.history.list_for_assignment(
+            beneficiary_id, volunteer_id, limit, offset
+        )
 
     def _record(
         self,
@@ -299,6 +461,7 @@ class BeneficiaryAssignmentService:
         try:
             assignment = self.get_assignment_by_id(assignment_id)
             old_state = assignment_audit_state(assignment)
+            old_info = assignment.volunteer_info
             assignment = self.repo.update(assignment, **kwargs)
             self.repo.flush()
             self.repo.refresh(assignment)
@@ -308,6 +471,15 @@ class BeneficiaryAssignmentService:
                 self.repo.commit(skip_audit=True)
                 return assignment
             self._record("ASSIGNMENT_UPDATE", assignment, actor, old_state, new_state)
+            record_previous_value(
+                self.history,
+                field=INFO_FIELD_VOLUNTEER_INFO,
+                beneficiary_id=assignment.beneficiary_id,
+                volunteer_id=assignment.volunteer_id,
+                previous_value=old_info,
+                new_value=assignment.volunteer_info,
+                actor=actor,
+            )
             self.repo.commit()
             return assignment
         except Exception:

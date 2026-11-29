@@ -12,6 +12,7 @@ from app.modules.audit.repositories import AuditRepository
 from app.modules.audit.services import SqlAuditService
 from app.modules.pi.api.volunteers import router as volunteers_router
 from app.modules.pi.repositories import (
+    InfoHistoryRepository,
     BeneficiaryRepository,
     FunctionRepository,
     GroupRepository,
@@ -36,8 +37,12 @@ def test_services_create_group_assignments_and_enriched_volunteer(
     actor = SimpleNamespace(id=999, email="system@example.com")
     function_service = FunctionService(FunctionRepository(db_session))
     volunteer_service = VolunteerService(VolunteerRepository(db_session), audit)
-    beneficiary_service = BeneficiaryService(BeneficiaryRepository(db_session), audit)
-    group_service = GroupService(GroupRepository(db_session), audit)
+    beneficiary_service = BeneficiaryService(
+        BeneficiaryRepository(db_session), audit, InfoHistoryRepository(db_session)
+    )
+    group_service = GroupService(
+        GroupRepository(db_session), audit, InfoHistoryRepository(db_session)
+    )
 
     function = function_service.create_function(
         FunctionCreateRequest(name="Odwiedziny")
@@ -54,6 +59,7 @@ def test_services_create_group_assignments_and_enriched_volunteer(
     )
     group = group_service.create_group(
         actor=actor,
+        can_manage_beneficiaries=True,
         name="Grupa Północ",
         leader_id=volunteer.id,
     )
@@ -70,11 +76,12 @@ def test_services_create_group_assignments_and_enriched_volunteer(
     detail = group_service.update_group(
         group["id"],
         actor=actor,
+        can_manage_beneficiaries=True,
         assignments=[
             {
                 "beneficiary": beneficiary.id,
                 "volunteers": [
-                    {"id": volunteer.id, "additional_info": "Kontakt we wtorki"}
+                    {"id": volunteer.id, "volunteer_info": "Kontakt we wtorki"}
                 ],
                 "main_volunteer": volunteer.id,
             }
@@ -86,12 +93,16 @@ def test_services_create_group_assignments_and_enriched_volunteer(
         {
             "id": beneficiary.id,
             "full_name": "Jan Podopieczny",
+            "current_info": "",
             "volunteers": [
                 {
                     "id": volunteer.id,
+                    "assignment_id": detail["beneficiaries"][0]["volunteers"][0][
+                        "assignment_id"
+                    ],
                     "full_name": "Anna Wolontariusz",
                     "is_main": True,
-                    "additional_info": "Kontakt we wtorki",
+                    "volunteer_info": "Kontakt we wtorki",
                 }
             ],
         }
@@ -157,7 +168,7 @@ def test_pi_api_exposes_resource_flow(api_client) -> None:
                     "volunteers": [
                         {
                             "id": volunteer["id"],
-                            "additional_info": "Preferowany kontakt rano",
+                            "volunteer_info": "Preferowany kontakt rano",
                         }
                     ],
                     "main_volunteer": volunteer["id"],
@@ -232,8 +243,8 @@ def test_function_only_volunteer_update_persists(api_client) -> None:
     assert fetched["function_ids"] == [function["id"]]
 
 
-def test_history_only_beneficiary_update_persists(api_client) -> None:
-    """Regression (PAP-79 review): history is part of the audit snapshot."""
+def test_current_info_only_beneficiary_update_persists(api_client) -> None:
+    """current_info is part of the audit snapshot, so an info-only PATCH persists."""
     beneficiary = api_client.post(
         "/api/v1/beneficiaries",
         json={"full_name": "Jan Historyczny", "address": "ul. Prosta 1"},
@@ -241,9 +252,9 @@ def test_history_only_beneficiary_update_persists(api_client) -> None:
 
     response = api_client.patch(
         f"/api/v1/beneficiaries/{beneficiary['id']}",
-        json={"history": "Nowy wpis"},
+        json={"current_info": "Nowy wpis"},
     )
     assert response.status_code == 200
 
     fetched = api_client.get(f"/api/v1/beneficiaries/{beneficiary['id']}").json()
-    assert fetched["history"] == "Nowy wpis"
+    assert fetched["current_info"] == "Nowy wpis"

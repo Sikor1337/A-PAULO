@@ -2,11 +2,11 @@
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, String, func
+from sqlalchemy import DateTime, String, func, text
 from sqlalchemy.orm import Mapped, mapped_column, validates
 
 from app.infrastructure.sql.base import Base
-from app.modules.pi.models.enums import VolunteerStatus
+from app.modules.pi.models.enums import VolunteerReadiness, VolunteerStatus
 
 
 class Volunteer(Base):
@@ -22,6 +22,7 @@ class Volunteer(Base):
     led_group: str | None
     assigned_groups: str
     main_for_beneficiaries: list[str]
+    assigned_beneficiaries: list[str]
 
     id: Mapped[int] = mapped_column(primary_key=True)
     full_name: Mapped[str] = mapped_column(String(200), index=True)
@@ -31,7 +32,12 @@ class Volunteer(Base):
     phone: Mapped[str | None] = mapped_column(String(30), nullable=True)
     social_link: Mapped[str | None] = mapped_column(String(500), nullable=True)
     status: Mapped[str] = mapped_column(
-        String(50), default=VolunteerStatus.AKTYWNY.value
+        String(50), default=VolunteerStatus.NOWY.value
+    )
+    readiness: Mapped[str] = mapped_column(
+        String(20),
+        default=VolunteerReadiness.BRAK.value,
+        server_default=text("'BRAK'"),
     )
     join_date: Mapped[datetime] = mapped_column(DateTime)
     notes: Mapped[str] = mapped_column(default="")
@@ -52,6 +58,11 @@ class Volunteer(Base):
     def _validate_status(self, key: str, value: str) -> str:
         """Enforce the status enum at the ORM layer, not only in schemas."""
         return VolunteerStatus(value).value
+
+    @validates("readiness")
+    def _validate_readiness(self, key: str, value: str) -> str:
+        """Enforce the readiness enum at the ORM layer, not only in schemas."""
+        return VolunteerReadiness(value).value
 
     def __repr__(self) -> str:
         return f"<Volunteer {self.full_name}>"

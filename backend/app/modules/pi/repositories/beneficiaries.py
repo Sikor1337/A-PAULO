@@ -34,6 +34,15 @@ class BeneficiaryRepository(SQLRepository):
         row = self.session.query(Group.name).filter(Group.id == group_id).first()
         return row[0] if row else None
 
+    def group_label(self, group_id: int) -> tuple[str | None, str | None]:
+        """Return (name, color) of a group."""
+        row = (
+            self.session.query(Group.name, Group.color)
+            .filter(Group.id == group_id)
+            .first()
+        )
+        return (row[0], row[1]) if row else (None, None)
+
     def list_all(
         self,
         skip: int = 0,
@@ -85,7 +94,7 @@ class BeneficiaryRepository(SQLRepository):
             bo_enrolled=request.bo_enrolled,
             last_priest_visit=request.last_priest_visit,
             last_volunteer_meeting=request.last_volunteer_meeting,
-            history=request.history,
+            current_info=request.current_info,
         )
         self.session.add(beneficiary)
         return beneficiary
@@ -115,8 +124,8 @@ class BeneficiaryRepository(SQLRepository):
             beneficiary.last_priest_visit = request.last_priest_visit
         if "last_volunteer_meeting" in fields:
             beneficiary.last_volunteer_meeting = request.last_volunteer_meeting
-        if "history" in fields and request.history is not None:
-            beneficiary.history = request.history
+        if "current_info" in fields and request.current_info is not None:
+            beneficiary.current_info = request.current_info
         return beneficiary
 
     def delete(self, beneficiary: Beneficiary) -> None:

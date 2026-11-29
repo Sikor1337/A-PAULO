@@ -87,9 +87,10 @@ class GroupRepository(SQLRepository):
                 assignments[assignment.beneficiary_id].append(
                     {
                         "id": volunteer.id,
+                        "assignment_id": assignment.id,
                         "full_name": volunteer.full_name,
                         "is_main": assignment.is_main,
-                        "additional_info": assignment.additional_info or "",
+                        "volunteer_info": assignment.volunteer_info or "",
                     }
                 )
         return {
@@ -97,10 +98,12 @@ class GroupRepository(SQLRepository):
             "name": group.name,
             "leader_id": group.leader_id,
             "leader_name": leader.full_name if leader else None,
+            "color": group.color,
             "beneficiaries": [
                 {
                     "id": item.id,
                     "full_name": item.full_name,
+                    "current_info": item.current_info or "",
                     "volunteers": assignments[item.id],
                 }
                 for item in beneficiaries
@@ -108,6 +111,23 @@ class GroupRepository(SQLRepository):
             "created_at": group.created_at,
             "updated_at": group.updated_at,
         }
+
+    def volunteer_infos_for(
+        self, beneficiary_ids: set[int]
+    ) -> dict[tuple[int, int], str]:
+        """Current volunteer_info per (beneficiary_id, volunteer_id) pair."""
+        if not beneficiary_ids:
+            return {}
+        rows = (
+            self.session.query(
+                BeneficiaryAssignment.beneficiary_id,
+                BeneficiaryAssignment.volunteer_id,
+                BeneficiaryAssignment.volunteer_info,
+            )
+            .filter(BeneficiaryAssignment.beneficiary_id.in_(beneficiary_ids))
+            .all()
+        )
+        return {(row[0], row[1]): row[2] or "" for row in rows}
 
     def replace_assignments(self, group: Group, rows: list[dict]) -> None:
         submitted_ids = {row["beneficiary"] for row in rows}
@@ -132,6 +152,8 @@ class GroupRepository(SQLRepository):
             if beneficiary is None:
                 raise LookupError(f"beneficiary:{beneficiary_id}")
             beneficiary.group_id = group.id
+            if row.get("current_info") is not None:
+                beneficiary.current_info = row["current_info"]
             self.session.query(BeneficiaryAssignment).filter(
                 BeneficiaryAssignment.beneficiary_id == beneficiary_id
             ).delete(synchronize_session=False)
@@ -145,7 +167,7 @@ class GroupRepository(SQLRepository):
                         beneficiary_id=beneficiary_id,
                         volunteer_id=volunteer_id,
                         is_main=main_volunteer == volunteer_id,
-                        additional_info=volunteer_row.get("additional_info", ""),
+                        volunteer_info=volunteer_row.get("volunteer_info", ""),
                     )
                 )
 
@@ -176,6 +198,12 @@ class BeneficiaryAssignmentRepository(SQLRepository):
             )
             .first()
         )
+
+    def get_beneficiary(self, beneficiary_id: int) -> Beneficiary | None:
+        return self.session.get(Beneficiary, beneficiary_id)
+
+    def get_volunteer(self, volunteer_id: int) -> Volunteer | None:
+        return self.session.get(Volunteer, volunteer_id)
 
     def group_id_for_beneficiary(self, beneficiary_id: int) -> int | None:
         return (

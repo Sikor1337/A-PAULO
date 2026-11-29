@@ -20,6 +20,16 @@ Zmiana konwencji poniżej = aktualizacja tego pliku.
 - Zasoby w liczbie mnogiej, hierarchia zwykle `/{zasób}/{id}/{podzasób}`
   (np. `GET /beneficiaries/{id}/audit`); dla podzasobów-słowników dopuszczalny kolejny `/{klucz}`
   (np. `.../submissions/{id}/onboarding-meetings/{type}`).
+- Historia pól informacyjnych to podzasób `/info-history`: `GET /beneficiaries/{id}/info-history`
+  (poprzednie wartości `current_info`) i `GET /assignments/info-history?beneficiary=&volunteer=`
+  (poprzednie wartości `volunteer_info` pary; klucz to para, nie `assignment.id`). Odpowiedź to
+  tablica `{id, field, previous_value, created_at, author_display_name}`, malejąco po dacie;
+  `limit` 1–200 (domyślnie 100), `offset`. Szczegóły: ADR-0006.
+- Pola dodane do zasobów `pi`: podopieczny `current_info` (zamiast `history`) i `group_color`;
+  przypisanie `volunteer_info` (zamiast `additional_info`, który jest nadal przyjmowany na wejściu
+  jako alias); grupa `color` (wartość z palety albo `null`); wolontariusz `readiness`
+  (`BRAK`/`GOTOWY`/`NIE_CHCE`), `assigned_beneficiaries` i status `Nowy` (domyślny). Szczegół grupy
+  zwraca `current_info` (`null` bez `CAN_VIEW_BENEFICIARIES`) i `assignment_id` przy wolontariuszu.
 - Metody: `GET` odczyt, `POST` tworzenie, `PATCH` częściowa edycja, `PUT` podmiana kolekcji lub
   relacji (np. uprawnienia grupy, członkowie grupy, pola ankiety), `DELETE` usunięcie. Akcje poza
   CRUD: `POST /{zasób}/{id}/{akcja}` (np. `POST /calendar/events/{id}/cancel`).

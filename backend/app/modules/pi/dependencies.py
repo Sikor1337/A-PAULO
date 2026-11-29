@@ -11,6 +11,7 @@ from app.modules.pi.repositories import (
     BeneficiaryRepository,
     FunctionRepository,
     GroupRepository,
+    InfoHistoryRepository,
     VolunteerRepository,
 )
 from app.modules.pi.services.beneficiaries import BeneficiaryService
@@ -30,6 +31,12 @@ def get_beneficiary_repository(
     session: Session = Depends(get_db),
 ) -> BeneficiaryRepository:
     return BeneficiaryRepository(session)
+
+
+def get_info_history_repository(
+    session: Session = Depends(get_db),
+) -> InfoHistoryRepository:
+    return InfoHistoryRepository(session)
 
 
 def get_group_repository(session: Session = Depends(get_db)) -> GroupRepository:
@@ -59,25 +66,28 @@ def get_volunteer_service(
 def get_beneficiary_service(
     repo: BeneficiaryRepository = Depends(get_beneficiary_repository),
     audit: AuditPort = Depends(get_audit_service),
+    history: InfoHistoryRepository = Depends(get_info_history_repository),
 ) -> BeneficiaryService:
     """Get beneficiary service dependency."""
-    return BeneficiaryService(repo, audit)
+    return BeneficiaryService(repo, audit, history)
 
 
 def get_group_service(
     repo: GroupRepository = Depends(get_group_repository),
     audit: AuditPort = Depends(get_audit_service),
+    history: InfoHistoryRepository = Depends(get_info_history_repository),
 ) -> GroupService:
     """Get group service dependency."""
-    return GroupService(repo, audit)
+    return GroupService(repo, audit, history)
 
 
 def get_assignment_service(
     repo: BeneficiaryAssignmentRepository = Depends(get_assignment_repository),
     audit: AuditPort = Depends(get_audit_service),
+    history: InfoHistoryRepository = Depends(get_info_history_repository),
 ) -> BeneficiaryAssignmentService:
     """Get assignment service dependency."""
-    return BeneficiaryAssignmentService(repo, audit)
+    return BeneficiaryAssignmentService(repo, audit, history)
 
 
 def get_function_service(

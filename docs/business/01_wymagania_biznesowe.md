@@ -110,7 +110,7 @@ Dostęp opiera się na **grupach użytkowników z permissions** (konfigurowalnyc
 ## 2.2 Moduł Kart Ewidencyjnych (BO)
 System umożliwia cyfrowy obieg papierowych kart pracy (zdjęć).
 
-*   **Warunek dostępności:** Funkcja dodania karty jest aktywna tylko dla Podopiecznych ze statusem `BO = TAK`.
+*   **Dostępność:** Karty można dodawać dla każdego Podopiecznego; flaga `BO` ma charakter informacyjny i nie ogranicza dodawania kart.
 *   **Dodawanie Karty:**
     *   Użytkownik wybiera okres (Miesiąc/Rok).
     *   Użytkownik wykonuje zdjęcie karty (integracja z aparatem telefonu) lub wybiera plik z galerii.

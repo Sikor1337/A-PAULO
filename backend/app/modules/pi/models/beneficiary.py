@@ -2,7 +2,7 @@
 
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, String, func
+from sqlalchemy import Date, DateTime, ForeignKey, String, func, text
 from sqlalchemy.orm import Mapped, mapped_column, validates
 
 from app.infrastructure.sql.base import Base
@@ -16,6 +16,7 @@ class Beneficiary(Base):
     __allow_unmapped__ = True
 
     group_name: str | None
+    group_color: str | None
 
     id: Mapped[int] = mapped_column(primary_key=True)
     full_name: Mapped[str] = mapped_column(String(200), index=True)
@@ -32,7 +33,11 @@ class Beneficiary(Base):
     bo_enrolled: Mapped[bool] = mapped_column(default=False)
     last_priest_visit: Mapped[date | None] = mapped_column(Date, nullable=True)
     last_volunteer_meeting: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # Deprecated: superseded by current_info; kept until a later migration drops it.
     history: Mapped[str] = mapped_column(default="")
+    current_info: Mapped[str] = mapped_column(
+        default="", server_default=text("''")
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

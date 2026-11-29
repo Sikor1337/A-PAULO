@@ -11,6 +11,7 @@ from app.modules.departments.models.departments import (
 from app.modules.pi.models.beneficiary import Beneficiary
 from app.modules.pi.models.function import Function
 from app.modules.pi.models.group import BeneficiaryAssignment, Group
+from app.modules.pi.models.history import InfoHistoryEntry
 from app.modules.pi.models.volunteer import Volunteer
 from app.modules.recruitment.models import (
     BeneficiaryRecruitmentField,
@@ -42,6 +43,7 @@ __all__ = [
     "DepartureInterview",
     "Function",
     "Group",
+    "InfoHistoryEntry",
     "Permission",
     "RecruitmentField",
     "RecruitmentOnboardingMeeting",

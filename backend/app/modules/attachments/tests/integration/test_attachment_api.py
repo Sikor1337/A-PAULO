@@ -18,6 +18,7 @@ from app.modules.audit.repositories import AuditRepository
 from app.modules.audit.services import SqlAuditService
 from app.modules.core_data.models import User
 from app.modules.pi.repositories import (
+    InfoHistoryRepository,
     BeneficiaryAssignmentRepository,
     BeneficiaryRepository,
     FunctionRepository,
@@ -34,7 +35,7 @@ from app.modules.pi.services.volunteers import VolunteerService
 from app.modules.security.dependencies import get_current_user
 
 
-def test_bo_card_attachment_api_flow(
+def test_bo_card_created_for_beneficiary_without_bo_flag(
     db_session: Session,
     admin_user: User,
     tmp_path,
@@ -54,26 +55,31 @@ def test_bo_card_attachment_api_flow(
             function_ids=[function.id],
         ),
     )
-    group_service = GroupService(GroupRepository(db_session), audit)
-    group = group_service.create_group(name="Grupa BO", actor=admin_user)
+    group_service = GroupService(
+        GroupRepository(db_session), audit, InfoHistoryRepository(db_session)
+    )
+    group = group_service.create_group(
+        name="Grupa BO", actor=admin_user, can_manage_beneficiaries=True
+    )
     beneficiary = BeneficiaryService(
-        BeneficiaryRepository(db_session), audit
+        BeneficiaryRepository(db_session), audit, InfoHistoryRepository(db_session)
     ).create_beneficiary(
         actor=admin_user,
         request=BeneficiaryCreateRequest(
             full_name="Jan BO",
             address="ul. Testowa 1",
             group_id=group["id"],
-            bo_enrolled=True,
+            bo_enrolled=False,
         ),
     )
     group_service.update_group(
         group["id"],
         actor=admin_user,
+        can_manage_beneficiaries=True,
         assignments=[
             {
                 "beneficiary": beneficiary.id,
-                "volunteers": [{"id": volunteer.id, "additional_info": ""}],
+                "volunteers": [{"id": volunteer.id, "volunteer_info": ""}],
                 "main_volunteer": volunteer.id,
             }
         ],

@@ -11,6 +11,7 @@ from sqlalchemy import (
     Table,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -48,6 +49,7 @@ class Group(Base):
     leader_id: Mapped[int | None] = mapped_column(
         ForeignKey("volunteers.id", ondelete="SET NULL"), nullable=True
     )
+    color: Mapped[str | None] = mapped_column(String(7), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
@@ -82,7 +84,11 @@ class BeneficiaryAssignment(Base):
         ForeignKey("volunteers.id", ondelete="CASCADE")
     )
     is_main: Mapped[bool] = mapped_column(default=False)
+    # Deprecated: superseded by volunteer_info; kept until a later migration drops it.
     additional_info: Mapped[str] = mapped_column(default="")
+    volunteer_info: Mapped[str] = mapped_column(
+        default="", server_default=text("''")
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

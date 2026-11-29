@@ -80,6 +80,7 @@ class VolunteerRepository(SQLRepository):
             phone=request.phone,
             social_link=request.social_link,
             status=request.status,
+            readiness=request.readiness,
             join_date=request.join_date,
             notes=request.notes,
             history=request.history,
@@ -102,6 +103,8 @@ class VolunteerRepository(SQLRepository):
             volunteer.social_link = request.social_link
         if "status" in fields and request.status is not None:
             volunteer.status = request.status
+        if "readiness" in fields and request.readiness is not None:
+            volunteer.readiness = request.readiness
         if "join_date" in fields and request.join_date is not None:
             volunteer.join_date = request.join_date
         if "notes" in fields and request.notes is not None:
@@ -186,6 +189,14 @@ class VolunteerRepository(SQLRepository):
             .all()
         )
         volunteer.main_for_beneficiaries = [row[0] for row in main_rows]
+        assigned_rows = (
+            self.session.query(Beneficiary.full_name)
+            .join(BeneficiaryAssignment)
+            .filter(BeneficiaryAssignment.volunteer_id == volunteer.id)
+            .order_by(Beneficiary.full_name)
+            .all()
+        )
+        volunteer.assigned_beneficiaries = [row[0] for row in assigned_rows]
         derived_keys: list[SystemFunctionKey] = []
         if volunteer.led_group:
             derived_keys.append(SystemFunctionKey.GROUP_GUIDE)

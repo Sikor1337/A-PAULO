@@ -26,6 +26,12 @@ jego grup. Backend zawsze wykonuje ostateczną kontrolę dostępu.
 
 ## Backend
 
+Endpointy historii informacji nie dodają permissions: `GET /beneficiaries/{id}/info-history` wymaga
+`CAN_VIEW_BENEFICIARIES`, `GET /assignments/info-history` wymaga `CAN_VIEW_PI_GROUPS`. W widoku grupy
+`current_info` podopiecznego jest zwracane tylko z `CAN_VIEW_BENEFICIARIES` (inaczej `null`),
+zapisywane tylko z `CAN_MANAGE_BENEFICIARIES` (inaczej ignorowane), a `GET /groups/{id}/audit` bez
+`CAN_VIEW_BENEFICIARIES` pomija w zmianach klucze `current_info` i `informacje o podopiecznym (...)`.
+
 Kod mechanizmu znajduje się w `app/modules/security/`:
 
 - `models/constants.py` — stabilne kody i katalog permissions;

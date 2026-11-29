@@ -6,6 +6,7 @@ from app.modules.pi.repositories.groups import (
     BeneficiaryAssignmentRepository,
     GroupRepository,
 )
+from app.modules.pi.repositories.history import InfoHistoryRepository
 from app.modules.pi.repositories.volunteers import VolunteerRepository
 
 __all__ = [
@@ -13,5 +14,6 @@ __all__ = [
     "BeneficiaryRepository",
     "FunctionRepository",
     "GroupRepository",
+    "InfoHistoryRepository",
     "VolunteerRepository",
 ]

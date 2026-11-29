@@ -141,7 +141,7 @@ def load_sample_data(session: Session) -> None:
             bo_enrolled=index % 2 == 0,
             last_priest_visit=date(2026, 5, min(index + 5, 28)),
             last_volunteer_meeting=date(2026, 6, min(index + 10, 28)),
-            history="Rekord utworzony przez seed danych przykładowych.",
+            current_info="Rekord utworzony przez seed danych przykładowych.",
         )
         for index, name in enumerate(beneficiary_names, start=1)
     ]
@@ -160,7 +160,7 @@ def load_sample_data(session: Session) -> None:
                 beneficiary_id=beneficiary.id,
                 volunteer_id=main_volunteer.id,
                 is_main=True,
-                additional_info="Glowny kontakt z danych demonstracyjnych.",
+                volunteer_info="Glowny kontakt z danych demonstracyjnych.",
             )
         )
     session.add_all(beneficiary_assignments)

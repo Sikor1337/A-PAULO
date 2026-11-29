@@ -5,19 +5,28 @@ from app.core.errors import NotFoundError
 from app.modules.core_data.models import User
 from app.modules.pi.audit_state import beneficiary_audit_state
 from app.modules.pi.models.beneficiary import Beneficiary
+from app.modules.pi.models.history import INFO_FIELD_CURRENT_INFO, InfoHistoryEntry
 from app.modules.pi.repositories.beneficiaries import BeneficiaryRepository
+from app.modules.pi.repositories.history import InfoHistoryRepository
 from app.modules.pi.schemas.beneficiaries import (
     BeneficiaryCreateRequest,
     BeneficiaryUpdateRequest,
 )
+from app.modules.pi.services.info_history import record_previous_value
 
 
 class BeneficiaryService:
     """Service for beneficiary operations."""
 
-    def __init__(self, repo: BeneficiaryRepository, audit: AuditPort):
+    def __init__(
+        self,
+        repo: BeneficiaryRepository,
+        audit: AuditPort,
+        history: InfoHistoryRepository,
+    ):
         self.repo = repo
         self.audit = audit
+        self.history = history
 
     def _record(
         self,
@@ -39,12 +48,22 @@ class BeneficiaryService:
         )
 
     def _enrich_beneficiary(self, beneficiary: Beneficiary) -> Beneficiary:
-        """Enrich beneficiary with group_name computed field."""
+        """Enrich beneficiary with group_name and group_color computed fields."""
         if beneficiary.group_id:
-            beneficiary.group_name = self.repo.group_name(beneficiary.group_id)
+            name, color = self.repo.group_label(beneficiary.group_id)
+            beneficiary.group_name = name
+            beneficiary.group_color = color
         else:
             beneficiary.group_name = None
+            beneficiary.group_color = None
         return beneficiary
+
+    def list_info_history(
+        self, beneficiary_id: int, limit: int = 100, offset: int = 0
+    ) -> list[InfoHistoryEntry]:
+        """List previous current_info values, newest first."""
+        self.get_beneficiary_by_id(beneficiary_id)
+        return self.history.list_for_beneficiary(beneficiary_id, limit, offset)
 
     def get_beneficiary_by_id(self, beneficiary_id: int) -> Beneficiary:
         """Get beneficiary by ID or raise NotFoundError."""
@@ -115,6 +134,7 @@ class BeneficiaryService:
         try:
             beneficiary = self.get_beneficiary_by_id(beneficiary_id)
             old_state = beneficiary_audit_state(beneficiary)
+            old_current_info = beneficiary.current_info
             beneficiary = self.repo.update(beneficiary, request)
             self.repo.flush()
             self.repo.refresh(beneficiary)
@@ -125,6 +145,15 @@ class BeneficiaryService:
                 self.repo.commit(skip_audit=True)
                 return self._enrich_beneficiary(beneficiary)
             self._record("UPDATE", beneficiary.id, actor, old_state, new_state)
+            record_previous_value(
+                self.history,
+                field=INFO_FIELD_CURRENT_INFO,
+                beneficiary_id=beneficiary.id,
+                volunteer_id=None,
+                previous_value=old_current_info,
+                new_value=beneficiary.current_info,
+                actor=actor,
+            )
             self.repo.commit()
             return self._enrich_beneficiary(beneficiary)
         except Exception:

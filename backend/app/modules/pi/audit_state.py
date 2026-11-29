@@ -19,6 +19,7 @@ def volunteer_audit_state(volunteer: Volunteer) -> dict:
         "phone": audit_value(volunteer.phone),
         "social_link": audit_value(volunteer.social_link),
         "status": audit_value(volunteer.status),
+        "readiness": audit_value(volunteer.readiness),
         "join_date": audit_value(volunteer.join_date),
         "notes": audit_value(volunteer.notes),
         "history": audit_value(volunteer.history),
@@ -41,7 +42,7 @@ def beneficiary_audit_state(beneficiary: Beneficiary) -> dict:
         "bo_enrolled": audit_value(beneficiary.bo_enrolled),
         "last_priest_visit": audit_value(beneficiary.last_priest_visit),
         "last_volunteer_meeting": audit_value(beneficiary.last_volunteer_meeting),
-        "history": audit_value(beneficiary.history),
+        "current_info": audit_value(beneficiary.current_info),
     }
 
 
@@ -50,6 +51,7 @@ def group_audit_state(group: Group) -> dict:
     return {
         "name": audit_value(group.name),
         "leader_id": audit_value(getattr(group, "leader_id", None)),
+        "color": audit_value(getattr(group, "color", None)),
     }
 
 
@@ -59,5 +61,5 @@ def assignment_audit_state(assignment: BeneficiaryAssignment) -> dict:
         "beneficiary_id": audit_value(assignment.beneficiary_id),
         "volunteer_id": audit_value(assignment.volunteer_id),
         "is_main": audit_value(assignment.is_main),
-        "additional_info": audit_value(assignment.additional_info),
+        "volunteer_info": audit_value(assignment.volunteer_info),
     }

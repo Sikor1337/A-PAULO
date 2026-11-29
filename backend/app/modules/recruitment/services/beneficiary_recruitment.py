@@ -174,7 +174,7 @@ class BeneficiaryRecruitmentService(
                     family_phone=submission.reporter_phone,
                     description=submission.help_needed,
                     group=group_id,
-                    history=(
+                    current_info=(
                         f"Utworzono ze zgłoszenia rekrutacyjnego #{submission.id}. "
                         f"Osoba zgłaszająca: {submission.reporter_name}."
                     ),

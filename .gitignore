@@ -23,3 +23,5 @@ start-dev.bat
 AGENTS.md
 .claude/
 .github/
+# SDLC task artifacts
+.tmp/

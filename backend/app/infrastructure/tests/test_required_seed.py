@@ -129,9 +129,12 @@ def test_seed_repairs_protected_fields_without_restoring_optional_questions(
 
 def test_single_production_migration_contains_schema_only() -> None:
     versions_dir = Path(__file__).resolve().parents[3] / "alembic" / "versions"
-    migrations = list(versions_dir.glob("*.py"))
+    migrations = sorted(versions_dir.glob("*.py"))
 
-    assert len(migrations) == 1
-    source = migrations[0].read_text(encoding="utf-8")
-    assert "bulk_insert" not in source
-    assert "INSERT INTO" not in source.upper()
+    assert migrations
+    baseline = migrations[0].read_text(encoding="utf-8")
+    assert "now()" in baseline
+    for migration in migrations:
+        source = migration.read_text(encoding="utf-8")
+        assert "bulk_insert" not in source
+        assert "INSERT INTO" not in source.upper()

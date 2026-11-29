@@ -23,6 +23,7 @@ def build_service(service_cls, session: MagicMock, repo: MagicMock):
     service = service_cls.__new__(service_cls)
     service.repo = repo
     service.audit = MagicMock()
+    service.history = MagicMock()
     repo.flush = session.flush
     repo.refresh = session.refresh
     repo.commit = session.commit
@@ -107,7 +108,8 @@ def test_volunteer_create_syncs_functions_and_enriches(
         email="new@example.com",
         phone=None,
         social_link=None,
-        status="Aktywny",
+        status="Nowy",
+        readiness="BRAK",
         join_date=None,
         notes="",
         history="",
@@ -169,7 +171,7 @@ def test_beneficiary_create_commits_and_enriches(
         bo_enrolled=False,
         last_priest_visit=None,
         last_volunteer_meeting=None,
-        history="",
+        current_info="",
         group_name=None,
     )
     repo.create.return_value = beneficiary
@@ -213,7 +215,12 @@ def test_group_create_passes_assignments_to_replacement(
         },
     )
 
-    result = service.create_group(actor=actor(), name="Grupa", assignments=assignments)
+    result = service.create_group(
+        actor=actor(),
+        can_manage_beneficiaries=True,
+        name="Grupa",
+        assignments=assignments,
+    )
 
     assert result == {
         "id": 3,
@@ -246,7 +253,7 @@ def test_assignment_create_commits_new_assignment(session: MagicMock) -> None:
         beneficiary_id=1,
         volunteer_id=2,
         is_main=True,
-        additional_info="",
+        volunteer_info="",
     )
     repo.get_by_beneficiary_volunteer.return_value = None
     repo.create.return_value = assignment

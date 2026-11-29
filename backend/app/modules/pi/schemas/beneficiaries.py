@@ -4,7 +4,7 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.modules.pi.constants import PHONE_MAX_LENGTH
+from app.modules.pi.constants import MAX_INFO_LENGTH, PHONE_MAX_LENGTH
 from app.modules.pi.models.enums import BeneficiaryStatus
 
 
@@ -21,7 +21,7 @@ class BeneficiaryCreateRequest(BaseModel):
     bo_enrolled: bool = Field(default=False)
     last_priest_visit: date | None = None
     last_volunteer_meeting: date | None = None
-    history: str = Field(default="")
+    current_info: str = Field(default="", max_length=MAX_INFO_LENGTH)
 
     model_config = ConfigDict(populate_by_name=True)
 
@@ -39,7 +39,7 @@ class BeneficiaryUpdateRequest(BaseModel):
     bo_enrolled: bool | None = None
     last_priest_visit: date | None = None
     last_volunteer_meeting: date | None = None
-    history: str | None = None
+    current_info: str | None = Field(None, max_length=MAX_INFO_LENGTH)
 
     model_config = ConfigDict(populate_by_name=True)
 
@@ -59,7 +59,8 @@ class BeneficiaryResponse(BaseModel):
     bo_enrolled: bool
     last_priest_visit: date | None
     last_volunteer_meeting: date | None
-    history: str
+    current_info: str
+    group_color: str | None = None
     created_at: datetime
     updated_at: datetime
 

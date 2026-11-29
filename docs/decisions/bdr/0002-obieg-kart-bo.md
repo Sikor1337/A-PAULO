@@ -33,5 +33,7 @@ Brak udokumentowanej alternatywy.
   rozstrzygnięcie, jak uprawnienia z tabeli wymagań mapują się na grupy (BDR-0001).
 
 ## Notatki
+Karty są dostępne dla wszystkich podopiecznych, niezależnie od flagi „Objęty BO” (zob. [BDR-0004](./0004-decyzje-z-review-ignacy.md)); obieg opisany wyżej pozostaje bez zmian.
+
 Status `Accepted, not implemented` należy rozumieć jako: decyzja biznesowa przyjęta, realizacja
 w planie.

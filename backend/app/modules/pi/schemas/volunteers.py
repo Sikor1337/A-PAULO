@@ -6,7 +6,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from app.modules.pi.constants import PHONE_MAX_LENGTH
-from app.modules.pi.models.enums import VolunteerStatus
+from app.modules.pi.models.enums import VolunteerReadiness, VolunteerStatus
 
 
 def validate_polish_phone(phone: str) -> str:
@@ -24,7 +24,8 @@ class VolunteerCreateRequest(BaseModel):
     phone: str | None = Field(None, max_length=PHONE_MAX_LENGTH)
     social_link: str | None = Field(None, max_length=500)
     function_ids: list[int] = Field(default_factory=list)
-    status: VolunteerStatus = VolunteerStatus.AKTYWNY
+    status: VolunteerStatus = VolunteerStatus.NOWY
+    readiness: VolunteerReadiness = VolunteerReadiness.BRAK
     join_date: datetime
     notes: str = Field(default="")
     history: str = Field(default="")
@@ -39,6 +40,7 @@ class VolunteerUpdateRequest(BaseModel):
     social_link: str | None = Field(None, max_length=500)
     function_ids: list[int] | None = None
     status: VolunteerStatus | None = None
+    readiness: VolunteerReadiness | None = None
     join_date: datetime | None = None
     notes: str | None = None
     history: str | None = None
@@ -57,6 +59,7 @@ class VolunteerResponse(BaseModel):
     derived_functions: list[str] = Field(default_factory=list)
     functions: list[str] = Field(default_factory=list)
     status: str
+    readiness: str = VolunteerReadiness.BRAK.value
     join_date: datetime
     notes: str
     history: str
@@ -65,5 +68,6 @@ class VolunteerResponse(BaseModel):
     led_group: str | None = None
     assigned_groups: str = ""
     main_for_beneficiaries: list[str] | None = None
+    assigned_beneficiaries: list[str] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)

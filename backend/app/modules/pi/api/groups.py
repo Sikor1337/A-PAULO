@@ -7,6 +7,7 @@ from app.modules.audit.dependencies import get_audit_reader
 from app.modules.audit.schemas import AuditEventResponse
 from app.modules.core_data.models import User
 from app.modules.pi.dependencies import get_assignment_service, get_group_service
+from app.modules.pi.schemas.history import InfoHistoryEntryResponse
 from app.modules.pi.schemas.groups import (
     BeneficiaryAssignmentCreateRequest,
     BeneficiaryAssignmentResponse,
@@ -16,12 +17,23 @@ from app.modules.pi.schemas.groups import (
     GroupResponse,
     GroupUpdateRequest,
 )
-from app.modules.pi.services.groups import BeneficiaryAssignmentService, GroupService
-from app.modules.security.dependencies import require_permission
+from app.modules.pi.services.groups import (
+    BeneficiaryAssignmentService,
+    GroupService,
+    visible_group_audit_changes,
+    mask_detail,
+)
+from app.modules.security.dependencies import (
+    get_permission_service,
+    require_permission,
+)
 from app.modules.security.models.constants import (
+    CAN_MANAGE_BENEFICIARIES,
     CAN_MANAGE_PI_GROUPS,
+    CAN_VIEW_BENEFICIARIES,
     CAN_VIEW_PI_GROUPS,
 )
+from app.modules.security.services.permissions import PermissionService
 
 router = APIRouter(tags=["groups"])
 
@@ -48,20 +60,34 @@ def list_groups(
 def create_group(
     request: GroupCreateRequest,
     service: GroupService = Depends(get_group_service),
+    permissions: PermissionService = Depends(get_permission_service),
     user: User = Depends(require_permission(CAN_MANAGE_PI_GROUPS)),
 ):
     """Create new group."""
-    return service.create_group(actor=user, **request.model_dump(by_alias=False))
+    detail = service.create_group(
+        actor=user,
+        can_manage_beneficiaries=permissions.has_permission(
+            user, CAN_MANAGE_BENEFICIARIES
+        ),
+        **request.model_dump(by_alias=False),
+    )
+    return mask_detail(
+        detail, permissions.has_permission(user, CAN_VIEW_BENEFICIARIES)
+    )
 
 
 @router.get("/groups/{group_id}", response_model=GroupDetailResponse)
 def get_group(
     group_id: int,
     service: GroupService = Depends(get_group_service),
-    _user: User = Depends(require_permission(CAN_VIEW_PI_GROUPS)),
+    permissions: PermissionService = Depends(get_permission_service),
+    user: User = Depends(require_permission(CAN_VIEW_PI_GROUPS)),
 ):
     """Get group by ID with beneficiaries and volunteers."""
-    return service.get_group_detail(group_id)
+    return mask_detail(
+        service.get_group_detail(group_id),
+        permissions.has_permission(user, CAN_VIEW_BENEFICIARIES),
+    )
 
 
 @router.patch("/groups/{group_id}", response_model=GroupDetailResponse)
@@ -69,11 +95,22 @@ def update_group(
     group_id: int,
     request: GroupUpdateRequest,
     service: GroupService = Depends(get_group_service),
+    permissions: PermissionService = Depends(get_permission_service),
     user: User = Depends(require_permission(CAN_MANAGE_PI_GROUPS)),
 ):
     """Update group."""
     update_data = request.model_dump(exclude_unset=True, by_alias=False)
-    return service.update_group(group_id, actor=user, **update_data)
+    detail = service.update_group(
+        group_id,
+        actor=user,
+        can_manage_beneficiaries=permissions.has_permission(
+            user, CAN_MANAGE_BENEFICIARIES
+        ),
+        **update_data,
+    )
+    return mask_detail(
+        detail, permissions.has_permission(user, CAN_VIEW_BENEFICIARIES)
+    )
 
 
 @router.delete("/groups/{group_id}")
@@ -94,15 +131,25 @@ def group_audit_history(
     offset: int = Query(0, ge=0),
     service: GroupService = Depends(get_group_service),
     audit: AuditReaderPort = Depends(get_audit_reader),
-    _user: User = Depends(require_permission(CAN_VIEW_PI_GROUPS)),
+    permissions: PermissionService = Depends(get_permission_service),
+    user: User = Depends(require_permission(CAN_VIEW_PI_GROUPS)),
 ):
     service.get_group_by_id(group_id)
-    return audit.get_logs_for_entity_or_context(
+    events = audit.get_logs_for_entity_or_context(
         EntityType.PI_GROUP.value,
         str(group_id),
         limit=limit,
         offset=offset,
     )
+    can_view = permissions.has_permission(user, CAN_VIEW_BENEFICIARIES)
+    if can_view:
+        return events
+    return [
+        AuditEventResponse.model_validate(event).model_copy(update={"changes": changes})
+        for event, changes in zip(
+            events, visible_group_audit_changes(events, can_view), strict=True
+        )
+    ]
 
 
 # =========================================================
@@ -134,8 +181,21 @@ def create_assignment(
         volunteer_id=request.volunteer_id,
         actor=user,
         is_main=request.is_main,
-        additional_info=request.additional_info,
+        volunteer_info=request.volunteer_info,
     )
+
+
+@router.get("/assignments/info-history", response_model=list[InfoHistoryEntryResponse])
+def assignment_info_history(
+    beneficiary: int = Query(..., ge=1),
+    volunteer: int = Query(..., ge=1),
+    limit: int = Query(100, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    service: BeneficiaryAssignmentService = Depends(get_assignment_service),
+    _user: User = Depends(require_permission(CAN_VIEW_PI_GROUPS)),
+):
+    """Previous volunteer information values of a beneficiary/volunteer pair."""
+    return service.list_info_history(beneficiary, volunteer, limit, offset)
 
 
 @router.get(

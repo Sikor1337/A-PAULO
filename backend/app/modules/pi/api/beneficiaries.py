@@ -7,6 +7,7 @@ from app.modules.audit.dependencies import get_audit_reader
 from app.modules.audit.schemas import AuditEventResponse
 from app.modules.core_data.models import User
 from app.modules.pi.dependencies import get_beneficiary_service
+from app.modules.pi.schemas.history import InfoHistoryEntryResponse
 from app.modules.pi.schemas.beneficiaries import (
     BeneficiaryCreateRequest,
     BeneficiaryResponse,
@@ -101,3 +102,17 @@ def beneficiary_audit_history(
         limit=limit,
         offset=offset,
     )
+
+
+@router.get(
+    "/{beneficiary_id}/info-history", response_model=list[InfoHistoryEntryResponse]
+)
+def beneficiary_info_history(
+    beneficiary_id: int,
+    limit: int = Query(100, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    service: BeneficiaryService = Depends(get_beneficiary_service),
+    _user: User = Depends(require_permission(CAN_VIEW_BENEFICIARIES)),
+):
+    """Previous values of the beneficiary's current information, newest first."""
+    return service.list_info_history(beneficiary_id, limit=limit, offset=offset)

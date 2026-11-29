@@ -133,7 +133,7 @@ def test_account_form_submission_and_onboarding_flow(
     assert accepted_again.status_code == 200
     recreated_id = accepted_again.json()["volunteer_id"]
     assert recreated_id is not None
-    assert db_session.get(Volunteer, recreated_id).status == "Aktywny"
+    assert db_session.get(Volunteer, recreated_id).status == "Nowy"
 
 
 def test_onboarding_attendance_can_be_corrected(api_client, db_session, admin_user):

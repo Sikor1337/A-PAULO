@@ -287,7 +287,7 @@ class RecruitmentService(
                         email=submission.email,
                         phone=submission.phone,
                         social_link=submission.social_link or None,
-                        status="Aktywny",
+                        status="Nowy",
                         join_date=datetime.now(UTC),
                         notes="",
                         history="",
@@ -298,7 +298,7 @@ class RecruitmentService(
                 volunteer.email = submission.email
                 volunteer.phone = submission.phone
                 volunteer.social_link = submission.social_link or None
-                volunteer.status = "Aktywny"
+                volunteer.status = "Nowy"
             submission.volunteer_id = volunteer.id
             submission.status = "ACCEPTED"
             submission.decision_comment = comment
