@@ -22,7 +22,7 @@ function defaults(b: Beneficiary | null): BeneficiaryInput {
     description: b?.description ?? '',
     last_priest_visit: b?.last_priest_visit ?? '',
     last_volunteer_meeting: b?.last_volunteer_meeting ?? '',
-    history: b?.history ?? '',
+    current_info: b?.current_info ?? '',
   };
 }
 
@@ -89,7 +89,7 @@ const BeneficiaryFormModal = ({ beneficiary, onClose, onSave, isPending }: Props
         <TextInput label="Ostatnia wizyta księdza" type="date" max="9999-12-31" {...register('last_priest_visit')} />
         <TextInput label="Ostatnie spotkanie z wol." type="date" max="9999-12-31" {...register('last_volunteer_meeting')} />
       </div>
-      <TextArea label="Historia" {...register('history')} />
+      <TextArea label="Bieżące informacje" {...register('current_info')} />
     </FormModal>
   );
 };

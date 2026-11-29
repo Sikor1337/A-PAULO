@@ -10,11 +10,12 @@ export interface Beneficiary {
   description: string | null;
   group: number | null;
   group_name: string | null;
+  group_color: string | null;
   status: BeneficiaryStatus;
   bo_enrolled: boolean;
   last_priest_visit: string | null;
   last_volunteer_meeting: string | null;
-  history: string | null;
+  current_info: string;
   created_at: string;
   updated_at: string;
 }
@@ -31,5 +32,14 @@ export interface BeneficiaryInput {
   bo_enrolled: boolean;
   last_priest_visit?: string | null;
   last_volunteer_meeting?: string | null;
-  history?: string;
+  current_info?: string;
+}
+
+/** Previous value of a free-text information field (GET .../info-history). */
+export interface InfoHistoryEntry {
+  id: number;
+  field: string;
+  previous_value: string;
+  created_at: string;
+  author_display_name: string | null;
 }

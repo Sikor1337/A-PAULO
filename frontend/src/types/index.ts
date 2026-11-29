@@ -9,9 +9,15 @@ export type {
   SecurityGroupSaveInput,
   SecurityPermission,
 } from './security';
-export type { Volunteer, VolunteerStatus, VolunteerInput, VolunteerFunction, VolunteerFunctionInput } from './volunteer';
+export type {
+  Volunteer,
+  VolunteerReadiness,
+  VolunteerStatus, VolunteerInput,
+  VolunteerFunction,
+  VolunteerFunctionInput,
+} from './volunteer';
 export type { ImportEntity, ImportReport, ImportRowIssue } from './imports';
-export type { Beneficiary, BeneficiaryStatus, BeneficiaryInput } from './beneficiary';
+export type { Beneficiary, BeneficiaryStatus, BeneficiaryInput, InfoHistoryEntry } from './beneficiary';
 export type {
   DepartmentDetail,
   DepartmentInput,

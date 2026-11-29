@@ -2,6 +2,7 @@ import type { Column } from '@/components/ui/DataTable';
 import GroupNameCell from '@/components/ui/GroupNameCell';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { appDialog } from '@/lib/appDialog';
+import { beneficiaryStatusColor } from '@/lib/statusColors';
 import type { Beneficiary } from '@/types';
 
 interface Handlers {
@@ -11,23 +12,18 @@ interface Handlers {
   canManage: boolean;
 }
 
-const statusColor = (status: Beneficiary['status']) => {
-  switch (status) {
-    case 'OBECNY':
-      return 'bg-green-100 text-green-700';
-    case 'ZMARŁY':
-      return 'bg-gray-200 text-gray-600';
-    case 'DPS_ZOL':
-      return 'bg-yellow-100 text-yellow-700';
-    default:
-      return 'bg-red-100 text-red-700';
-  }
-};
-
 export function buildBeneficiaryColumns({ onSelect, onEdit, onDelete, canManage }: Handlers): Column<Beneficiary>[] {
   const columns: Column<Beneficiary>[] = [
-  ];
-  if (canManage) columns.push({
+    {
+      id: 'id',
+      header: 'Nr',
+      widthClass: 'w-[6%]',
+      align: 'center',
+      sortKey: 'id',
+      cellClassName: 'text-gray-500 font-mono text-xs',
+      render: (b) => b.id,
+    },
+    {
       id: 'full_name',
       header: 'Imię i nazwisko',
       widthClass: 'w-[20%]',
@@ -39,7 +35,7 @@ export function buildBeneficiaryColumns({ onSelect, onEdit, onDelete, canManage 
     {
       id: 'address',
       header: 'Adres',
-      widthClass: 'w-[25%]',
+      widthClass: 'w-[22%]',
       sortKey: 'address',
       cellClassName: 'text-gray-500',
       render: (b) => b.address || '—',
@@ -47,7 +43,7 @@ export function buildBeneficiaryColumns({ onSelect, onEdit, onDelete, canManage 
     {
       id: 'phone',
       header: 'Tel',
-      widthClass: 'w-[15%]',
+      widthClass: 'w-[14%]',
       sortKey: 'phone',
       cellClassName: 'text-gray-500',
       render: (b) => b.phone || '—',
@@ -55,10 +51,10 @@ export function buildBeneficiaryColumns({ onSelect, onEdit, onDelete, canManage 
     {
       id: 'group_name',
       header: 'Grupa',
-      widthClass: 'w-[15%]',
+      widthClass: 'w-[14%]',
       align: 'center',
       sortKey: 'group_name',
-      render: (b) => <GroupNameCell value={b.group_name} />,
+      render: (b) => <GroupNameCell value={b.group_name} color={b.group_color} />,
     },
     {
       id: 'bo_enrolled',
@@ -74,9 +70,11 @@ export function buildBeneficiaryColumns({ onSelect, onEdit, onDelete, canManage 
       header: 'Status',
       widthClass: 'w-[10%]',
       sortKey: 'status',
-      render: (b) => <StatusBadge status={b.status} colorClass={statusColor(b.status)} />,
+      render: (b) => <StatusBadge status={b.status} colorClass={beneficiaryStatusColor(b.status)} />,
     },
-    {
+  ];
+  if (canManage) {
+    columns.push({
       id: 'actions',
       header: 'Akcje',
       widthClass: 'w-[10%] min-w-[100px]',
@@ -97,5 +95,6 @@ export function buildBeneficiaryColumns({ onSelect, onEdit, onDelete, canManage 
         </div>
       ),
     });
+  }
   return columns;
 }

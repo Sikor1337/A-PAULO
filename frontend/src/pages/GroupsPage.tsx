@@ -12,6 +12,8 @@ import { volunteerDetailFields } from '@/features/volunteers/volunteerDetail';
 import { beneficiaryDetailFields } from '@/features/beneficiaries/beneficiaryDetail';
 import HistoryButton from '@/features/audit/HistoryButton';
 import { appDialog } from '@/lib/appDialog';
+import { GROUP_COLOR_PALETTE } from '@/lib/groupColors';
+import { GROUP_TABLE_HEADERS } from '@/features/groups/groupTableColumns';
 import type {
   Volunteer,
   Beneficiary,
@@ -26,19 +28,23 @@ interface VolunteerEntry {
   localId: string;
   volunteerId: number | '';
   isMain: boolean;
-  additionalInfo: string;
+  volunteerInfo: string;
 }
 
 interface BeneficiaryRow {
   localId: string;
   beneficiaryId: number | '';
+  /** Editable current information of the beneficiary. */
+  currentInfo: string;
+  /** Value loaded from the server; null when the caller may not see it. */
+  originalCurrentInfo: string | null;
   volunteers: VolunteerEntry[];
 }
 
 const MONTHS_PL = ['Sty', 'Lut', 'Mar', 'Kwi', 'Maj', 'Cze', 'Lip', 'Sie', 'Wrz', 'Paź', 'Lis', 'Gru'];
 let _rowCounter = 0;
 const newRowId = () => `r${++_rowCounter}`;
-const emptyVolunteer = (): VolunteerEntry => ({ localId: newRowId(), volunteerId: '', isMain: false, additionalInfo: '' });
+const emptyVolunteer = (): VolunteerEntry => ({ localId: newRowId(), volunteerId: '', isMain: false, volunteerInfo: '' });
 const boCardKey = (beneficiaryId: number, volunteerId: number, period: string) => `${beneficiaryId}-${volunteerId}-${period}`;
 
 /** Builds the editable beneficiary/volunteer rows from a loaded group detail. */
@@ -46,10 +52,15 @@ const buildRowsFromDetail = (detail: GroupDetail): BeneficiaryRow[] =>
   (detail.beneficiaries || []).map((b) => ({
     localId: newRowId(),
     beneficiaryId: b.id,
+    currentInfo: b.current_info ?? '',
+    originalCurrentInfo: b.current_info,
     volunteers: b.volunteers.length
-      ? b.volunteers.map((v) => ({ localId: newRowId(), volunteerId: v.id, isMain: v.is_main, additionalInfo: v.additional_info }))
+      ? b.volunteers.map((v) => ({ localId: newRowId(), volunteerId: v.id, isMain: v.is_main, volunteerInfo: v.volunteer_info }))
       : [emptyVolunteer()],
   }));
+
+const assignmentHistoryPath = (beneficiaryId: number, volunteerId: number) =>
+  `v1/assignments/info-history?beneficiary=${beneficiaryId}&volunteer=${volunteerId}`;
 
 const GROUPS_CARD =
   'flex min-h-[calc(100dvh-88px)] flex-col overflow-hidden rounded-xl bg-white shadow-lg lg:min-h-[calc(100dvh-48px)]';
@@ -72,6 +83,7 @@ const GroupsPage: React.FC = () => {
   const [benRows, setBenRows] = useState<BeneficiaryRow[]>([]);
   const [formName, setFormName] = useState('');
   const [formLeader, setFormLeader] = useState<number | ''>('');
+  const [formColor, setFormColor] = useState('');
 
   const [showBeneficiaryPicker, setShowBeneficiaryPicker] = useState(false);
   const [beneficiaryPickerSearch, setBeneficiaryPickerSearch] = useState('');
@@ -96,11 +108,9 @@ const GroupsPage: React.FC = () => {
   }, []);
 
   const boEligibleRows = useMemo(() => {
-    if (!groupDetail?.beneficiaries || !beneficiaries) return [];
-    return groupDetail.beneficiaries
-      .filter((b) => beneficiaries.find((fb) => fb.id === b.id)?.bo_enrolled === true)
-      .flatMap((b) => b.volunteers.map((v) => ({ beneficiary: b, volunteer: v })));
-  }, [groupDetail, beneficiaries]);
+    if (!groupDetail?.beneficiaries) return [];
+    return groupDetail.beneficiaries.flatMap((b) => b.volunteers.map((v) => ({ beneficiary: b, volunteer: v })));
+  }, [groupDetail]);
 
   const boCardAttachmentsByCell = useMemo(() => {
     const map = new Map<string, BOCardAttachment[]>();
@@ -132,6 +142,7 @@ const GroupsPage: React.FC = () => {
     setPrevGroupDetail(groupDetail);
     setFormName(groupDetail.name);
     setFormLeader(groupDetail.leader || '');
+    setFormColor(groupDetail.color ?? '');
     setBenRows(buildRowsFromDetail(groupDetail));
     setFormDirty(false);
   }
@@ -143,6 +154,7 @@ const GroupsPage: React.FC = () => {
     if (isNewGroup) {
       setFormName('');
       setFormLeader('');
+      setFormColor('');
       setBenRows([]);
       setFormDirty(false);
     }
@@ -168,6 +180,7 @@ const GroupsPage: React.FC = () => {
     if (groupDetail) {
       setFormName(groupDetail.name);
       setFormLeader(groupDetail.leader || '');
+      setFormColor(groupDetail.color ?? '');
       setBenRows(buildRowsFromDetail(groupDetail));
     }
     setShowKartyBO(false);
@@ -198,16 +211,18 @@ const GroupsPage: React.FC = () => {
       .map((row) => {
         const vols = row.volunteers
           .filter((v) => v.volunteerId !== '')
-          .map((v) => ({ id: v.volunteerId as number, additional_info: v.additionalInfo }));
+          .map((v) => ({ id: v.volunteerId as number, volunteer_info: v.volunteerInfo }));
         const mainVol = row.volunteers.find((v) => v.isMain && v.volunteerId !== '');
+        const infoChanged = row.originalCurrentInfo !== null && row.currentInfo !== row.originalCurrentInfo;
         return {
           beneficiary: row.beneficiaryId as number,
           volunteers: vols,
           main_volunteer: mainVol ? (mainVol.volunteerId as number) : null,
+          ...(infoChanged ? { current_info: row.currentInfo } : {}),
         };
       });
     saveGroup.mutate(
-      { id: selectedGroupId, data: { name: formName, leader: formLeader || null, assignments } },
+      { id: selectedGroupId, data: { name: formName, leader: formLeader || null, color: formColor || null, assignments } },
       {
         onSuccess: (saved) => {
           setPreviousGroupId(null);
@@ -239,6 +254,11 @@ const GroupsPage: React.FC = () => {
   const removeBenRow = (benId: string) => {
     setFormDirty(true);
     setBenRows((prev) => prev.filter((r) => r.localId !== benId));
+  };
+
+  const updateCurrentInfo = (benId: string, value: string) => {
+    setFormDirty(true);
+    setBenRows((prev) => prev.map((r) => (r.localId === benId ? { ...r, currentInfo: value } : r)));
   };
 
   const updateVolunteer = (benId: string, volId: string, patch: Partial<VolunteerEntry>) => {
@@ -531,6 +551,8 @@ const GroupsPage: React.FC = () => {
                   >
                     {b.full_name}
                   </button>
+                  <p className="mb-1 text-xs font-black uppercase text-gray-400">{GROUP_TABLE_HEADERS[1]}</p>
+                  <p className="mb-3 text-sm text-gray-600">{b.current_info || '—'}</p>
 
                   {b.volunteers.length === 0 ? (
                     <p className="rounded-md bg-gray-50 px-3 py-2 text-sm italic text-gray-400">Brak wolontariusza</p>
@@ -546,8 +568,13 @@ const GroupsPage: React.FC = () => {
                             {v.is_main ? 'Główny: ' : ''}
                             {v.full_name}
                           </button>
-                          <p className="mt-2 text-xs font-black uppercase text-gray-400">Bieżące informacje</p>
-                          <p className="text-sm text-gray-600">{v.additional_info || '-'}</p>
+                          <p className="mt-2 text-xs font-black uppercase text-gray-400">{GROUP_TABLE_HEADERS[3]}</p>
+                          <p className="text-sm text-gray-600">{v.volunteer_info || '-'}</p>
+                          <HistoryButton
+                            infoHistoryPath={assignmentHistoryPath(b.id, v.id)}
+                            entityName={`${b.full_name} / ${v.full_name}`}
+                            className="mt-2 rounded bg-blue-50 px-2 py-1 text-[10px] font-bold text-blue-700"
+                          />
                         </div>
                       ))}
                     </div>
@@ -561,15 +588,17 @@ const GroupsPage: React.FC = () => {
             <table className="w-full min-w-[720px] text-sm border-collapse">
               <thead>
                 <tr className="bg-[#1e2330] text-white text-[10px] uppercase tracking-widest">
-                  <th className="px-4 py-3 text-left font-bold border-r border-white/10 w-[30%]">Podopieczny</th>
-                  <th className="px-4 py-3 text-left font-bold border-r border-white/10 w-[30%]">Wolontariusz</th>
-                  <th className="px-4 py-3 text-left font-bold">Bieżące informacje</th>
+                  {GROUP_TABLE_HEADERS.map((header, index) => (
+                    <th key={header} className={`px-4 py-3 text-left font-bold ${index < GROUP_TABLE_HEADERS.length - 1 ? 'border-r border-white/10' : ''}`}>
+                      {header}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
                 {(groupDetail.beneficiaries || []).length === 0 && (
                   <tr>
-                    <td colSpan={3} className="p-8 text-center text-gray-300 italic">Brak podopiecznych w tej grupie</td>
+                    <td colSpan={4} className="p-8 text-center text-gray-300 italic">Brak podopiecznych w tej grupie</td>
                   </tr>
                 )}
                 {(groupDetail.beneficiaries || []).flatMap((b: GroupBeneficiary) => {
@@ -586,6 +615,7 @@ const GroupsPage: React.FC = () => {
                             {b.full_name}
                           </button>
                         </td>
+                        <td className="px-4 py-2.5 border-r border-gray-100 text-gray-600">{b.current_info || '—'}</td>
                         <td className="px-4 py-2.5 border-r border-gray-100 text-gray-400 italic">—</td>
                         <td className="px-4 py-2.5 text-gray-400">—</td>
                       </tr>,
@@ -603,6 +633,11 @@ const GroupsPage: React.FC = () => {
                           </button>
                         </td>
                       )}
+                      {vi === 0 && (
+                        <td rowSpan={vols.length} className="px-4 py-2.5 border-r border-gray-200 align-middle text-gray-600">
+                          {b.current_info || '—'}
+                        </td>
+                      )}
                       <td className="px-4 py-2.5 border-r border-gray-100">
                         <button
                           type="button"
@@ -613,7 +648,16 @@ const GroupsPage: React.FC = () => {
                           <span>{v.full_name}</span>
                         </button>
                       </td>
-                      <td className="px-4 py-2.5 text-gray-600">{v.additional_info || '—'}</td>
+                      <td className="px-4 py-2.5 text-gray-600">
+                        <div className="flex items-center justify-between gap-2">
+                          <span>{v.volunteer_info || '—'}</span>
+                          <HistoryButton
+                            infoHistoryPath={assignmentHistoryPath(b.id, v.id)}
+                            entityName={`${b.full_name} / ${v.full_name}`}
+                            className="shrink-0 rounded bg-blue-50 px-2 py-1 text-[10px] font-bold text-blue-700"
+                          />
+                        </div>
+                      </td>
                     </tr>
                   ));
                 })}
@@ -633,8 +677,8 @@ const GroupsPage: React.FC = () => {
           {boEligibleRows.length === 0 ? (
             <div className="text-center py-16 text-gray-300">
               <div className="text-5xl mb-4">💳</div>
-              <p className="font-bold text-lg">Brak podopiecznych z BO = TAK</p>
-              <p className="text-sm mt-2">Przypisz podopiecznych z aktywnym BO do tej grupy.</p>
+              <p className="font-bold text-lg">Brak podopiecznych z przypisanym wolontariuszem</p>
+              <p className="text-sm mt-2">Przypisz wolontariuszy do podopiecznych tej grupy.</p>
             </div>
           ) : (
             <>
@@ -757,6 +801,33 @@ const GroupsPage: React.FC = () => {
               </div>
             </div>
 
+            <div className="mb-6">
+              <p className="block text-[10px] font-black uppercase text-gray-400 mb-1.5 ml-1">Kolor grupy</p>
+              <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Kolor grupy">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={formColor === ''}
+                  onClick={() => { setFormColor(''); setFormDirty(true); }}
+                  className={`h-8 rounded-full border px-3 text-xs font-bold ${formColor === '' ? 'border-indigo-500 text-indigo-600' : 'border-gray-200 text-gray-400'}`}
+                >
+                  Brak
+                </button>
+                {GROUP_COLOR_PALETTE.map((color) => (
+                  <button
+                    key={color}
+                    type="button"
+                    role="radio"
+                    aria-checked={formColor === color}
+                    aria-label={`Kolor ${color}`}
+                    onClick={() => { setFormColor(color); setFormDirty(true); }}
+                    className={`h-8 w-8 rounded-full border-2 ${formColor === color ? 'border-gray-900 ring-2 ring-offset-1 ring-gray-400' : 'border-white'}`}
+                    style={{ backgroundColor: color }}
+                  />
+                ))}
+              </div>
+            </div>
+
             {/* Excel table */}
             <div className="space-y-3 md:hidden">
               {benRows.length === 0 ? (
@@ -792,6 +863,17 @@ const GroupsPage: React.FC = () => {
                         </button>
                       </div>
 
+                      <label className="mb-3 block">
+                        <span className="mb-1 block text-xs font-black uppercase text-gray-400">{GROUP_TABLE_HEADERS[1]}</span>
+                        <input
+                          type="text"
+                          value={benRow.currentInfo}
+                          disabled={benRow.originalCurrentInfo === null}
+                          onChange={(e) => updateCurrentInfo(benRow.localId, e.target.value)}
+                          className="min-h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-600 outline-none focus:border-indigo-300 disabled:bg-gray-100"
+                        />
+                      </label>
+
                       <div className="space-y-3">
                         {vols.map((vol) => (
                           <div key={vol.localId} className="rounded-md bg-gray-50 p-3">
@@ -805,7 +887,7 @@ const GroupsPage: React.FC = () => {
                               </button>
                               <select
                                 value={vol.volunteerId}
-                                onChange={(e) => updateVolunteer(benRow.localId, vol.localId, { volunteerId: Number(e.target.value) || '', additionalInfo: '' })}
+                                onChange={(e) => updateVolunteer(benRow.localId, vol.localId, { volunteerId: Number(e.target.value) || '', volunteerInfo: '' })}
                                 className={`min-h-10 min-w-0 flex-1 rounded-md border border-gray-200 bg-white px-2 text-sm font-bold outline-none focus:border-indigo-300 ${vol.isMain ? 'text-amber-700' : 'text-gray-700'}`}
                               >
                                 <option value="">— wybierz —</option>
@@ -838,9 +920,9 @@ const GroupsPage: React.FC = () => {
                             </div>
                             <input
                               type="text"
-                              placeholder="Bieżące informacje..."
-                              value={vol.additionalInfo}
-                              onChange={(e) => updateVolunteer(benRow.localId, vol.localId, { additionalInfo: e.target.value })}
+                              placeholder={`${GROUP_TABLE_HEADERS[3]}...`}
+                              value={vol.volunteerInfo}
+                              onChange={(e) => updateVolunteer(benRow.localId, vol.localId, { volunteerInfo: e.target.value })}
                               className="mt-2 min-h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-600 outline-none placeholder:text-gray-300 focus:border-indigo-300"
                             />
                           </div>
@@ -864,16 +946,18 @@ const GroupsPage: React.FC = () => {
               <table className="w-full min-w-[820px] text-sm border-collapse">
                 <thead>
                   <tr className="bg-[#1e2330] text-white text-[10px] uppercase tracking-widest">
-                    <th className="px-4 py-3 text-left font-bold border-r border-white/10 w-[28%]">Podopieczny</th>
-                    <th className="px-4 py-3 text-left font-bold border-r border-white/10 w-[28%]">Wolontariusz</th>
-                    <th className="px-4 py-3 text-left font-bold border-r border-white/10">Bieżące informacje</th>
+                    {GROUP_TABLE_HEADERS.map((header) => (
+                      <th key={header} className="px-4 py-3 text-left font-bold border-r border-white/10">
+                        {header}
+                      </th>
+                    ))}
                     <th className="w-10"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {benRows.length === 0 && (
                     <tr>
-                      <td colSpan={4} className="p-6 text-center text-gray-300 italic text-sm">
+                      <td colSpan={5} className="p-6 text-center text-gray-300 italic text-sm">
                         Kliknij „+ Dodaj podopiecznego" aby dodać podopiecznych do grupy
                       </td>
                     </tr>
@@ -910,6 +994,19 @@ const GroupsPage: React.FC = () => {
                             </div>
                           </td>
                         )}
+                        {vi === 0 && (
+                          <td rowSpan={vols.length + 1} className="px-2 py-1.5 border-r border-gray-200 align-top">
+                            <input
+                              type="text"
+                              aria-label={`${GROUP_TABLE_HEADERS[1]} ${benRow.beneficiaryId}`}
+                              placeholder={benRow.originalCurrentInfo === null ? 'Brak dostępu' : `${GROUP_TABLE_HEADERS[1]}...`}
+                              value={benRow.currentInfo}
+                              disabled={benRow.originalCurrentInfo === null}
+                              onChange={(e) => updateCurrentInfo(benRow.localId, e.target.value)}
+                              className="w-full h-8 bg-transparent border-0 outline-none text-sm text-gray-600 placeholder-gray-300 hover:bg-white focus:bg-white rounded px-2 focus:border focus:border-indigo-300 disabled:bg-gray-100"
+                            />
+                          </td>
+                        )}
                         <td className="px-2 py-1.5 border-r border-gray-100">
                           <div className="flex items-center gap-1.5">
                             <button
@@ -921,7 +1018,7 @@ const GroupsPage: React.FC = () => {
                             </button>
                             <select
                               value={vol.volunteerId}
-                              onChange={(e) => updateVolunteer(benRow.localId, vol.localId, { volunteerId: Number(e.target.value) || '', additionalInfo: '' })}
+                              onChange={(e) => updateVolunteer(benRow.localId, vol.localId, { volunteerId: Number(e.target.value) || '', volunteerInfo: '' })}
                               className={`flex-1 h-8 bg-transparent border-0 outline-none text-sm font-bold cursor-pointer hover:bg-white focus:bg-white rounded px-1 focus:border focus:border-indigo-300 ${vol.isMain ? 'text-amber-700' : 'text-gray-700'}`}
                             >
                               <option value="">— wybierz —</option>
@@ -948,9 +1045,9 @@ const GroupsPage: React.FC = () => {
                         <td className="px-2 py-1.5 border-r border-gray-100">
                           <input
                             type="text"
-                            placeholder="Bieżące informacje..."
-                            value={vol.additionalInfo}
-                            onChange={(e) => updateVolunteer(benRow.localId, vol.localId, { additionalInfo: e.target.value })}
+                            placeholder={`${GROUP_TABLE_HEADERS[3]}...`}
+                            value={vol.volunteerInfo}
+                            onChange={(e) => updateVolunteer(benRow.localId, vol.localId, { volunteerInfo: e.target.value })}
                             className="w-full h-8 bg-transparent border-0 outline-none text-sm text-gray-600 placeholder-gray-300 hover:bg-white focus:bg-white rounded px-2 focus:border focus:border-indigo-300"
                           />
                         </td>
@@ -1033,7 +1130,7 @@ const GroupsPage: React.FC = () => {
                               type="button"
                               onClick={() => {
                                 setFormDirty(true);
-                                setBenRows((prev) => [...prev, { localId: newRowId(), beneficiaryId: b.id, volunteers: [emptyVolunteer()] }]);
+                                setBenRows((prev) => [...prev, { localId: newRowId(), beneficiaryId: b.id, currentInfo: b.current_info ?? '', originalCurrentInfo: b.current_info ?? '', volunteers: [emptyVolunteer()] }]);
                                 setShowBeneficiaryPicker(false);
                               }}
                               className="w-full text-left px-3 py-2 hover:bg-indigo-50 transition-colors"
@@ -1101,6 +1198,7 @@ const GroupsPage: React.FC = () => {
             <>
               <HistoryButton
                 path={`v1/beneficiaries/${detailBeneficiary.id}/audit`}
+                infoHistoryPath={`v1/beneficiaries/${detailBeneficiary.id}/info-history`}
                 entityName={detailBeneficiary.full_name}
               />
               <button type="button" onClick={() => setDetailBeneficiary(null)} className="px-4 py-2 font-bold text-gray-400">Zamknij</button>

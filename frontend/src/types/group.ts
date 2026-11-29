@@ -6,6 +6,7 @@ export interface GroupListItem {
   leader_name: string | null;
   beneficiary_count: number;
   volunteer_count: number;
+  color: string | null;
 }
 
 /** A volunteer nested under a beneficiary in a group detail (BeneficiaryInGroupSerializer.get_volunteers). */
@@ -14,7 +15,7 @@ export interface AssignmentVolunteer {
   full_name: string;
   assignment_id: number;
   is_main: boolean;
-  additional_info: string;
+  volunteer_info: string;
 }
 
 /** A beneficiary nested in a group detail (BeneficiaryInGroupSerializer). */
@@ -24,6 +25,8 @@ export interface GroupBeneficiary {
   phone: string | null;
   address: string;
   status: string;
+  /** null when the caller may not view beneficiary information. */
+  current_info: string | null;
   volunteers: AssignmentVolunteer[];
 }
 
@@ -35,7 +38,7 @@ export interface GroupDetail extends GroupListItem {
 /** One volunteer entry inside a mass-assignment payload. */
 export interface AssignmentVolunteerInput {
   id: number;
-  additional_info: string;
+  volunteer_info: string;
 }
 
 /** One beneficiary's assignment inside a mass-assignment payload. */
@@ -43,12 +46,15 @@ export interface AssignmentInput {
   beneficiary: number;
   volunteers: AssignmentVolunteerInput[];
   main_volunteer: number | null;
+  /** Omitted or null = unchanged. */
+  current_info?: string | null;
 }
 
 /** Writable payload for creating/updating a group with mass assignments. */
 export interface GroupSaveInput {
   name: string;
   leader: number | null;
+  color: string | null;
   assignments: AssignmentInput[];
 }
 
@@ -60,6 +66,6 @@ export interface BeneficiaryAssignment {
   volunteer_name: string;
   beneficiary_name: string;
   is_main: boolean;
-  additional_info: string;
+  volunteer_info: string;
   created_at: string;
 }

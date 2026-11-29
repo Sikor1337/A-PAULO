@@ -45,7 +45,7 @@ export const guideSections: GuideSection[] = [
     permission: 'CAN_VIEW_BENEFICIARIES',
     topics: [
       { heading: 'Dodawanie i edycja', body: 'Przycisk „+ Dodaj” tworzy nowego podopiecznego. Kliknięcie wiersza otwiera szczegóły z historią zmian.' },
-      { heading: 'Status', body: 'OBECNY, ZMARŁY, BYŁY lub DPS/ZOL. Pole „BO” oznacza objęcie Budżetem Obywatelskim.' },
+      { heading: 'Status', body: 'OBECNY, ZMARŁY, BYŁY lub DPS/ZOL. Pole „BO” jest tylko informacją o objęciu Budżetem Obywatelskim; karty BO można dodawać dla każdego podopiecznego. Numer (Nr) to identyfikator podopiecznego, a lista domyślnie pokazuje obecnych na górze.' },
       { heading: 'Import/eksport CSV', body: 'Możesz wgrać listę z pliku CSV lub wyeksportować bieżący widok do arkusza.' },
     ],
   },
@@ -56,7 +56,7 @@ export const guideSections: GuideSection[] = [
     intro: 'Baza wolontariuszy wraz z funkcjami i historią współpracy.',
     permission: 'CAN_VIEW_VOLUNTEERS',
     topics: [
-      { heading: 'Profil', body: 'Każdy wolontariusz ma e-mail, status (Aktywny/Były), datę dołączenia, funkcje i notatki.' },
+      { heading: 'Profil', body: 'Każdy wolontariusz ma e-mail, status (Nowy/Aktywny/Były; nowo dodany wolontariusz ma status Nowy), gotowość na podopiecznego, datę dołączenia, funkcje i notatki.' },
       { heading: 'Przypisania', body: 'Wolontariusze są łączeni z podopiecznymi i grupami. Główny wolontariusz podopiecznego jest oznaczony osobno.' },
     ],
   },
@@ -146,7 +146,7 @@ export const guideSections: GuideSection[] = [
     topics: [
       { heading: 'Użytkownicy', body: 'Twórz i edytuj konta oraz przypisuj je do grup uprawnień.' },
       { heading: 'Grupy i uprawnienia', body: 'Uprawnienia nadaje się przez grupy. Grupa systemowa STAFF jest edytowalna, aby np. wyłączyć wybrane moduły testerom.' },
-      { heading: 'Historia zmian', body: 'Kluczowe operacje są rejestrowane w audycie — przycisk „Historia” pokazuje kto i co zmienił.' },
+      { heading: 'Historia zmian', body: 'Kluczowe operacje są rejestrowane w audycie — przycisk „Historia” pokazuje kto i co zmienił, a także poprzednie wartości pól „Bieżące informacje” i „Informacje o wolontariuszu”.' },
     ],
   },
 ];

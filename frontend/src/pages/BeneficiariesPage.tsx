@@ -6,6 +6,7 @@ import { useBeneficiaries } from '@/hooks/useBeneficiaries';
 import { useGroupList } from '@/hooks/useGroups';
 import { useTableControls } from '@/hooks/useTableControls';
 import { useHasPermission } from '@/hooks/usePermissions';
+import { compareById, compareByStatusThenName } from '@/features/beneficiaries/beneficiarySort';
 import { buildBeneficiaryColumns } from '@/features/beneficiaries/beneficiaryColumns';
 import { beneficiaryDetailFields } from '@/features/beneficiaries/beneficiaryDetail';
 import BeneficiaryFormModal from '@/features/beneficiaries/BeneficiaryFormModal';
@@ -32,8 +33,10 @@ const BeneficiariesPage: React.FC = () => {
 
   const { search, setSearch, toggleSort, sortIcon, rows } = useTableControls(data, {
     searchFields: ['full_name', 'address', 'phone', 'status'],
-    initialSort: 'full_name',
+    initialSort: 'status',
     comparators: {
+      status: compareByStatusThenName,
+      id: compareById,
       bo_enrolled: (a, b) => (a.bo_enrolled ? 1 : 0) - (b.bo_enrolled ? 1 : 0),
     },
     filterPredicate: (b) => {
@@ -55,6 +58,7 @@ const BeneficiariesPage: React.FC = () => {
     exportRowsToCsv(
       'podopieczni.csv',
       [
+        { header: 'Nr', value: (b) => b.id },
         { header: 'Imię i nazwisko', value: (b) => b.full_name },
         { header: 'Adres', value: (b) => b.address },
         { header: 'Telefon', value: (b) => b.phone },
@@ -152,6 +156,7 @@ const BeneficiariesPage: React.FC = () => {
             <>
               <HistoryButton
                 path={`v1/beneficiaries/${details.id}/audit`}
+                infoHistoryPath={`v1/beneficiaries/${details.id}/info-history`}
                 entityName={details.full_name}
               />
               {canManage && <button

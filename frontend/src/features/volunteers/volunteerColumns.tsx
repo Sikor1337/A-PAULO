@@ -2,6 +2,7 @@ import type { Column } from '@/components/ui/DataTable';
 import GroupNameCell from '@/components/ui/GroupNameCell';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { appDialog } from '@/lib/appDialog';
+import { volunteerStatusColor } from '@/lib/statusColors';
 import type { Volunteer } from '@/types';
 
 interface Handlers {
@@ -10,9 +11,6 @@ interface Handlers {
   onDelete: (id: number) => void;
   canManage: boolean;
 }
-
-const statusColor = (status: Volunteer['status']) =>
-  status === 'Aktywny' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700';
 
 const splitGroups = (groups: unknown) =>
   (typeof groups === 'string' ? groups : '')
@@ -39,6 +37,28 @@ const renderFunctionList = (functions: string[]) => {
       ))}
     </div>
   );
+};
+
+const renderBeneficiaries = (v: Volunteer) => {
+  const names = v.assigned_beneficiaries ?? [];
+  if (names.length > 0) {
+    return (
+      <div className="flex flex-col gap-1">
+        {names.map((name) => (
+          <span key={name} className="text-xs font-medium text-gray-700">
+            {name}
+          </span>
+        ))}
+      </div>
+    );
+  }
+  if (v.readiness === 'GOTOWY') {
+    return <span className="rounded bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-700">Gotowy na podopiecznego</span>;
+  }
+  if (v.readiness === 'NIE_CHCE') {
+    return <span className="rounded bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">Nie chce podopiecznego</span>;
+  }
+  return <span className="text-gray-400">—</span>;
 };
 
 export function buildVolunteerColumns({ onSelect, onEdit, onDelete, canManage }: Handlers): Column<Volunteer>[] {
@@ -77,9 +97,15 @@ export function buildVolunteerColumns({ onSelect, onEdit, onDelete, canManage }:
       render: (v) => <GroupNameCell value={uniqueGroups(v)} />,
     },
     {
+      id: 'beneficiaries',
+      header: 'Podopieczny',
+      widthClass: 'w-[14%]',
+      render: renderBeneficiaries,
+    },
+    {
       id: 'functions',
       header: 'Funkcje',
-      widthClass: 'w-[28%]',
+      widthClass: 'w-[20%]',
       sortKey: 'functions',
       render: (v) => renderFunctionList(v.functions ?? []),
     },
@@ -88,7 +114,7 @@ export function buildVolunteerColumns({ onSelect, onEdit, onDelete, canManage }:
       header: 'Status',
       widthClass: 'w-[8%]',
       sortKey: 'status',
-      render: (v) => <StatusBadge status={v.status} colorClass={statusColor(v.status)} />,
+      render: (v) => <StatusBadge status={v.status} colorClass={volunteerStatusColor(v.status)} />,
     },
   ];
   if (canManage) {
@@ -102,7 +128,7 @@ export function buildVolunteerColumns({ onSelect, onEdit, onDelete, canManage }:
           <button onClick={() => onEdit(v)} className="bg-[#6366f1] text-white p-1.5 rounded hover:opacity-80">
             ✏️
           </button>
-          {v.status === 'Aktywny' && (
+          {v.status !== 'Były' && (
             <button
               onClick={async () => {
                 if (await appDialog.confirm('Usunąć tego wolontariusza?', { title: 'Usuwanie wolontariusza', confirmLabel: 'Usuń', tone: 'error' })) onDelete(v.id);

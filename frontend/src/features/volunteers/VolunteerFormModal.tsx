@@ -20,7 +20,8 @@ function defaults(v: Volunteer | null): VolunteerInput {
     full_name: v?.full_name ?? '',
     email: v?.email ?? '',
     phone: v?.phone ?? '',
-    status: v?.status ?? 'Aktywny',
+    status: v?.status ?? 'Nowy',
+    readiness: v?.readiness ?? 'BRAK',
     function_ids: v?.function_ids ?? [],
     join_date: toDateInputValue(v?.join_date),
     social_link: v?.social_link ?? '',
@@ -83,8 +84,14 @@ const VolunteerFormModal = ({ volunteer, onClose, onSave, isPending }: Props) =>
           {...register('phone', rules.requiredPhone())}
         />
         <SelectInput label="Status" {...register('status')}>
+          <option value="Nowy">Nowy</option>
           <option value="Aktywny">Aktywny</option>
           <option value="Były">Były</option>
+        </SelectInput>
+        <SelectInput label="Gotowość na podopiecznego" {...register('readiness')}>
+          <option value="BRAK">Brak</option>
+          <option value="GOTOWY">Gotowy na podopiecznego</option>
+          <option value="NIE_CHCE">Nie chce podopiecznego</option>
         </SelectInput>
       </div>
       <Field label="Funkcje">

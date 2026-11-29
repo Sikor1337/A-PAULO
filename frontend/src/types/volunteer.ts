@@ -1,4 +1,6 @@
-export type VolunteerStatus = 'Aktywny' | 'Były';
+export type VolunteerStatus = 'Nowy' | 'Aktywny' | 'Były';
+
+export type VolunteerReadiness = 'BRAK' | 'GOTOWY' | 'NIE_CHCE';
 
 export interface VolunteerFunction {
   id: number;
@@ -23,6 +25,7 @@ export interface Volunteer {
   derived_functions: string[];
   functions: string[];
   status: VolunteerStatus;
+  readiness: VolunteerReadiness;
   join_date: string | null;
   notes: string | null;
   history: string | null;
@@ -31,6 +34,8 @@ export interface Volunteer {
   /** Comma-joined group names, e.g. "GRUPA A, GRUPA B". */
   assigned_groups: string | null;
   main_for_beneficiaries: string[];
+  /** Names of all beneficiaries the volunteer is assigned to. */
+  assigned_beneficiaries: string[];
   created_at: string;
   updated_at: string;
 }
@@ -43,6 +48,7 @@ export interface VolunteerInput {
   social_link?: string;
   function_ids?: number[];
   status: VolunteerStatus;
+  readiness: VolunteerReadiness;
   join_date: string;
   notes?: string;
   history?: string;

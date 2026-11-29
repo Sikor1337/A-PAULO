@@ -125,6 +125,7 @@ const VolunteersPage: React.FC = () => {
           className="h-10 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm font-medium text-gray-600 outline-none focus:border-indigo-500 lg:w-auto lg:min-w-[130px]"
         >
           <option value="">Wszystkie statusy</option>
+          <option value="Nowy">Nowy</option>
           <option value="Aktywny">Aktywny</option>
           <option value="Były">Były</option>
         </select>
