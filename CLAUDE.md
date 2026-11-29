@@ -6,7 +6,8 @@ i wolontariusze organizacji pomocowej). Monorepo: `backend/` (FastAPI, PostgreSQ
 
 ## Commands
 
-Backend (`cd backend`, PowerShell): Python zawsze jako `.\venv\Scripts\python.exe -m <narzędzie>`.
+Backend (`cd backend`, PowerShell): Python zawsze jako `..\.venv\Scripts\python.exe -m <narzędzie>`
+(venv leży w `.venv` w katalogu głównym repo, nie w `backend/`).
 
 - Testy: `pytest -q` (SQLite in-memory, ustawiane w `conftest.py`)
 - Migracje: `alembic upgrade head`, `alembic revision --autogenerate -m "..."`
@@ -36,7 +37,7 @@ Przed zmianami czytaj: `docs/backend-architecture.md`, `docs/frontend-architectu
 
 - **Git:** żadnych `commit`, `push`, `rebase`, `merge`, `reset` bez wyraźnej zgody w rozmowie —
   pytaj za każdym razem.
-- **Python:** zawsze przez `backend/venv`, nigdy systemowy. Instalacja zależności wymaga zgody.
+- **Python:** zawsze przez `.venv` z katalogu głównego repo, nigdy systemowy. Instalacja zależności wymaga zgody.
 - **Migracje:** tylko `alembic revision --autogenerate`, nigdy ręcznie. Nowy model musi być
   zarejestrowany w rejestrze modeli (`infrastructure/sql`), inaczej autogenerate go pominie.
 - **Sekrety:** nie czytaj ani nie edytuj `.env`; nie wpisuj kluczy/haseł do kodu i docs.

@@ -74,7 +74,7 @@ export function buildVolunteerColumns({ onSelect, onEdit, onDelete, canManage }:
       widthClass: 'w-[13%]',
       align: 'center',
       sortKey: 'assigned_groups',
-      render: (v) => <GroupNameCell value={uniqueGroups(v)} align="center" />,
+      render: (v) => <GroupNameCell value={uniqueGroups(v)} />,
     },
     {
       id: 'functions',

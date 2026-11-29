@@ -97,6 +97,7 @@ const LoginPage = () => {
             <input
               id="email"
               type="email"
+              autoComplete="username"
               {...register('email', {
                 required: 'Email jest wymagany',
                 pattern: {
@@ -120,6 +121,7 @@ const LoginPage = () => {
             <input
               id="password"
               type="password"
+              autoComplete="current-password"
               {...register('password', {
                 required: 'Hasło jest wymagane',
                 minLength: {

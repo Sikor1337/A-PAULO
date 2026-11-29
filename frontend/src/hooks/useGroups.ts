@@ -22,7 +22,11 @@ export function useGroups() {
 
   const deleteGroup = useMutation({
     mutationFn: (id: number) => groupService.delete(id),
-    onSuccess: invalidate,
+    onSuccess: (_data, id) => {
+      // Drop the deleted group's detail first, otherwise invalidate refetches it and gets a 404.
+      queryClient.removeQueries({ queryKey: ['group-detail', id] });
+      invalidate();
+    },
     onError: () => appDialog.error('Nie udało się usunąć grupy.'),
   });
 

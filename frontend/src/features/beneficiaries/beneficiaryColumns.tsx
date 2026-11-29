@@ -58,7 +58,7 @@ export function buildBeneficiaryColumns({ onSelect, onEdit, onDelete, canManage 
       widthClass: 'w-[15%]',
       align: 'center',
       sortKey: 'group_name',
-      render: (b) => <GroupNameCell value={b.group_name} align="center" />,
+      render: (b) => <GroupNameCell value={b.group_name} />,
     },
     {
       id: 'bo_enrolled',

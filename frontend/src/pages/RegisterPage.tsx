@@ -164,6 +164,7 @@ const RegisterPage = () => {
             <input
               id="password"
               type="password"
+              autoComplete="new-password"
               {...register('password', {
                 required: 'Hasło jest wymagane',
                 minLength: {
@@ -187,6 +188,7 @@ const RegisterPage = () => {
             <input
               id="confirmPassword"
               type="password"
+              autoComplete="new-password"
               {...register('confirmPassword', {
                 required: 'Potwierdzenie hasła jest wymagane',
                 validate: (value) => value === password || 'Hasła nie są identyczne',

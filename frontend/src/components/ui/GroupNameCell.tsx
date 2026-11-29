@@ -2,7 +2,6 @@ type GroupValue = string | string[] | null | undefined;
 
 interface GroupNameCellProps {
   value: GroupValue;
-  align?: 'left' | 'center';
 }
 
 const normalizeGroups = (value: GroupValue) => {
@@ -10,7 +9,8 @@ const normalizeGroups = (value: GroupValue) => {
   return raw.map((group) => group.trim()).filter(Boolean);
 };
 
-const GroupNameCell = ({ value, align = 'left' }: GroupNameCellProps) => {
+/** Alignment is inherited from the parent (td is centered in the table, dd is left in mobile cards). */
+const GroupNameCell = ({ value }: GroupNameCellProps) => {
   const groups = normalizeGroups(value);
 
   if (groups.length === 0) {
@@ -18,7 +18,7 @@ const GroupNameCell = ({ value, align = 'left' }: GroupNameCellProps) => {
   }
 
   return (
-    <div className={`flex flex-col gap-1 ${align === 'center' ? 'items-center' : 'items-start'}`}>
+    <div className="flex flex-col gap-1">
       {groups.map((group) => (
         <span key={group} className="text-gray-600 text-xs font-medium">
           {group}
