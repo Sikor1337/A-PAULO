@@ -12,6 +12,15 @@ export function useDepartmentList(includeArchived = false) {
   });
 }
 
+/** Tools a department can enable; read from the backend catalog so new tools appear automatically. */
+export function useDepartmentTools() {
+  return useQuery({
+    queryKey: ['department-tools'],
+    queryFn: () => departmentService.listTools(),
+    staleTime: Infinity,
+  });
+}
+
 /** Single department with members. */
 export function useDepartmentDetail(id: number | null) {
   return useQuery({
@@ -21,11 +30,11 @@ export function useDepartmentDetail(id: number | null) {
   });
 }
 
-export function useDepartmentInventory(id: number | null) {
+export function useDepartmentInventory(id: number | null, enabled = true) {
   return useQuery({
     queryKey: ['department-inventory', id],
     queryFn: () => departmentService.getInventory(id as number),
-    enabled: id !== null,
+    enabled: enabled && id !== null,
   });
 }
 

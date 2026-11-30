@@ -5,6 +5,7 @@ import type {
   DepartmentInventoryItem,
   DepartmentInventoryItemInput,
   DepartmentListItem,
+  DepartmentTool,
 } from '@/types';
 
 export const departmentService = {
@@ -12,6 +13,11 @@ export const departmentService = {
     const response = await apiClient.get<DepartmentListItem[]>('v1/departments', {
       params: includeArchived ? { include_archived: true } : undefined,
     });
+    return response.data;
+  },
+
+  listTools: async (): Promise<DepartmentTool[]> => {
+    const response = await apiClient.get<DepartmentTool[]>('v1/departments/tools');
     return response.data;
   },
 

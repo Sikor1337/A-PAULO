@@ -25,6 +25,8 @@ export type {
   DepartmentInventoryItemInput,
   DepartmentListItem,
   DepartmentMember,
+  DepartmentTool,
+  DepartmentToolKey,
 } from './department';
 export type {
   BugReport,

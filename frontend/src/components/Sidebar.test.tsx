@@ -15,7 +15,6 @@ const ALL: PermissionCode[] = [
   'CAN_VIEW_RECRUITMENT',
   'CAN_VIEW_EVENTS',
   'CAN_VIEW_DEPARTMENTS',
-  'CAN_VIEW_TASKS',
   'CAN_VIEW_USERS',
   'CAN_SUBMIT_BUG_REPORTS',
   'CAN_SUBMIT_DEPARTURE_SURVEY',
@@ -43,7 +42,7 @@ describe('Sidebar', () => {
     expect(screen.getByRole('link', { name: 'Pulpit' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Grupy' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Podopieczni' })).not.toHaveAttribute('aria-current');
-    expect(container.querySelectorAll('a svg').length).toBeGreaterThanOrEqual(10);
+    expect(container.querySelectorAll('a svg').length).toBeGreaterThanOrEqual(9);
   });
 
   it('marks Rekrutacja active on nested routes', () => {
@@ -78,8 +77,15 @@ describe('Sidebar', () => {
   });
 
   it('hides Kalendarz without CAN_VIEW_EVENTS', () => {
-    setPermissions(['CAN_VIEW_TASKS']);
+    setPermissions(['CAN_VIEW_VOLUNTEERS']);
     renderAt('/');
     expect(screen.queryByRole('link', { name: 'Kalendarz' })).toBeNull();
+  });
+
+  it('has no Zadania entry even with task permissions', () => {
+    setPermissions([...ALL, 'CAN_VIEW_TASKS', 'CAN_MANAGE_TASKS']);
+    renderAt('/');
+    expect(screen.queryByRole('link', { name: 'Zadania' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Działy' })).toBeInTheDocument();
   });
 });

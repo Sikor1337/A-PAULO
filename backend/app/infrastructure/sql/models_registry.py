@@ -7,6 +7,7 @@ from app.modules.departments.models.departments import (
     Department,
     DepartmentInventoryItem,
     DepartmentMember,
+    DepartmentTool,
 )
 from app.modules.pi.models.beneficiary import Beneficiary
 from app.modules.pi.models.function import Function
@@ -39,6 +40,7 @@ __all__ = [
     "Department",
     "DepartmentInventoryItem",
     "DepartmentMember",
+    "DepartmentTool",
     "DepartureField",
     "DepartureInterview",
     "Function",

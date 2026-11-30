@@ -14,10 +14,15 @@ def _create_volunteer(api_client, email: str, name: str = "Wolontariusz Testowy"
     return response.json()
 
 
-def _create_department(api_client, name: str = "Dział Porządkowy", icon: str = "🧹"):
+def _create_department(api_client, name: str = "Dział Porządkowy", icon: str = "sparkles"):
     response = api_client.post(
         "/api/v1/departments",
-        json={"name": name, "icon": icon, "description": "Sprzątanie"},
+        json={
+            "name": name,
+            "icon": icon,
+            "description": "Sprzątanie",
+            "tools": ["tasks", "inventory"],
+        },
     )
     assert response.status_code == 200
     return response.json()
@@ -44,13 +49,13 @@ def test_department_crud_flow(api_client) -> None:
 def test_department_name_must_be_unique(api_client) -> None:
     _create_department(api_client, name="Media")
     duplicate = api_client.post(
-        "/api/v1/departments", json={"name": "media", "icon": "📱"}
+        "/api/v1/departments", json={"name": "media", "icon": "smartphone"}
     )
     assert duplicate.status_code == 409
 
 
 def test_department_archive_instead_of_delete(api_client) -> None:
-    department = _create_department(api_client, name="Remonty", icon="🔨")
+    department = _create_department(api_client, name="Remonty", icon="hammer")
 
     archived = api_client.patch(
         f"/api/v1/departments/{department['id']}", json={"is_archived": True}
@@ -125,7 +130,7 @@ def test_membership_rejects_unknown_volunteer_and_archived_department(
 def test_rename_to_another_departments_name_conflicts(api_client) -> None:
     """Renaming onto a name another department already owns is rejected."""
     _create_department(api_client, name="Media")
-    remonty = _create_department(api_client, name="Remonty", icon="🔨")
+    remonty = _create_department(api_client, name="Remonty", icon="hammer")
 
     conflict = api_client.patch(
         f"/api/v1/departments/{remonty['id']}", json={"name": "media"}

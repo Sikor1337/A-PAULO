@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import PageHeader from '@/components/layout/PageHeader';
 import PageShell from '@/components/layout/PageShell';
 import DepartmentFormModal from '@/features/departments/DepartmentFormModal';
+import DepartmentIcon from '@/features/departments/DepartmentIcon';
+import DepartmentTasksTab from '@/features/departments/DepartmentTasksTab';
 import DepartmentInventoryModal from '@/features/departments/DepartmentInventoryModal';
 import {
   useDepartmentActions,
   useDepartmentDetail,
+  useDepartmentTools,
   useDepartmentInventory,
   useDepartmentInventoryActions,
   useDepartmentList,
@@ -23,24 +25,19 @@ import type {
   DepartmentInventoryItem,
   DepartmentInventoryItemInput,
   DepartmentListItem,
-  TaskStatus,
+  DepartmentToolKey,
 } from '@/types';
 
-type DepartmentTab = 'members' | 'tasks' | 'inventory';
+type DepartmentTab = 'members' | DepartmentToolKey;
 
-const STATUS_STYLES: Record<TaskStatus, string> = {
-  DO_ZROBIENIA: 'bg-blue-100 text-blue-700',
-  W_TRAKCIE: 'bg-amber-100 text-amber-700',
-  ZROBIONE: 'bg-emerald-100 text-emerald-700',
-};
-
-const statusLabel = (status: TaskStatus) => status.replace(/_/g, ' ');
+/** Tools that already have a view on this page; a catalog tool without one gets no tab yet. */
+const TOOLS_WITH_VIEW: ReadonlyArray<DepartmentToolKey> = ['tasks', 'inventory'];
 
 const DepartmentsPage: React.FC = () => {
   const { hasPermission: canManage } = useHasPermission('CAN_MANAGE_DEPARTMENTS');
   const { hasPermission: canViewTasks } = useHasPermission('CAN_VIEW_TASKS');
+  const { hasPermission: canViewDepartments } = useHasPermission('CAN_VIEW_DEPARTMENTS');
   const user = useAuthStore((state) => state.user);
-  const [showArchived, setShowArchived] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<DepartmentTab>('members');
   const [editing, setEditing] = useState<DepartmentListItem | null>(null);
@@ -50,17 +47,27 @@ const DepartmentsPage: React.FC = () => {
     DepartmentInventoryItem | null | undefined
   >(undefined);
 
-  const { data: departments, isLoading } = useDepartmentList(showArchived);
+  const { data: departments, isLoading } = useDepartmentList();
   const activeSelectedId = departments?.some((department) => department.id === selectedId)
     ? selectedId
     : departments?.[0]?.id ?? null;
   const detailQuery = useDepartmentDetail(activeSelectedId);
   const { data: detail } = detailQuery;
-  const inventoryQuery = useDepartmentInventory(activeSelectedId);
+  const { data: toolCatalog = [] } = useDepartmentTools();
+  const toolEnabled = (tool: DepartmentToolKey) => detail?.tools.includes(tool) ?? false;
+  const tasksTabVisible = toolEnabled('tasks') && canViewTasks && canViewDepartments;
+  const inventoryEnabled = toolEnabled('inventory');
+  const inventoryQuery = useDepartmentInventory(activeSelectedId, inventoryEnabled);
   const taskQuery = useTaskList(
     { departmentId: activeSelectedId ?? '' },
-    canViewTasks && activeSelectedId !== null,
+    tasksTabVisible && activeSelectedId !== null,
   );
+  const visibleTools = (detail?.tools ?? []).filter((tool) =>
+    tool === 'tasks' ? tasksTabVisible : TOOLS_WITH_VIEW.includes(tool),
+  );
+  const currentTab: DepartmentTab = visibleTools.includes(activeTab as DepartmentToolKey)
+    ? activeTab
+    : 'members';
   const { data: volunteers = [] } = useVolunteerList();
 
   const closeForm = () => {
@@ -138,11 +145,6 @@ const DepartmentsPage: React.FC = () => {
         primaryAction={{ label: '+ Dodaj dział', onClick: () => setIsAdding(true), hidden: !canManage }}
       />
 
-      <label className="mb-4 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700">
-        <input type="checkbox" checked={showArchived} onChange={(event) => setShowArchived(event.target.checked)} />
-        Pokaż zarchiwizowane
-      </label>
-
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
         <nav className="space-y-1 lg:border-r lg:pr-4" aria-label="Lista działów">
           {isLoading ? (
@@ -164,7 +166,9 @@ const DepartmentsPage: React.FC = () => {
                     : 'text-gray-600 hover:bg-gray-50'
                 }`}
               >
-                <span className="w-6 shrink-0 text-center">{department.icon || '🗂️'}</span>
+                <span className="flex w-6 shrink-0 justify-center">
+                  <DepartmentIcon name={department.icon} />
+                </span>
                 <span className="min-w-0 flex-1 truncate text-sm">{department.name}</span>
                 {department.is_archived && (
                   <span className="rounded bg-gray-100 px-1.5 py-0.5 text-xs font-bold text-gray-500">
@@ -202,7 +206,7 @@ const DepartmentsPage: React.FC = () => {
               <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                   <h2 className="flex items-center gap-2 text-lg font-bold text-gray-900">
-                    <span>{detail.icon || '🗂️'}</span>
+                    <DepartmentIcon name={detail.icon} />
                     {detail.name}
                     {detail.is_archived && (
                       <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-700">
@@ -259,6 +263,7 @@ const DepartmentsPage: React.FC = () => {
                             description: detail.description,
                             is_archived: detail.is_archived,
                             member_count: detail.members.length,
+                            tools: detail.tools,
                           })
                         }
                         className="min-h-9 rounded-lg bg-indigo-50 px-3 text-xs font-bold text-indigo-700 hover:bg-indigo-100"
@@ -282,18 +287,20 @@ const DepartmentsPage: React.FC = () => {
                 {(
                   [
                     ['members', `Członkowie (${detail.members.length})`],
-                    ['tasks', `Zadania (${taskQuery.data?.length ?? 0})`],
-                    ['inventory', `Magazyn (${inventoryQuery.data?.length ?? 0})`],
-                  ] as const
+                    ...visibleTools.map((tool) => {
+                      const count = tool === 'tasks' ? taskQuery.data?.length : inventoryQuery.data?.length;
+                      return [tool, `${toolCatalog.find((item) => item.key === tool)?.label ?? tool} (${count ?? 0})`] as const;
+                    }),
+                  ] as ReadonlyArray<readonly [DepartmentTab, string]>
                 ).map(([tab, label]) => (
                   <button
                     key={tab}
                     type="button"
                     role="tab"
-                    aria-selected={activeTab === tab}
+                    aria-selected={currentTab === tab}
                     onClick={() => setActiveTab(tab)}
                     className={`whitespace-nowrap border-b-2 px-4 py-2 text-sm font-bold ${
-                      activeTab === tab
+                      currentTab === tab
                         ? 'border-indigo-500 text-indigo-700'
                         : 'border-transparent text-gray-500 hover:text-gray-800'
                     }`}
@@ -303,7 +310,7 @@ const DepartmentsPage: React.FC = () => {
                 ))}
               </div>
 
-              {activeTab === 'members' && (
+              {currentTab === 'members' && (
                 <section aria-label="Członkowie działu">
                   {canManage && !detail.is_archived && (
                     <div className="mb-4 flex flex-col gap-2 sm:flex-row">
@@ -407,72 +414,9 @@ const DepartmentsPage: React.FC = () => {
                 </section>
               )}
 
-              {activeTab === 'tasks' && (
-                <section aria-label="Zadania działu">
-                  {canViewTasks && (
-                    <div className="mb-4 flex justify-end">
-                      <Link
-                        to={`/tasks?department=${detail.id}`}
-                        className="rounded-lg bg-indigo-50 px-4 py-2 text-sm font-bold text-indigo-700 hover:bg-indigo-100"
-                      >
-                        Otwórz pełną listę zadań
-                      </Link>
-                    </div>
-                  )}
-                  {!canViewTasks ? (
-                    <p className="rounded-lg border p-8 text-center text-sm text-gray-500">
-                      Nie masz uprawnienia do przeglądania zadań.
-                    </p>
-                  ) : taskQuery.isLoading ? (
-                    <p className="rounded-lg border p-8 text-center text-sm text-slate-600">Ładowanie...</p>
-                  ) : taskQuery.isError ? (
-                    <div className="rounded-lg border border-rose-200 bg-rose-50 p-6 text-center">
-                      <p className="text-sm font-semibold text-rose-700">
-                        {parseApiError(taskQuery.error, 'Nie udało się pobrać zadań działu.')}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => taskQuery.refetch()}
-                        className="mt-3 rounded-lg bg-rose-600 px-4 py-2 text-sm font-bold text-white"
-                      >
-                        Spróbuj ponownie
-                      </button>
-                    </div>
-                  ) : !taskQuery.data?.length ? (
-                    <p className="rounded-lg border p-8 text-center text-sm text-slate-600">Brak zadań w tym dziale</p>
-                  ) : (
-                    <div className="space-y-3">
-                      {taskQuery.data.map((task) => (
-                        <article key={task.id} className="rounded-lg border border-gray-200 p-4">
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div>
-                              <h3 className="font-bold text-gray-900">{task.title}</h3>
-                              <p className="mt-1 text-xs font-medium text-gray-500">
-                                {task.due_date ? `Termin: ${formatDate(task.due_date)}` : 'Bez terminu'}
-                              </p>
-                            </div>
-                            <span className={`rounded px-2 py-1 text-xs font-bold ${STATUS_STYLES[task.status]}`}>
-                              {statusLabel(task.status)}
-                            </span>
-                          </div>
-                          {task.description && (
-                            <p className="mt-2 whitespace-pre-wrap text-sm text-gray-700">{task.description}</p>
-                          )}
-                          <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold text-gray-500">
-                            <span>Lista: {task.checklist_done}/{task.checklist_total}</span>
-                            <span>•</span>
-                            <span>
-                              Odpowiedzialni: {task.assignees.map((person) => person.full_name).join(', ') || 'brak'}
-                            </span>
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-                  )}
-                </section>
-              )}
+              {currentTab === 'tasks' && <DepartmentTasksTab department={detail} />}
 
-              {activeTab === 'inventory' && (
+              {currentTab === 'inventory' && (
                 <section aria-label="Magazyn działu">
                   {!detail.is_archived && (
                     <div className="mb-4 flex justify-end">

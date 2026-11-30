@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.infrastructure.sql.repository import SQLRepository
 from app.modules.calendar.models import CalendarEvent
-from app.modules.departments.models import Department
+from app.modules.departments.models import Department, DepartmentTool
 from app.modules.pi.models.volunteer import Volunteer
 from app.modules.tasks.models import Task, TaskAssignee, TaskChecklistItem
 
@@ -35,6 +35,15 @@ class TaskRepository(SQLRepository):
         query = self._query()
         if department_id is not None:
             query = query.filter(Task.department_id == department_id)
+        else:
+            query = query.filter(
+                Task.department_id.in_(
+                    self.session.query(DepartmentTool.department_id).filter(
+                        DepartmentTool.tool_key == "tasks",
+                        DepartmentTool.enabled.is_(True),
+                    )
+                )
+            )
         if event_id is not None:
             query = query.filter(Task.event_id == event_id)
         if status:
@@ -96,6 +105,18 @@ class TaskRepository(SQLRepository):
             TaskAssignee(task_id=task.id, volunteer_id=volunteer_id)
             for volunteer_id in unique_ids
         ]
+
+    def is_tool_enabled(self, department_id: int, tool_key: str) -> bool:
+        return (
+            self.session.query(DepartmentTool.id)
+            .filter(
+                DepartmentTool.department_id == department_id,
+                DepartmentTool.tool_key == tool_key,
+                DepartmentTool.enabled.is_(True),
+            )
+            .first()
+            is not None
+        )
 
     def department_exists(self, department_id: int) -> bool:
         return (

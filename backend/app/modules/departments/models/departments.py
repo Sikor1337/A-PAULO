@@ -9,7 +9,16 @@ from datetime import date, datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Date, DateTime, ForeignKey, String, UniqueConstraint, func
+from sqlalchemy import (
+    Boolean,
+    Date,
+    DateTime,
+    ForeignKey,
+    String,
+    UniqueConstraint,
+    func,
+    true,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.infrastructure.sql.base import Base
@@ -127,3 +136,21 @@ class DepartmentInventoryItem(Base):
     def borrowed_by_volunteer_name(self) -> str | None:
         volunteer = self.borrowed_by_volunteer
         return volunteer.full_name if volunteer else None
+
+
+class DepartmentTool(Base):
+    """A workspace tool switched on for a department; a missing row means off."""
+
+    __tablename__ = "department_tools"
+    __table_args__ = (
+        UniqueConstraint("department_id", "tool_key", name="uq_department_tool"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    department_id: Mapped[int] = mapped_column(
+        ForeignKey("departments.id", ondelete="CASCADE"), index=True
+    )
+    tool_key: Mapped[str] = mapped_column(String(32), nullable=False)
+    enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=true()
+    )

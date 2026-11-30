@@ -8,6 +8,7 @@ from app.modules.departments.models.departments import (
     Department,
     DepartmentInventoryItem,
     DepartmentMember,
+    DepartmentTool,
     MembershipStatus,
 )
 from app.modules.departments.schemas.departments import (
@@ -77,6 +78,54 @@ class DepartmentRepository(SQLRepository):
             .all()
         )
         return {department_id: count for department_id, count in rows}
+
+    def enabled_tools_by_department(self) -> dict[int, list[str]]:
+        """Enabled tool keys per department id, in a single query."""
+        rows = (
+            self.session.query(DepartmentTool.department_id, DepartmentTool.tool_key)
+            .filter(DepartmentTool.enabled.is_(True))
+            .order_by(DepartmentTool.department_id, DepartmentTool.id)
+            .all()
+        )
+        result: dict[int, list[str]] = {}
+        for department_id, tool_key in rows:
+            result.setdefault(department_id, []).append(tool_key)
+        return result
+
+    def enabled_tools(self, department_id: int) -> list[str]:
+        return self.enabled_tools_by_department().get(department_id, [])
+
+    def is_tool_enabled(self, department_id: int, tool_key: str) -> bool:
+        return (
+            self.session.query(DepartmentTool.id)
+            .filter(
+                DepartmentTool.department_id == department_id,
+                DepartmentTool.tool_key == tool_key,
+                DepartmentTool.enabled.is_(True),
+            )
+            .first()
+            is not None
+        )
+
+    def set_tools(self, department_id: int, tools: list[str]) -> None:
+        """Replace the set of enabled tools of a department."""
+        wanted = set(tools)
+        existing = (
+            self.session.query(DepartmentTool)
+            .filter(DepartmentTool.department_id == department_id)
+            .all()
+        )
+        seen: set[str] = set()
+        for row in existing:
+            seen.add(row.tool_key)
+            row.enabled = row.tool_key in wanted
+        for key in tools:
+            if key not in seen:
+                self.session.add(
+                    DepartmentTool(
+                        department_id=department_id, tool_key=key, enabled=True
+                    )
+                )
 
     def list_members(
         self, department_id: int

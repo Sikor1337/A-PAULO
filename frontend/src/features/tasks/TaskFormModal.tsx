@@ -9,16 +9,27 @@ interface TaskFormModalProps {
   task: Task | null;
   /** Preselected event id for the "add task from event" entry point. */
   initialEventId?: number | null;
+  /** Fixes the department (task created from a department workspace). */
+  lockedDepartmentId?: number | null;
   onClose: () => void;
   onSave: (args: { id?: number | null; data: TaskCreateInput }) => void;
   isPending: boolean;
 }
 
 /** Create/edit form for a task: dział, event, due date, assignees, checklist. */
-const TaskFormModal = ({ task, initialEventId = null, onClose, onSave, isPending }: TaskFormModalProps) => {
+const TaskFormModal = ({
+  task,
+  initialEventId = null,
+  lockedDepartmentId = null,
+  onClose,
+  onSave,
+  isPending,
+}: TaskFormModalProps) => {
   const [title, setTitle] = useState(task?.title ?? '');
   const [description, setDescription] = useState(task?.description ?? '');
-  const [departmentId, setDepartmentId] = useState<number | ''>(task?.department_id ?? '');
+  const [departmentId, setDepartmentId] = useState<number | ''>(
+    lockedDepartmentId ?? task?.department_id ?? '',
+  );
   const [eventId, setEventId] = useState<number | ''>(task?.event_id ?? initialEventId ?? '');
   const [dueDate, setDueDate] = useState(task?.due_date ?? '');
   const [assigneeIds, setAssigneeIds] = useState<number[]>(
@@ -96,13 +107,14 @@ const TaskFormModal = ({ task, initialEventId = null, onClose, onSave, isPending
               id="task-department"
               value={departmentId}
               required
+              disabled={lockedDepartmentId !== null}
               onChange={(e) => setDepartmentId(e.target.value === '' ? '' : Number(e.target.value))}
               className="h-10 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm font-medium text-gray-600 outline-none focus:border-indigo-500"
             >
               <option value="">Wybierz dział...</option>
               {departments?.map((department) => (
                 <option key={department.id} value={department.id}>
-                  {department.icon} {department.name}
+                  {department.name}
                 </option>
               ))}
             </select>

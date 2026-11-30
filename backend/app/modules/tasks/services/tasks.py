@@ -11,7 +11,8 @@ Status rules:
 from datetime import UTC, datetime
 from typing import Any
 
-from app.core.errors import NotFoundError
+from app.core.errors import NotFoundError, PermissionError
+from app.modules.departments.catalog import DEPARTMENT_TOOL_TASKS
 from app.modules.tasks.models.tasks import Task, TaskStatus
 from app.modules.tasks.repositories.tasks import TaskRepository
 from app.modules.tasks.schemas.tasks import (
@@ -35,6 +36,7 @@ class TaskService:
         task = self.repo.get_by_id(task_id)
         if not task:
             raise NotFoundError("Zadanie nie istnieje")
+        self._require_tasks_tool(task.department_id)
         return task
 
     def get_task_detail(self, task_id: int) -> TaskResponse:
@@ -49,6 +51,8 @@ class TaskService:
         skip: int = 0,
         limit: int = 100,
     ) -> list[TaskResponse]:
+        if department_id is not None:
+            self._require_tasks_tool(department_id)
         tasks = self.repo.list_all(
             department_id=department_id,
             event_id=event_id,
@@ -61,6 +65,7 @@ class TaskService:
 
     def create_task(self, request: TaskCreateRequest) -> TaskResponse:
         try:
+            self._require_tasks_tool(request.department_id)
             self._validate_refs(
                 request.department_id, request.event_id, request.assignee_ids
             )
@@ -87,6 +92,8 @@ class TaskService:
     def update_task(self, task_id: int, request: TaskUpdateRequest) -> TaskResponse:
         try:
             task = self.get_task(task_id)
+            if request.department_id is not None:
+                self._require_tasks_tool(request.department_id)
             self._validate_refs(
                 request.department_id, request.event_id, request.assignee_ids or []
             )
@@ -216,6 +223,13 @@ class TaskService:
             [volunteer_id]
         ):
             raise NotFoundError("Wolontariusz nie istnieje")
+
+    def _require_tasks_tool(self, department_id: int) -> None:
+        """404 for an unknown department, then 403 when tasks are switched off."""
+        if not self.repo.department_exists(department_id):
+            raise NotFoundError("Dział nie istnieje")
+        if not self.repo.is_tool_enabled(department_id, DEPARTMENT_TOOL_TASKS):
+            raise PermissionError("Narzędzie Zadania jest wyłączone w tym dziale")
 
     def _validate_refs(
         self,

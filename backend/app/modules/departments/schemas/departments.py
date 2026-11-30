@@ -5,6 +5,30 @@ from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.modules.departments.catalog import DEPARTMENT_ICON_IDS, DEPARTMENT_TOOL_KEYS
+
+
+def _validate_icon(value: str | None) -> str | None:
+    if value is None or value == "" or value in DEPARTMENT_ICON_IDS:
+        return value
+    raise ValueError("Nieznany identyfikator ikony")
+
+
+def _validate_tools(value: list[str] | None) -> list[str] | None:
+    if value is None:
+        return None
+    unknown = [key for key in value if key not in DEPARTMENT_TOOL_KEYS]
+    if unknown:
+        raise ValueError(f"Nieznane narzędzie: {unknown[0]}")
+    return list(dict.fromkeys(value))
+
+
+class DepartmentToolResponse(BaseModel):
+    """A tool a department can enable."""
+
+    key: str
+    label: str
+
 
 class DepartmentCreateRequest(BaseModel):
     """Department creation request."""
@@ -12,6 +36,19 @@ class DepartmentCreateRequest(BaseModel):
     name: str = Field(..., min_length=1, max_length=200)
     icon: str = Field(default="", max_length=16)
     description: str = Field(default="")
+    tools: list[str] = Field(
+        default_factory=list, max_length=len(DEPARTMENT_TOOL_KEYS)
+    )
+
+    @field_validator("icon")
+    @classmethod
+    def icon_must_be_in_catalog(cls, value: str) -> str:
+        return _validate_icon(value) or ""
+
+    @field_validator("tools")
+    @classmethod
+    def tools_must_be_in_catalog(cls, value: list[str]) -> list[str]:
+        return _validate_tools(value) or []
 
 
 class DepartmentUpdateRequest(BaseModel):
@@ -21,6 +58,19 @@ class DepartmentUpdateRequest(BaseModel):
     icon: str | None = Field(None, max_length=16)
     description: str | None = None
     is_archived: bool | None = None
+    tools: list[str] | None = Field(
+        default=None, max_length=len(DEPARTMENT_TOOL_KEYS)
+    )
+
+    @field_validator("icon")
+    @classmethod
+    def icon_must_be_in_catalog(cls, value: str | None) -> str | None:
+        return _validate_icon(value)
+
+    @field_validator("tools")
+    @classmethod
+    def tools_must_be_in_catalog(cls, value: list[str] | None) -> list[str] | None:
+        return _validate_tools(value)
 
 
 class DepartmentListItem(BaseModel):
@@ -32,6 +82,7 @@ class DepartmentListItem(BaseModel):
     description: str
     is_archived: bool
     member_count: int
+    tools: list[str] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -94,6 +145,7 @@ class DepartmentDetailResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     members: list[DepartmentMemberResponse]
+    tools: list[str] = Field(default_factory=list)
 
 
 class MemberAddRequest(BaseModel):

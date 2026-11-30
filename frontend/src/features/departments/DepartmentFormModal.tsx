@@ -1,5 +1,9 @@
 import { useState } from 'react';
 import Modal from '@/components/ui/Modal';
+import DepartmentIconPicker from './DepartmentIconPicker';
+import DepartmentToolsField from './DepartmentToolsField';
+import { isDepartmentIconId } from './departmentIcons';
+import type { DepartmentToolKey } from '@/types';
 import type { DepartmentDetail, DepartmentInput, DepartmentListItem } from '@/types';
 
 interface DepartmentFormModalProps {
@@ -9,10 +13,14 @@ interface DepartmentFormModalProps {
   isPending: boolean;
 }
 
-/** Create/edit form for a department (name, icon, description). */
+/** Create/edit form for a department (name, icon, description, tools). */
 const DepartmentFormModal = ({ department, onClose, onSave, isPending }: DepartmentFormModalProps) => {
   const [name, setName] = useState(department?.name ?? '');
-  const [icon, setIcon] = useState(department?.icon ?? '');
+  // A stored value outside the icon list (legacy emoji) counts as not chosen and is never sent back.
+  const [icon, setIcon] = useState<string | null>(
+    department && isDepartmentIconId(department.icon) ? department.icon : null,
+  );
+  const [tools, setTools] = useState<DepartmentToolKey[]>(department?.tools ?? []);
   const [description, setDescription] = useState(department?.description ?? '');
 
   const submit = (event: React.FormEvent) => {
@@ -20,7 +28,12 @@ const DepartmentFormModal = ({ department, onClose, onSave, isPending }: Departm
     if (!name.trim()) return;
     onSave({
       id: department?.id ?? null,
-      data: { name: name.trim(), icon: icon.trim(), description: description.trim() },
+      data: {
+        name: name.trim(),
+        ...(icon !== null ? { icon } : {}),
+        description: description.trim(),
+        tools,
+      },
     });
   };
 
@@ -51,19 +64,10 @@ const DepartmentFormModal = ({ department, onClose, onSave, isPending }: Departm
           />
         </div>
         <div>
-          <label htmlFor="department-icon" className="mb-1 block text-xs font-black uppercase text-gray-400">
-            Ikona (emoji)
-          </label>
-          <input
-            id="department-icon"
-            type="text"
-            value={icon}
-            maxLength={4}
-            placeholder="np. 🧹"
-            onChange={(e) => setIcon(e.target.value)}
-            className="h-10 w-24 rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm font-medium outline-none focus:border-indigo-500 focus:bg-white"
-          />
+          <span className="mb-1 block text-xs font-black uppercase text-gray-400">Ikona</span>
+          <DepartmentIconPicker value={icon} onChange={setIcon} />
         </div>
+        <DepartmentToolsField value={tools} onChange={setTools} />
         <div>
           <label htmlFor="department-description" className="mb-1 block text-xs font-black uppercase text-gray-400">
             Opis

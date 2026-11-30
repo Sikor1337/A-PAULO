@@ -44,7 +44,7 @@ describe('App routes', () => {
   });
 
   it('denies the redirect without CAN_VIEW_EVENTS', () => {
-    permissions = ['CAN_VIEW_TASKS'];
+    permissions = ['CAN_VIEW_VOLUNTEERS'];
     renderAt('/events');
     expect(screen.queryByText(/^Kalendarz:/)).toBeNull();
   });
@@ -67,6 +67,19 @@ describe('App routes', () => {
     expect(screen.queryByText(/Formularz wydarzenia/)).toBeNull();
     renderAt('/calendar');
     expect(screen.getAllByText('Kalendarz:/calendar').length).toBeGreaterThan(0);
+  });
+
+  it('does not render a tasks page at /tasks', () => {
+    permissions = ['CAN_VIEW_TASKS', 'CAN_VIEW_DEPARTMENTS', 'CAN_VIEW_EVENTS'];
+    renderAt('/tasks');
+    expect(screen.getByText('Pulpit')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Zadania' })).toBeNull();
+  });
+
+  it('sends unauthenticated visitors from /tasks to login', () => {
+    useAuthStore.setState({ isAuthenticated: false, token: null, user: null } as never);
+    renderAt('/tasks');
+    expect(screen.getByText('Strona logowania')).toBeInTheDocument();
   });
 
   it('lets managers open the event form', () => {

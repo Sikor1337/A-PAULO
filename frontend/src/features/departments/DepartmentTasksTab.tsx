@@ -1,16 +1,13 @@
 import { useState } from 'react';
-import PageHeader from '@/components/layout/PageHeader';
-import PageShell from '@/components/layout/PageShell';
 import FilterBar from '@/components/ui/FilterBar';
-import { useUrlFilters } from '@/hooks/useUrlFilters';
 import TaskFormModal from '@/features/tasks/TaskFormModal';
-import { useDepartmentList } from '@/hooks/useDepartments';
 import { useVolunteerList } from '@/hooks/useVolunteers';
 import { useTaskActions, useTaskList } from '@/hooks/useTasks';
 import { useHasPermission } from '@/hooks/usePermissions';
 import { formatDate } from '@/lib/date';
 import { appDialog } from '@/lib/appDialog';
-import type { Task, TaskStatus } from '@/types';
+import { parseApiError } from '@/lib/errors';
+import type { DepartmentDetail, Task, TaskStatus } from '@/types';
 
 const STATUS_OPTIONS: TaskStatus[] = ['DO_ZROBIENIA', 'W_TRAKCIE', 'ZROBIONE'];
 
@@ -22,21 +19,15 @@ const STATUS_STYLES: Record<TaskStatus, string> = {
 
 const statusLabel = (status: TaskStatus) => status.replace(/_/g, ' ');
 
-const isNumeric = (value: string) => /^\d+$/.test(value);
-const URL_DEFAULTS = { department: '', status: '', volunteer: '', event: '' };
-const URL_OPTIONS = {
-  allowed: { status: STATUS_OPTIONS },
-  validate: { department: isNumeric, volunteer: isNumeric, event: isNumeric },
-} as const;
+interface DepartmentTasksTabProps {
+  department: DepartmentDetail;
+}
 
-const TasksPage: React.FC = () => {
+/** Tasks of one department: filters, create/edit, status changes and checklists. */
+const DepartmentTasksTab = ({ department }: DepartmentTasksTabProps) => {
   const { hasPermission: canManage } = useHasPermission('CAN_MANAGE_TASKS');
-  const { values: filters, setValue, clear } = useUrlFilters(URL_DEFAULTS, URL_OPTIONS);
-  const toId = (value: string): number | '' => (value === '' ? '' : Number(value));
-  const filterDepartment = toId(filters.department);
-  const filterEvent = toId(filters.event);
-  const filterVolunteer = toId(filters.volunteer);
-  const filterStatus = filters.status as '' | TaskStatus;
+  const [filterStatus, setFilterStatus] = useState<'' | TaskStatus>('');
+  const [filterVolunteer, setFilterVolunteer] = useState<number | ''>('');
   const [editing, setEditing] = useState<Task | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [newItemDrafts, setNewItemDrafts] = useState<Record<number, string>>({});
@@ -45,11 +36,15 @@ const TasksPage: React.FC = () => {
     setEditing(null);
     setIsAdding(false);
   };
-  const { data: departments } = useDepartmentList();
   const { data: volunteers } = useVolunteerList();
-  const { data: tasks, isLoading } = useTaskList({
-    departmentId: filterDepartment,
-    eventId: filterEvent,
+  const {
+    data: tasks,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useTaskList({
+    departmentId: department.id,
     status: filterStatus,
     volunteerId: filterVolunteer,
   });
@@ -65,61 +60,44 @@ const TasksPage: React.FC = () => {
   };
 
   return (
-    <PageShell>
-      <PageHeader
-        title="Zadania"
-        primaryAction={{ label: '+ Dodaj zadanie', onClick: () => setIsAdding(true), hidden: !canManage }}
-      />
+    <section aria-label="Zadania działu">
+      {canManage && (
+        <div className="mb-4 flex justify-end">
+          <button
+            type="button"
+            onClick={() => setIsAdding(true)}
+            className="min-h-10 rounded-lg bg-indigo-600 px-4 text-sm font-bold text-white hover:opacity-90"
+          >
+            + Dodaj zadanie
+          </button>
+        </div>
+      )}
 
       <FilterBar
         chips={[
-          ...(filterDepartment !== ''
-            ? [
-                {
-                  key: 'department',
-                  label: `Dział: ${departments?.find((d) => d.id === filterDepartment)?.name ?? `#${filterDepartment}`}`,
-                  onRemove: () => setValue('department', ''),
-                },
-              ]
-            : []),
           ...(filterStatus !== ''
-            ? [{ key: 'status', label: `Status: ${statusLabel(filterStatus)}`, onRemove: () => setValue('status', '') }]
+            ? [{ key: 'status', label: `Status: ${statusLabel(filterStatus)}`, onRemove: () => setFilterStatus('') }]
             : []),
           ...(filterVolunteer !== ''
             ? [
                 {
                   key: 'volunteer',
                   label: `Wolontariusz: ${volunteers?.find((v) => v.id === filterVolunteer)?.full_name ?? `#${filterVolunteer}`}`,
-                  onRemove: () => setValue('volunteer', ''),
+                  onRemove: () => setFilterVolunteer(''),
                 },
               ]
             : []),
-          ...(filterEvent !== ''
-            ? [{ key: 'event', label: `Wydarzenie #${filterEvent}`, onRemove: () => setValue('event', '') }]
-            : []),
         ]}
-        onClearAll={clear}
+        onClearAll={() => {
+          setFilterStatus('');
+          setFilterVolunteer('');
+        }}
       >
-        <label className="block text-sm font-medium text-slate-700">
-          Dział
-          <select
-            value={filterDepartment}
-            onChange={(e) => setValue('department', e.target.value)}
-            className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
-          >
-            <option value="">Wszystkie działy</option>
-            {departments?.map((department) => (
-              <option key={department.id} value={department.id}>
-                {department.icon} {department.name}
-              </option>
-            ))}
-          </select>
-        </label>
         <label className="block text-sm font-medium text-slate-700">
           Status
           <select
             value={filterStatus}
-            onChange={(e) => setValue('status', e.target.value)}
+            onChange={(e) => setFilterStatus(e.target.value as '' | TaskStatus)}
             className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
           >
             <option value="">Wszystkie statusy</option>
@@ -134,7 +112,7 @@ const TasksPage: React.FC = () => {
           Wolontariusz
           <select
             value={filterVolunteer}
-            onChange={(e) => setValue('volunteer', e.target.value)}
+            onChange={(e) => setFilterVolunteer(e.target.value === '' ? '' : Number(e.target.value))}
             className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
           >
             <option value="">Wszyscy wolontariusze</option>
@@ -149,8 +127,21 @@ const TasksPage: React.FC = () => {
 
       {isLoading ? (
         <p className="rounded-lg border border-gray-200 p-8 text-center text-sm font-medium text-slate-600">Ładowanie...</p>
+      ) : isError ? (
+        <div className="rounded-lg border border-rose-200 bg-rose-50 p-6 text-center">
+          <p className="text-sm font-semibold text-rose-700">
+            {parseApiError(error, 'Nie udało się pobrać zadań działu.')}
+          </p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="mt-3 rounded-lg bg-rose-600 px-4 py-2 text-sm font-bold text-white"
+          >
+            Spróbuj ponownie
+          </button>
+        </div>
       ) : !tasks?.length ? (
-        <p className="rounded-lg border border-gray-200 p-8 text-center text-sm font-medium text-slate-600">Brak zadań</p>
+        <p className="rounded-lg border border-gray-200 p-8 text-center text-sm font-medium text-slate-600">Brak zadań w tym dziale</p>
       ) : (
         <div className="space-y-3">
           {tasks.map((task) => {
@@ -163,9 +154,8 @@ const TasksPage: React.FC = () => {
                   <div className="min-w-0">
                     <p className="font-bold text-gray-900">{task.title}</p>
                     <p className="mt-1 text-xs font-medium text-slate-600">
-                      🗂️ {task.department_name ?? '—'}
-                      {task.event_title && <> · 📅 {task.event_title}</>}
-                      {task.due_date && <> · ⏰ termin: {formatDate(task.due_date)}</>}
+                      {task.event_title && <>📅 {task.event_title} · </>}
+                      {task.due_date ? <>⏰ termin: {formatDate(task.due_date)}</> : 'Bez terminu'}
                       {task.completed_at && <> · ✅ wykonano: {formatDate(task.completed_at)}</>}
                     </p>
                   </div>
@@ -335,14 +325,14 @@ const TasksPage: React.FC = () => {
       {canManage && (editing || isAdding) && (
         <TaskFormModal
           task={editing}
-          initialEventId={filterEvent === '' ? null : filterEvent}
+          lockedDepartmentId={department.id}
           onClose={closeForm}
           onSave={save.mutate}
           isPending={save.isPending}
         />
       )}
-    </PageShell>
+    </section>
   );
 };
 
-export default TasksPage;
+export default DepartmentTasksTab;

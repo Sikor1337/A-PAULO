@@ -1,3 +1,11 @@
+/** Tool key from the backend catalog (`GET /departments/tools`). */
+export type DepartmentToolKey = string;
+
+export interface DepartmentTool {
+  key: DepartmentToolKey;
+  label: string;
+}
+
 export interface DepartmentListItem {
   id: number;
   name: string;
@@ -5,6 +13,7 @@ export interface DepartmentListItem {
   description: string;
   is_archived: boolean;
   member_count: number;
+  tools: DepartmentToolKey[];
 }
 
 export type MembershipStatus = 'PENDING' | 'ACTIVE';
@@ -47,10 +56,13 @@ export interface DepartmentDetail {
   created_at: string;
   updated_at: string;
   members: DepartmentMember[];
+  tools: DepartmentToolKey[];
 }
 
 export interface DepartmentInput {
   name: string;
-  icon: string;
+  /** Sent only after the user picks an icon from the grid. */
+  icon?: string;
   description: string;
+  tools: DepartmentToolKey[];
 }

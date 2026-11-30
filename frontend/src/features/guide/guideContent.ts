@@ -105,17 +105,18 @@ export const guideSections: GuideSection[] = [
       { heading: 'Dołączanie', body: 'Wejdź w dział i kliknij „Dołącz”. Twoja prośba czeka na akceptację osoby z uprawnieniami.' },
       { heading: 'Opuszczanie', body: 'W każdej chwili możesz opuścić dział przyciskiem „Opuść dział”.' },
       { heading: 'Zarządzanie', body: 'Osoby zarządzające zatwierdzają prośby, dodają i usuwają członków oraz archiwizują działy (bez trwałego usuwania).' },
+      { heading: 'Narzędzia działu', body: 'W edycji działu można włączyć narzędzia: Zadania i Magazyn. Każde włączone narzędzie pojawia się jako zakładka obok listy członków; wyłączenie nie usuwa danych.' },
     ],
   },
   {
     key: 'tasks',
     icon: '📋',
     title: 'Zadania',
-    intro: 'Zadania z checklistą, przypisaniami i śledzeniem postępu.',
+    intro: 'Zadania z checklistą, przypisaniami i śledzeniem postępu. Dostępne jako zakładka działu, w którym włączono narzędzie Zadania.',
     permission: 'CAN_VIEW_TASKS',
     topics: [
       { heading: 'Checklisty', body: 'Odhaczenie wszystkich punktów automatycznie kończy zadanie; ręczna zmiana statusu ma pierwszeństwo nad automatyką.' },
-      { heading: 'Przypisania', body: 'Zadanie i pojedyncze punkty checklisty można przypisać konkretnym wolontariuszom, a całość powiązać z działem lub wydarzeniem.' },
+      { heading: 'Przypisania', body: 'Zadanie i pojedyncze punkty checklisty można przypisać konkretnym wolontariuszom, a całość powiązać z wydarzeniem.' },
     ],
   },
   {

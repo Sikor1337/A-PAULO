@@ -10,6 +10,7 @@ from app.modules.departments.schemas.departments import (
     DepartmentInventoryItemInput,
     DepartmentInventoryItemResponse,
     DepartmentListItem,
+    DepartmentToolResponse,
     DepartmentUpdateRequest,
     MemberAddRequest,
 )
@@ -31,6 +32,15 @@ def list_departments(
 ):
     """List departments with member counts."""
     return service.list_departments(include_archived=include_archived)
+
+
+@router.get("/tools", response_model=list[DepartmentToolResponse])
+def list_department_tools(
+    service: DepartmentService = Depends(get_department_service),
+    _user: User = Depends(require_permission(CAN_VIEW_DEPARTMENTS)),
+):
+    """List the tools a department can enable (declared before ``/{department_id}``)."""
+    return service.list_tools()
 
 
 @router.post("", response_model=DepartmentDetailResponse)

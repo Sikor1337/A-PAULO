@@ -21,6 +21,7 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.modules.departments.catalog import LEGACY_EMOJI_TO_ICON
 from app.modules.departments.models import Department
 from app.modules.pi.models import Function, Group, SystemFunctionKey
 from app.modules.recruitment.models import (
@@ -144,18 +145,18 @@ PI_GROUPS = tuple(
 )
 
 DEPARTMENTS = (
-    ("INDIVIDUAL_HELP", "Pomoc indywidualna", "🤝"),
-    ("RENOVATIONS", "Remonty", "🔨"),
-    ("CLEANING", "Grupa porządkowa", "🧹"),
-    ("PHYSIOTHERAPY", "Fizjoterapia", "💪"),
-    ("ACCOUNTING", "Księgowość", "💰"),
-    ("SENIOR_FESTIVAL", "Festyn Seniora", "🎉"),
-    ("TRAINING", "Szkolenia", "📚"),
-    ("MEDIA", "Media", "📱"),
-    ("SENIOR_CLUB", "Klub seniora", "🏠"),
-    ("MUSIC", "Muzyczni", "🎵"),
-    ("GASTRONOMY", "Gastronomia", "🍽️"),
-    ("FUNDRAISING", "Zbieranie funduszy", "💵"),
+    ("INDIVIDUAL_HELP", "Pomoc indywidualna", "handshake"),
+    ("RENOVATIONS", "Remonty", "hammer"),
+    ("CLEANING", "Grupa porządkowa", "sparkles"),
+    ("PHYSIOTHERAPY", "Fizjoterapia", "dumbbell"),
+    ("ACCOUNTING", "Księgowość", "wallet"),
+    ("SENIOR_FESTIVAL", "Festyn Seniora", "party-popper"),
+    ("TRAINING", "Szkolenia", "book-open"),
+    ("MEDIA", "Media", "smartphone"),
+    ("SENIOR_CLUB", "Klub seniora", "house"),
+    ("MUSIC", "Muzyczni", "music"),
+    ("GASTRONOMY", "Gastronomia", "utensils"),
+    ("FUNDRAISING", "Zbieranie funduszy", "banknote"),
 )
 
 VOLUNTEER_RECRUITMENT_FIELDS = (
@@ -517,9 +518,17 @@ def seed_departments(session: Session, report: SeedReport | None = None) -> Seed
                 )
             )
             report.mark_created("departments")
-        elif department.system_key is None:
-            department.system_key = system_key
-            report.mark_updated("departments")
+        else:
+            changed = False
+            if department.system_key is None:
+                department.system_key = system_key
+                changed = True
+            migrated_icon = LEGACY_EMOJI_TO_ICON.get(department.icon)
+            if migrated_icon is not None:
+                department.icon = migrated_icon
+                changed = True
+            if changed:
+                report.mark_updated("departments")
     return report
 
 

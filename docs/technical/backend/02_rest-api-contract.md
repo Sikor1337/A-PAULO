@@ -84,6 +84,34 @@ więc poniższe zmiany łamiące nie wprowadzają nowej wersji ([BDR-0005](../..
 - `join_date` wolontariusza jest opcjonalne w tworzeniu i odpowiedzi; w edycji jawne `null` czyści datę,
   brak klucza zostawia ją bez zmian.
 
+## Działy, magazyn i zadania
+
+**Działy** (`/departments`). Odpowiedzi listy i szczegółu zawierają `tools: list[str]` — klucze
+włączonych narzędzi działu. Katalog narzędzi jest zamknięty i zdefiniowany w jednym miejscu
+(`DEPARTMENT_TOOLS` w `app/modules/departments/catalog.py`): obecnie `tasks` (zadania), `inventory`
+(magazyn). Brak wiersza narzędzia oznacza „wyłączone”, więc nowy dział nie ma żadnego narzędzia.
+
+- `GET /departments/tools` zwraca katalog `[{key, label}]`; formularz działu czyta z niego listę
+  narzędzi, więc nowe narzędzie nie wymaga zmian w oknie edycji. Wymaga `CAN_VIEW_DEPARTMENTS`.
+
+- `POST /departments` przyjmuje `tools` (domyślnie `[]`); `PATCH /departments/{id}` — `tools` zastępuje
+  cały zbiór włączonych narzędzi, pominięte pole zostawia go bez zmian. Duplikaty są scalane,
+  nieznany klucz lub lista dłuższa niż katalog (sprawdzane przed scaleniem) → `422`. Zapis wymaga `CAN_MANAGE_DEPARTMENTS`.
+- `icon` to identyfikator ikony z listy `DEPARTMENT_ICON_IDS` (`app/modules/departments/catalog.py`);
+  pusty tekst oznacza ikonę domyślną, inna wartość → `422`. W `PATCH` pominięte `icon` zostawia
+  zapisaną wartość (także starą, spoza listy).
+
+**Magazyn** (`/departments/{id}/inventory`) i **zadania** (`/tasks`) działają tylko dla działu
+z włączonym odpowiednim narzędziem:
+
+- nieistniejący dział → `404`, następnie wyłączone narzędzie → `403` (`detail` po polsku);
+- dotyczy listy, tworzenia, edycji i usuwania pozycji magazynu oraz operacji na zadaniu
+  i jego checklistach (po `task_id` sprawdzany jest dział zadania; przeniesienie zadania do działu
+  bez narzędzia → `403`);
+- `GET /tasks?department_id=<nieistniejący>` zwraca `404` (wcześniej `200` z pustą listą);
+- `GET /tasks` bez `department_id` zwraca tylko zadania działów z włączonym narzędziem `tasks`;
+- dane nie są usuwane przy wyłączeniu narzędzia; po ponownym włączeniu są znów dostępne.
+
 ## Operacje długotrwałe
 
 Brak wzorca zadań asynchronicznych — operacje są synchroniczne. Zmiana tej zasady wymaga

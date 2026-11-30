@@ -5,7 +5,11 @@ from pathlib import Path
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.modules.departments.models import Department
+from app.modules.departments.catalog import (
+    DEPARTMENT_ICON_IDS,
+    LEGACY_EMOJI_TO_ICON,
+)
+from app.modules.departments.models import Department, DepartmentTool
 from app.modules.pi.models import Function, Group
 from app.modules.recruitment.models import (
     BeneficiaryRecruitmentField,
@@ -138,3 +142,43 @@ def test_single_production_migration_contains_schema_only() -> None:
         source = migration.read_text(encoding="utf-8")
         assert "bulk_insert" not in source
         assert "INSERT INTO" not in source.upper()
+
+
+def test_seed_assigns_catalog_icons_and_enables_no_tools(db_session: Session) -> None:
+    load_required_data(db_session)
+    db_session.commit()
+
+    icons = set(db_session.scalars(select(Department.icon)))
+    assert icons <= set(DEPARTMENT_ICON_IDS)
+    assert _count(db_session, DepartmentTool) == 0
+
+    again = load_required_data(db_session)
+    assert "departments" not in again.updated
+    assert _count(db_session, DepartmentTool) == 0
+
+
+def test_seed_maps_legacy_icons_for_system_key_departments(
+    db_session: Session,
+) -> None:
+    load_required_data(db_session)
+    db_session.commit()
+
+    media, gastronomy, music = (
+        db_session.scalar(select(Department).where(Department.system_key == key))
+        for key in ("MEDIA", "GASTRONOMY", "MUSIC")
+    )
+    assert media is not None and gastronomy is not None and music is not None
+    media.icon = "📱"
+    gastronomy.icon = "🍽️"
+    music.icon = "camera"
+    db_session.commit()
+
+    first = load_required_data(db_session)
+    db_session.commit()
+    assert first.updated.get("departments") == 2
+    assert media.icon == LEGACY_EMOJI_TO_ICON["📱"]
+    assert gastronomy.icon == "utensils"
+    assert music.icon == "camera"
+
+    second = load_required_data(db_session)
+    assert second.updated == {}

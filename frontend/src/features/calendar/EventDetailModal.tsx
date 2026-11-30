@@ -1,8 +1,6 @@
-import { useNavigate } from 'react-router-dom';
 import Modal from '@/components/ui/Modal';
 import RowActionsMenu from '@/components/ui/RowActionsMenu';
 import { calendarService } from '@/services/calendarService';
-import { useHasPermission } from '@/hooks/usePermissions';
 import type { CalendarEvent } from '@/types';
 
 interface Props {
@@ -22,8 +20,6 @@ const dateLabel = (event: CalendarEvent) => {
 };
 
 const EventDetailModal = ({ event, canManage, onClose, onEdit, onCancel, onDelete }: Props) => {
-  const navigate = useNavigate();
-  const { hasPermission: canViewTasks } = useHasPermission('CAN_VIEW_TASKS');
 
   return (
   <Modal onClose={onClose} maxWidth="max-w-xl">
@@ -35,7 +31,6 @@ const EventDetailModal = ({ event, canManage, onClose, onEdit, onCancel, onDelet
       <div className="flex shrink-0 items-center gap-1">
         <RowActionsMenu
           actions={[
-            { key: 'tasks', label: 'Zadania wydarzenia', hidden: !canViewTasks, onSelect: () => navigate(`/tasks?event=${event.id}`) },
             { key: 'ics', label: 'Pobierz .ics', onSelect: () => calendarService.downloadEvent(event) },
             { key: 'edit', label: 'Edytuj', hidden: !canManage, onSelect: onEdit },
             { key: 'cancel', label: 'Anuluj wydarzenie', hidden: !canManage || event.status === 'cancelled', onSelect: onCancel },

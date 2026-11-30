@@ -1,7 +1,13 @@
 """Department business logic."""
 
-from app.core.errors import ConflictError, NotFoundError, ValidationException
+from app.core.errors import (
+    ConflictError,
+    NotFoundError,
+    PermissionError,
+    ValidationException,
+)
 from app.modules.core_data.models import User
+from app.modules.departments.catalog import DEPARTMENT_TOOL_INVENTORY, DEPARTMENT_TOOLS
 from app.modules.departments.models.departments import Department, MembershipStatus
 from app.modules.departments.repositories.departments import DepartmentRepository
 from app.modules.departments.schemas.departments import (
@@ -10,6 +16,7 @@ from app.modules.departments.schemas.departments import (
     DepartmentInventoryItemInput,
     DepartmentInventoryItemResponse,
     DepartmentListItem,
+    DepartmentToolResponse,
     DepartmentMemberResponse,
     DepartmentUpdateRequest,
 )
@@ -28,10 +35,24 @@ class DepartmentService:
             raise NotFoundError("Dział nie istnieje")
         return department
 
+    def require_tool(self, department_id: int, tool_key: str) -> None:
+        """404 for an unknown department, then 403 when the tool is switched off."""
+        self.get_department(department_id)
+        if not self.repo.is_tool_enabled(department_id, tool_key):
+            raise PermissionError("Narzędzie jest wyłączone w tym dziale")
+
+    def list_tools(self) -> list[DepartmentToolResponse]:
+        """Catalog of tools a department can enable."""
+        return [
+            DepartmentToolResponse(key=key, label=label)
+            for key, label in DEPARTMENT_TOOLS
+        ]
+
     def list_departments(
         self, include_archived: bool = False
     ) -> list[DepartmentListItem]:
         counts = self.repo.member_counts()
+        tools = self.repo.enabled_tools_by_department()
         return [
             DepartmentListItem(
                 id=department.id,
@@ -40,6 +61,7 @@ class DepartmentService:
                 description=department.description,
                 is_archived=department.is_archived,
                 member_count=counts.get(department.id, 0),
+                tools=tools.get(department.id, []),
             )
             for department in self.repo.list_all(include_archived=include_archived)
         ]
@@ -67,6 +89,7 @@ class DepartmentService:
             created_at=department.created_at,
             updated_at=department.updated_at,
             members=members,
+            tools=self.repo.enabled_tools(department.id),
         )
 
     def create_department(
@@ -77,6 +100,7 @@ class DepartmentService:
                 raise ConflictError("Dział o tej nazwie już istnieje")
             department = self.repo.create(request)
             self.repo.flush()
+            self.repo.set_tools(department.id, request.tools)
             self.repo.refresh(department)
             self.repo.commit(skip_audit=True)
             return self.get_department_detail(department.id)
@@ -95,6 +119,8 @@ class DepartmentService:
                 if duplicate and duplicate.id != department.id:
                     raise ConflictError("Dział o tej nazwie już istnieje")
             self.repo.update(department, request)
+            if request.tools is not None:
+                self.repo.set_tools(department.id, request.tools)
             self.repo.flush()
             self.repo.refresh(department)
             self.repo.commit(skip_audit=True)
@@ -202,7 +228,7 @@ class DepartmentService:
     def list_inventory(
         self, department_id: int
     ) -> list[DepartmentInventoryItemResponse]:
-        self.get_department(department_id)
+        self.require_tool(department_id, DEPARTMENT_TOOL_INVENTORY)
         return [
             DepartmentInventoryItemResponse.model_validate(item)
             for item in self.repo.list_inventory(department_id)
@@ -212,6 +238,7 @@ class DepartmentService:
         self, department_id: int, request: DepartmentInventoryItemInput
     ) -> DepartmentInventoryItemResponse:
         try:
+            self.require_tool(department_id, DEPARTMENT_TOOL_INVENTORY)
             department = self.get_department(department_id)
             if department.is_archived:
                 raise ValidationException(
@@ -233,6 +260,7 @@ class DepartmentService:
         request: DepartmentInventoryItemInput,
     ) -> DepartmentInventoryItemResponse:
         try:
+            self.require_tool(department_id, DEPARTMENT_TOOL_INVENTORY)
             department = self.get_department(department_id)
             if department.is_archived:
                 raise ValidationException(
@@ -252,7 +280,7 @@ class DepartmentService:
 
     def delete_inventory_item(self, department_id: int, item_id: int) -> None:
         try:
-            self.get_department(department_id)
+            self.require_tool(department_id, DEPARTMENT_TOOL_INVENTORY)
             item = self.repo.get_inventory_item(department_id, item_id)
             if not item:
                 raise NotFoundError("Przedmiot nie istnieje w magazynie działu")

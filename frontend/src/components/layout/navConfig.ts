@@ -37,7 +37,6 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { key: 'calendar', name: 'Kalendarz', path: '/calendar', icon: 'calendar', permission: 'CAN_VIEW_EVENTS' },
       { key: 'departments', name: 'Działy', path: '/departments', icon: 'folder', permission: 'CAN_VIEW_DEPARTMENTS' },
-      { key: 'tasks', name: 'Zadania', path: '/tasks', icon: 'tasks', permission: 'CAN_VIEW_TASKS' },
     ],
   },
   {

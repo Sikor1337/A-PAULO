@@ -6,6 +6,7 @@ from app.modules.core_data.models import User
 from app.modules.security.dependencies import require_permission
 from app.modules.security.models.constants import (
     CAN_MANAGE_TASKS,
+    CAN_VIEW_DEPARTMENTS,
     CAN_VIEW_TASKS,
 )
 from app.modules.tasks.dependencies import get_task_service
@@ -32,6 +33,7 @@ def list_tasks(
     limit: int = Query(100, ge=1, le=1000),
     service: TaskService = Depends(get_task_service),
     _user: User = Depends(require_permission(CAN_VIEW_TASKS)),
+    _departments_user: User = Depends(require_permission(CAN_VIEW_DEPARTMENTS)),
 ):
     """List tasks with optional filters."""
     return service.list_tasks(
@@ -59,6 +61,7 @@ def get_task(
     task_id: int,
     service: TaskService = Depends(get_task_service),
     _user: User = Depends(require_permission(CAN_VIEW_TASKS)),
+    _departments_user: User = Depends(require_permission(CAN_VIEW_DEPARTMENTS)),
 ):
     """Get one task."""
     return service.get_task_detail(task_id)

@@ -6,7 +6,10 @@ from app.modules.calendar.models import CalendarEvent
 
 
 def _create_department(api_client, name: str = "Remonty") -> dict:
-    response = api_client.post("/api/v1/departments", json={"name": name, "icon": "🔨"})
+    response = api_client.post(
+        "/api/v1/departments",
+        json={"name": name, "icon": "hammer", "tools": ["tasks"]},
+    )
     assert response.status_code == 200
     return response.json()
 

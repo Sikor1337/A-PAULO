@@ -32,6 +32,16 @@ Endpointy historii informacji nie dodają permissions: `GET /beneficiaries/{id}/
 zapisywane tylko z `CAN_MANAGE_BENEFICIARIES` (inaczej ignorowane), a `GET /groups/{id}/audit` bez
 `CAN_VIEW_BENEFICIARIES` pomija w zmianach klucze `current_info` i `informacje o podopiecznym (...)`.
 
+### Działy i zadania
+
+- `CAN_VIEW_DEPARTMENTS` — odczyt działów i magazynu (dodawanie i edycja pozycji magazynu także, usuwanie wymaga `CAN_MANAGE_DEPARTMENTS`); `CAN_MANAGE_DEPARTMENTS` — tworzenie, edycja
+  i archiwizacja działu, w tym włączanie i wyłączanie jego narzędzi (brak osobnego permission).
+- Zadania są dostępne wyłącznie w kontekście działu: odczyt (`GET /tasks`, `GET /tasks/{id}`) wymaga
+  jednocześnie `CAN_VIEW_TASKS` i `CAN_VIEW_DEPARTMENTS`; zapis wymaga `CAN_MANAGE_TASKS`. Własna
+  grupa z samym `CAN_VIEW_TASKS` nie czyta zadań.
+- Dodatkowo narzędzie musi być włączone w dziale: wyłączone → `403` (po sprawdzeniu, że dział istnieje
+  → `404`). Szczegóły w [kontrakcie REST](02_rest-api-contract.md).
+
 Kod mechanizmu znajduje się w `app/modules/security/`:
 
 - `models/constants.py` — stabilne kody i katalog permissions;
