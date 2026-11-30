@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import { useCrudResource } from './useCrudResource';
 import { functionService } from '@/services/functionService';
 import type { VolunteerFunction, VolunteerFunctionInput } from '@/types';
@@ -9,9 +8,4 @@ export function useFunctions(options?: { onSaved?: () => void }) {
     onSaved: options?.onSaved,
     invalidateKeys: ['volunteers'],
   });
-}
-
-/** Read-only function list for assignment controls. */
-export function useFunctionList() {
-  return useQuery({ queryKey: ['functions'], queryFn: functionService.getAll });
 }

@@ -30,7 +30,7 @@ const RecruitmentResponsesPage = () => {
       isLoading={isLoading}
       emptyText="Nikt jeszcze nie wypełnił formularza."
       actions={canManage ? (record) => record.source.status === 'SUBMITTED' ? <>
-        <button type="button" onClick={() => action.mutate({ id: record.id, action: 'start-onboarding' })} className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white">Do wdrażania</button>
+        <button type="button" onClick={() => action.mutate({ id: record.id, action: 'start-onboarding' })} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white">Do wdrażania</button>
         <button type="button" onClick={async () => {
           const reason = await appDialog.prompt('Powód zwrotu formularza (opcjonalnie):', { title: 'Zwróć formularz', confirmLabel: 'Zwróć' });
           if (reason !== null) action.mutate({ id: record.id, action: 'return', note: reason });

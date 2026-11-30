@@ -7,7 +7,6 @@ import { volunteerStatusColor } from '@/lib/statusColors';
 import type { Volunteer } from '@/types';
 
 interface Handlers {
-  onSelect: (v: Volunteer) => void;
   onEdit: (v: Volunteer) => void;
   onDelete: (id: number) => void;
   canManage: boolean;
@@ -23,14 +22,14 @@ const uniqueGroups = (v: Volunteer) =>
   Array.from(new Set([...splitGroups(v.assigned_groups), v.led_group].filter((group): group is string => Boolean(group))));
 
 const renderFunctionList = (functions: string[]) => {
-  if (functions.length === 0) return <span className="text-gray-400">—</span>;
+  if (functions.length === 0) return <span className="text-slate-600">—</span>;
 
   return (
     <div className="flex flex-col gap-1">
       {functions.map((label) => (
         <span
           key={label}
-          className="bg-gray-100 text-gray-700 text-[11px] px-2 py-0.5 rounded font-semibold leading-snug"
+          className="bg-gray-100 text-gray-700 text-xs px-2 py-0.5 rounded font-semibold leading-snug"
           title={label}
         >
           {label}
@@ -54,29 +53,28 @@ const renderBeneficiaries = (v: Volunteer) => {
     );
   }
   if (v.readiness === 'GOTOWY') {
-    return <span className="rounded bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-700">Gotowy na podopiecznego</span>;
+    return <span className="rounded bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-700">Gotowy na podopiecznego</span>;
   }
   if (v.readiness === 'NIE_CHCE') {
-    return <span className="rounded bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">Nie chce podopiecznego</span>;
+    return <span className="rounded bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">Nie chce podopiecznego</span>;
   }
-  return <span className="text-gray-400">—</span>;
+  return <span className="text-slate-600">—</span>;
 };
 
-export function buildVolunteerColumns({ onSelect, onEdit, onDelete, canManage }: Handlers): Column<Volunteer>[] {
+export function buildVolunteerColumns({ onEdit, onDelete, canManage }: Handlers): Column<Volunteer>[] {
   const columns: Column<Volunteer>[] = [
     {
       id: 'full_name',
       header: 'Imię i nazwisko',
-      widthClass: 'w-[18%]',
+      widthClass: 'w-[17%]',
       sortKey: 'full_name',
-      cellClassName: 'font-medium text-indigo-700 cursor-pointer hover:underline',
-      onClick: onSelect,
+      cellClassName: 'font-medium text-indigo-700',
       render: (v) => v.full_name,
     },
     {
       id: 'email',
       header: 'Email',
-      widthClass: 'w-[18%]',
+      widthClass: 'w-[17%]',
       sortKey: 'email',
       cellClassName: 'text-gray-500',
       render: (v) => v.email || '—',
@@ -84,7 +82,7 @@ export function buildVolunteerColumns({ onSelect, onEdit, onDelete, canManage }:
     {
       id: 'phone',
       header: 'Tel',
-      widthClass: 'w-[12%]',
+      widthClass: 'w-[11%]',
       sortKey: 'phone',
       cellClassName: 'text-gray-500',
       render: (v) => v.phone || '—',
@@ -92,7 +90,7 @@ export function buildVolunteerColumns({ onSelect, onEdit, onDelete, canManage }:
     {
       id: 'assigned_groups',
       header: 'Grupa',
-      widthClass: 'w-[13%]',
+      widthClass: 'w-[12%]',
       align: 'center',
       sortKey: 'assigned_groups',
       render: (v) => <GroupNameCell value={uniqueGroups(v)} />,
@@ -100,7 +98,7 @@ export function buildVolunteerColumns({ onSelect, onEdit, onDelete, canManage }:
     {
       id: 'beneficiaries',
       header: 'Podopieczny',
-      widthClass: 'w-[14%]',
+      widthClass: 'w-[13%]',
       render: renderBeneficiaries,
     },
     {
@@ -113,7 +111,7 @@ export function buildVolunteerColumns({ onSelect, onEdit, onDelete, canManage }:
     {
       id: 'status',
       header: 'Status',
-      widthClass: 'w-[8%]',
+      widthClass: 'w-[10%]',
       sortKey: 'status',
       render: (v) => <StatusBadge status={v.status} colorClass={volunteerStatusColor(v.status)} />,
     },
@@ -121,8 +119,9 @@ export function buildVolunteerColumns({ onSelect, onEdit, onDelete, canManage }:
   if (canManage) {
     columns.push({
       id: 'actions',
-      header: 'Akcje',
-      widthClass: 'w-[8%] min-w-[100px]',
+      header: '',
+      widthClass: 'w-12',
+      cellClassName: 'px-1 py-3',
       align: 'center',
       render: (v) => (
         <RowActionsMenu

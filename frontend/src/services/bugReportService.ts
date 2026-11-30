@@ -3,7 +3,6 @@ import { fetchAllPages } from '@/lib/pagination';
 import type { BugReport, BugReportSubmitInput, BugReportUpdateInput } from '@/types';
 
 export const BUG_REPORT_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.txt,.log,.zip';
-export const BUG_REPORT_MAX_SIZE_BYTES = 10 * 1024 * 1024;
 
 export const bugReportService = {
   submit: async ({ title, description, file }: BugReportSubmitInput): Promise<BugReport> => {

@@ -31,13 +31,13 @@ const FormModal = ({ title, onClose, onSubmit, isPending, children, submitLabel 
       >
         {children}
         <div className="flex flex-col-reverse gap-2 pt-6 sm:flex-row sm:justify-end sm:gap-3">
-          <button type="button" onClick={close} className="px-4 py-2 text-gray-400 font-bold hover:text-gray-600">
+          <button type="button" onClick={close} className="px-4 py-2 text-slate-600 font-bold hover:text-slate-900">
             Anuluj
           </button>
           <button
             type="submit"
             disabled={isPending}
-            className="bg-blue-600 text-white px-6 py-2 rounded-md font-bold shadow-md hover:bg-blue-700 disabled:opacity-50"
+            className="bg-indigo-600 text-white px-6 py-2 rounded-md font-bold shadow-md hover:bg-indigo-700 disabled:opacity-50"
           >
             {isPending ? 'Zapisywanie...' : submitLabel}
           </button>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import PageHeader from '@/components/layout/PageHeader';
 import PageShell from '@/components/layout/PageShell';
 import DataTable from '@/components/ui/DataTable';
 import SecurityGroupsPanel from '@/features/settings/SecurityGroupsPanel';
@@ -99,26 +100,24 @@ const SettingsPage = () => {
 
   return (
     <PageShell>
-      <div className="mb-6 flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-bold uppercase text-gray-900">Ustawienia</h1>
-          <p className="mt-1 text-sm text-gray-500">Użytkownicy, grupy bezpieczeństwa i dziedziczone uprawnienia.</p>
-        </div>
-        {visibleSection === 'users' && canManageUsers && (
-          <button type="button" onClick={() => setIsAdding(true)} className="rounded-lg bg-emerald-500 px-5 py-2 text-sm font-bold text-white">
-            + Dodaj użytkownika
-          </button>
-        )}
-      </div>
+      <PageHeader
+        title="Ustawienia"
+        description="Użytkownicy, grupy bezpieczeństwa i dziedziczone uprawnienia."
+        primaryAction={{
+          label: '+ Dodaj użytkownika',
+          onClick: () => setIsAdding(true),
+          hidden: !(visibleSection === 'users' && canManageUsers),
+        }}
+      />
 
       <div className="mb-5 flex gap-2 border-b">
         {canViewUsers && (
-          <button type="button" onClick={() => setSection('users')} className={`border-b-2 px-4 py-2 text-sm font-bold ${visibleSection === 'users' ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-gray-500'}`}>
+          <button type="button" onClick={() => setSection('users')} className={`border-b-2 px-4 py-2 text-sm font-bold ${visibleSection === 'users' ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-600'}`}>
             Użytkownicy
           </button>
         )}
         {canViewSecurity && (
-          <button type="button" onClick={() => setSection('groups')} className={`border-b-2 px-4 py-2 text-sm font-bold ${visibleSection === 'groups' ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-gray-500'}`}>
+          <button type="button" onClick={() => setSection('groups')} className={`border-b-2 px-4 py-2 text-sm font-bold ${visibleSection === 'groups' ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-600'}`}>
             Grupy i uprawnienia
           </button>
         )}
@@ -141,7 +140,7 @@ const SettingsPage = () => {
       ) : canViewSecurity ? (
         <SecurityGroupsPanel users={users} canManage={canManageSecurity} />
       ) : (
-        <p className="text-sm text-gray-500">Nie masz dostępu do ustawień bezpieczeństwa.</p>
+        <p className="text-sm text-slate-600">Nie masz dostępu do ustawień bezpieczeństwa.</p>
       )}
 
       {(editing || isAdding) && (

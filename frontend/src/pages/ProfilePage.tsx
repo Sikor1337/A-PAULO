@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
+import PageHeader from '@/components/layout/PageHeader';
 import PageShell from '@/components/layout/PageShell';
 import { TextInput } from '@/components/ui/form';
 import { parseApiError } from '@/lib/errors';
@@ -107,26 +108,18 @@ const ProfilePage = () => {
 
   return (
     <PageShell cardClassName="mx-auto max-w-2xl rounded-xl bg-white p-4 shadow-lg sm:p-8">
-      <div className="mb-6 flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <span className="text-2xl">👤</span>
-          <h1 className="text-xl font-bold text-gray-900 uppercase">Moje konto</h1>
-        </div>
-        {!isEditing && (
-          <button
-            type="button"
-            onClick={() => {
-              setSuccessMsg('');
-              setErrorMsg('');
-              setIsEditing(true);
-            }}
-            disabled={isProfileLoading || !profile}
-            className="min-h-10 rounded-lg bg-indigo-600 px-5 py-2 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
-          >
-            Edytuj
-          </button>
-        )}
-      </div>
+      <PageHeader
+        title="Moje konto"
+        primaryAction={{
+          label: 'Edytuj',
+          hidden: isEditing || isProfileLoading || !profile,
+          onClick: () => {
+            setSuccessMsg('');
+            setErrorMsg('');
+            setIsEditing(true);
+          },
+        }}
+      />
 
       {successMsg && (
         <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-md text-sm font-medium">{successMsg}</div>
@@ -136,19 +129,19 @@ const ProfilePage = () => {
       {!isEditing ? (
         <div className="grid grid-cols-1 gap-5 text-sm sm:grid-cols-2">
           <div>
-            <p className="text-[10px] font-black uppercase text-gray-400 mb-1">Imię</p>
+            <p className="text-xs font-black uppercase text-gray-400 mb-1">Imię</p>
             <p className="text-gray-800 font-medium">{displayValue(profile?.first_name)}</p>
           </div>
           <div>
-            <p className="text-[10px] font-black uppercase text-gray-400 mb-1">Nazwisko</p>
+            <p className="text-xs font-black uppercase text-gray-400 mb-1">Nazwisko</p>
             <p className="text-gray-800 font-medium">{displayValue(profile?.last_name)}</p>
           </div>
           <div className="sm:col-span-2">
-            <p className="text-[10px] font-black uppercase text-gray-400 mb-1">Email</p>
+            <p className="text-xs font-black uppercase text-gray-400 mb-1">Email</p>
             <p className="text-gray-800 font-medium">{displayValue(profile?.email)}</p>
           </div>
           <div className="sm:col-span-2">
-            <p className="text-[10px] font-black uppercase text-gray-400 mb-1">Nazwa użytkownika</p>
+            <p className="text-xs font-black uppercase text-gray-400 mb-1">Nazwa użytkownika</p>
             <p className="text-gray-800 font-medium">{displayValue(profile?.username)}</p>
           </div>
         </div>
@@ -161,7 +154,7 @@ const ProfilePage = () => {
           <TextInput label="Email" type="email" error={errors.email?.message} {...register('email', rules.requiredEmail())} />
           {profile && (
             <div>
-              <p className="text-[10px] font-black uppercase text-gray-400 mb-1">Nazwa użytkownika</p>
+              <p className="text-xs font-black uppercase text-gray-400 mb-1">Nazwa użytkownika</p>
               <p className="text-sm text-gray-600">{profile.username}</p>
             </div>
           )}

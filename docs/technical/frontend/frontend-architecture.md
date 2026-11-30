@@ -1,7 +1,7 @@
 ---
 id: frontend-architecture
 status: current
-last_reviewed: 2026-11-29
+last_reviewed: 2026-11-30
 type: reference
 scope: frontend/src
 ---
@@ -50,14 +50,29 @@ scope: frontend/src
 ### Układ
 
 Widoki mają działać bez poziomego przewijania strony na telefonie i zachować gęsty układ na desktopie.
+Decyzja i reguła doboru okna: [ADR-0007](../../decisions/adr/0007-uklad-ui-shell-tokeny-i-dobor-okna.md).
 
-- Widoki chronione używają `PageShell` (stały panel boczny na desktopie, górny pasek i wysuwane
-  menu na mobile; `Sidebar` zamyka drawer po nawigacji).
-- Listy CRUD używają `DataTable`: od breakpointu `md` tabela, poniżej karty z etykietami pól.
-  Kolumna może mieć `mobileLabel` lub `hideOnMobile`.
+- Widoki chronione używają `PageShell`, cienkiego wrappera nad `AppShell`: pasek górny z
+  okruszkami (desktop) lub tytułem (telefon) i `AccountMenu` (Moje konto, Przewodnik, Zgłoś błąd,
+  Ankieta odejścia, Wyloguj — tylko przez `useAuthStore.logout()`), `Sidebar` i dolny `BottomNav`
+  na telefonie. Pozycje menu i okruszki pochodzą z `components/layout/navConfig.ts` i są filtrowane
+  uprawnieniami (`useMyPermissions`); linki to `NavLink` z `aria-current="page"`.
+- Nagłówek strony: `PageHeader` (jedna akcja główna, reszta w menu „Więcej”). Tokeny kolorów i
+  typografii są w `@theme` w `index.css`; akcja główna to indigo-600, najmniejszy tekst 12 px.
+- Listy: `FilterBar` (wyszukiwarka, segmented, popover „Filtry”, chipy) i `useUrlFilters` (stan w
+  query string, wartości spoza listy dozwolonych wracają do domyślnych). Podopieczni i
+  Wolontariusze otwierają szczegóły w `Drawer` (zakładki Szczegóły | Historia); edycja w `FormModal`. Grupy używają `DetailModal` do podglądu osoby.
+- Listy CRUD używają `DataTable`: od breakpointu `md` tabela z sticky nagłówkiem i klikalnym
+  wierszem (`onRowClick`, Enter/Spacja), poniżej karty z etykietami pól. Kolumna może mieć
+  `mobileLabel` lub `hideOnMobile`.
+- `Modal` ma focus trap, `aria-labelledby`, powrót fokusu i blokadę przewijania (hook
+  `useDialogBehavior`; Esc obsługuje tylko najwyższe okno).
+- Grupy: master-detail (`GroupList`, `GroupAssignments`, `GroupBoMatrix`, `GroupEditBar`); zakładka
+  Karty BO linkuje do `/bo-cards?group=ID`.
+- Kalendarz: `/calendar` (Miesiąc | Lista | Kalendarz Google); formularz wydarzenia na stronach
+  `/calendar/events/new` i `/calendar/events/:id/edit` (wymagają `CAN_MANAGE_EVENTS`).
 - Formularze i filtry schodzą do jednej kolumny na małych ekranach; pola i przyciski mają
   wysokość co najmniej ok. `40px`.
-- `GroupsPage` ma osobne prezentacje mobilne (przypisania, karty BO, konfiguracja grupy).
 
 ## Kolory, kolumny grup i sortowanie
 
@@ -70,7 +85,7 @@ Widoki mają działać bez poziomego przewijania strony na telefonie i zachować
 - Lista podopiecznych sortuje po stronie frontendu (`features/beneficiaries/beneficiarySort.ts`):
   domyślnie OBECNY na górze, potem ostatni wyraz nazwy; kolumna Nr sortuje liczbowo. Lista jest
   pobierana z `limit=1000`, bo sortowanie wymaga pełnego zbioru.
-- Modal „Historia” (`HistoryButton`) scala audyt z wpisami historii informacji i toleruje
+- Okno „Historia” (`HistoryDialog` na `Modal`, lista w `HistoryPanel`) scala audyt z wpisami historii informacji i toleruje
   niedostępność jednego źródła.
 
 ## Moduł ankiet

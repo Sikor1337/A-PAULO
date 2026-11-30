@@ -13,6 +13,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
+    // Keep index.css content so designRules.test.ts can read it as raw text.
+    css: { include: [/src[\\/]index\.css/] },
     clearMocks: true,
     restoreMocks: true,
   },

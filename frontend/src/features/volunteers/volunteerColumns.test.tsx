@@ -5,7 +5,6 @@ import { buildVolunteerColumns } from './volunteerColumns';
 import type { Volunteer } from '@/types';
 
 const handlers = {
-  onSelect: vi.fn(),
   onEdit: vi.fn(),
   onDelete: vi.fn(),
 };

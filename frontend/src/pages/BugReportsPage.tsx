@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import PageHeader from '@/components/layout/PageHeader';
 import PageShell from '@/components/layout/PageShell';
 import { useBugReportActions, useBugReportList, useMyBugReports } from '@/hooks/useBugReports';
 import { useHasPermission } from '@/hooks/usePermissions';
@@ -17,7 +18,7 @@ const STATUS_STYLES: Record<BugReportStatus, string> = {
 };
 
 const StatusBadge = ({ status }: { status: BugReportStatus }) => (
-  <span className={`rounded px-2 py-0.5 text-[11px] font-bold ${STATUS_STYLES[status] ?? 'bg-gray-100 text-gray-600'}`}>
+  <span className={`rounded px-2 py-0.5 text-xs font-bold ${STATUS_STYLES[status] ?? 'bg-gray-100 text-gray-600'}`}>
     {status.replace('_', ' ')}
   </span>
 );
@@ -79,10 +80,7 @@ const BugReportsPage: React.FC = () => {
 
   return (
     <PageShell>
-      <div className="mb-6 flex items-center gap-3 border-b pb-4">
-        <span className="text-2xl">🐛</span>
-        <h1 className="text-xl font-bold text-gray-900 uppercase">Zgłoszenia błędów</h1>
-      </div>
+      <PageHeader title="Zgłoszenia błędów" />
 
       {/* ── Submit form: every logged-in user ── */}
       <form onSubmit={submitReport} className="mb-8 max-w-2xl space-y-4">
@@ -136,7 +134,7 @@ const BugReportsPage: React.FC = () => {
         <button
           type="submit"
           disabled={!title.trim() || submit.isPending}
-          className="min-h-10 rounded-lg bg-[#10b981] px-6 py-2 text-sm font-bold text-white transition-all hover:opacity-90 disabled:bg-gray-100 disabled:text-gray-300"
+          className="min-h-10 rounded-lg bg-indigo-600 px-6 py-2 text-sm font-bold text-white transition-all hover:opacity-90 disabled:bg-gray-100 disabled:text-gray-300"
         >
           {submit.isPending ? 'Wysyłanie...' : 'Wyślij zgłoszenie'}
         </button>

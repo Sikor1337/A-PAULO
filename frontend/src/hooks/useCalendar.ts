@@ -4,13 +4,12 @@ import { appDialog } from '@/lib/appDialog';
 import { calendarService } from '@/services/calendarService';
 import type { CalendarEvent, CalendarEventInput, CalendarFilters } from '@/types';
 
-export function useCalendarEvents(filters: CalendarFilters) {
+export function useCalendarEventMutations() {
   const queryClient = useQueryClient();
-  const events = useQuery({
-    queryKey: ['calendar-events', filters],
-    queryFn: () => calendarService.getEvents(filters),
-  });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+    queryClient.invalidateQueries({ queryKey: ['calendar-event'] });
+  };
   const onError = (error: unknown) => appDialog.error(parseApiError(error, 'Nie udało się zapisać wydarzenia.'));
   const save = useMutation({
     mutationFn: ({ event, input }: { event: CalendarEvent | null; input: CalendarEventInput }) =>
@@ -20,7 +19,23 @@ export function useCalendarEvents(filters: CalendarFilters) {
   });
   const cancel = useMutation({ mutationFn: calendarService.cancelEvent, onSuccess: refresh, onError });
   const remove = useMutation({ mutationFn: calendarService.deleteEvent, onSuccess: refresh, onError });
-  return { ...events, save, cancel, remove };
+  return { save, cancel, remove };
+}
+
+export function useCalendarEvents(filters: CalendarFilters) {
+  const events = useQuery({
+    queryKey: ['calendar-events', filters],
+    queryFn: () => calendarService.getEvents(filters),
+  });
+  return { ...events, ...useCalendarEventMutations() };
+}
+
+export function useCalendarEvent(id: number | null) {
+  return useQuery({
+    queryKey: ['calendar-event', id],
+    queryFn: () => calendarService.getEvent(id as number),
+    enabled: id !== null,
+  });
 }
 
 export function useCalendarSubscription() {

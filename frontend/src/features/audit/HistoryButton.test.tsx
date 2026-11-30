@@ -80,4 +80,18 @@ describe('HistoryButton', () => {
     expect(screen.getByText(/zachowana/)).toBeInTheDocument();
     expect(auditService.listHistory).toHaveBeenCalledTimes(1);
   });
+
+  it('test_history_closes_on_escape_and_backdrop', async () => {
+    vi.mocked(auditService.listHistory).mockResolvedValue([]);
+    renderButton({ path: 'v1/beneficiaries/1/audit' });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('heading', { name: /Historia: Jan/ }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Historia' }));
+    fireEvent.click(screen.getByRole('presentation'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
 });

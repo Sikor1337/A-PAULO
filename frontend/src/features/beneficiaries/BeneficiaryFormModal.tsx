@@ -80,7 +80,7 @@ const BeneficiaryFormModal = ({ beneficiary, onClose, onSave, isPending }: Props
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <dl>
-          <dt className="text-[10px] font-black uppercase text-gray-400">Grupa</dt>
+          <dt className="text-xs font-black uppercase text-gray-400">Grupa</dt>
           <dd className="text-gray-700">{beneficiary?.group_name || '—'}</dd>
         </dl>
         <TextArea label="Opis / Notatki" {...register('description')} />

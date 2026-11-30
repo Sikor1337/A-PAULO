@@ -1,13 +1,13 @@
 import { forwardRef } from 'react';
 import type { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes, ReactNode } from 'react';
 
-const LABEL = 'block text-[10px] font-black uppercase text-gray-400 mb-1';
+const LABEL = 'block text-xs font-black uppercase text-slate-600 mb-1';
 const CONTROL = 'w-full min-h-10 border p-2 rounded-md outline-none focus:border-blue-500';
 const ERROR_BORDER = 'border-red-500 bg-red-50';
 
 function ErrorText({ message }: { message?: string }) {
   if (!message) return null;
-  return <p className="text-[10px] text-red-500 font-bold mt-1 flex items-center gap-1">⚠️ {message}</p>;
+  return <p className="text-xs text-red-500 font-bold mt-1 flex items-center gap-1">⚠️ {message}</p>;
 }
 
 interface FieldWrapProps {

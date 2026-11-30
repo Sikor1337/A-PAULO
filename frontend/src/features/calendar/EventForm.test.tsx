@@ -1,19 +1,19 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import EventFormModal from './EventFormModal';
+import EventForm from './EventForm';
 
 vi.mock('@/hooks/useUnsavedChanges', () => ({
   useUnsavedChanges: () => () => true,
 }));
 
-describe('EventFormModal', () => {
-  it('sets both dates to the clicked day for an all-day event', async () => {
+describe('EventForm', () => {
+  it('test_sets_both_dates_to_the_clicked_day_for_an_all_day_event', async () => {
     render(
-      <EventFormModal
+      <EventForm
         event={null}
         initialDate={new Date(2026, 6, 10, 14, 30)}
         isPending={false}
-        onClose={vi.fn()}
+        onCancel={vi.fn()}
         onSave={vi.fn()}
       />,
     );
@@ -26,14 +26,14 @@ describe('EventFormModal', () => {
     });
   });
 
-  it('adds an end date to a recurrence rule', async () => {
+  it('test_adds_an_end_date_to_a_recurrence_rule', async () => {
     const onSave = vi.fn();
     render(
-      <EventFormModal
+      <EventForm
         event={null}
         initialDate={new Date(2026, 6, 10, 14, 30)}
         isPending={false}
-        onClose={vi.fn()}
+        onCancel={vi.fn()}
         onSave={onSave}
       />,
     );

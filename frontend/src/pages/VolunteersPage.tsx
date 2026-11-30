@@ -1,26 +1,41 @@
 import { useState } from 'react';
+import PageHeader from '@/components/layout/PageHeader';
 import PageShell from '@/components/layout/PageShell';
 import DataTable from '@/components/ui/DataTable';
-import DetailModal from '@/components/ui/DetailModal';
+import DetailFieldList from '@/components/ui/DetailFieldList';
+import Drawer from '@/components/ui/Drawer';
+import StatusBadge from '@/components/ui/StatusBadge';
+import { volunteerStatusColor } from '@/lib/statusColors';
+import FilterBar from '@/components/ui/FilterBar';
 import { useVolunteers } from '@/hooks/useVolunteers';
 import { useGroupList } from '@/hooks/useGroups';
 import { useTableControls } from '@/hooks/useTableControls';
 import { useHasPermission } from '@/hooks/usePermissions';
+import { useUrlFilters } from '@/hooks/useUrlFilters';
 import { buildVolunteerColumns } from '@/features/volunteers/volunteerColumns';
 import { volunteerDetailFields } from '@/features/volunteers/volunteerDetail';
 import VolunteerFormModal from '@/features/volunteers/VolunteerFormModal';
+import { HistoryPanel } from '@/features/audit/HistoryButton';
 import CsvImportModal from '@/features/imports/CsvImportModal';
 import { exportRowsToCsv } from '@/lib/csv';
-import type { Volunteer, VolunteerStatus } from '@/types';
+import type { Volunteer } from '@/types';
+
+const FILTER_DEFAULTS = { group: '', status: '' };
+const STATUS_SEGMENTS = [
+  { value: '', label: 'Wszyscy' },
+  { value: 'Nowy', label: 'Nowi' },
+  { value: 'Aktywny', label: 'Aktywni' },
+  { value: 'Były', label: 'Byli' },
+];
+const FILTER_OPTIONS = { allowed: { status: ['Nowy', 'Aktywny', 'Były'] } } as const;
 
 const VolunteersPage: React.FC = () => {
   const { hasPermission: canManage } = useHasPermission('CAN_MANAGE_VOLUNTEERS');
   const [editing, setEditing] = useState<Volunteer | null>(null);
-  const [details, setDetails] = useState<Volunteer | null>(null);
+  const [detailsId, setDetailsId] = useState<number | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
-  const [filterGroup, setFilterGroup] = useState('');
-  const [filterStatus, setFilterStatus] = useState<'' | VolunteerStatus>('');
+  const { values: filters, setValue, clear } = useUrlFilters(FILTER_DEFAULTS, FILTER_OPTIONS);
 
   const closeForm = () => {
     setEditing(null);
@@ -28,20 +43,20 @@ const VolunteersPage: React.FC = () => {
   };
   const { data, isLoading, save, remove } = useVolunteers({ onSaved: closeForm });
   const { data: groups } = useGroupList();
+  const details = data?.find((v) => v.id === detailsId) ?? null;
 
   const { search, setSearch, toggleSort, sortIcon, rows } = useTableControls(data, {
     searchFields: ['full_name', 'email', 'phone', 'functions', 'status'],
     initialSort: 'full_name',
     filterPredicate: (v) => {
       const assignedGroups = typeof v.assigned_groups === 'string' ? v.assigned_groups : '';
-      if (filterGroup && !(v.led_group === filterGroup || assignedGroups.split(', ').includes(filterGroup))) return false;
-      if (filterStatus && v.status !== filterStatus) return false;
+      if (filters.group && !(v.led_group === filters.group || assignedGroups.split(', ').includes(filters.group))) return false;
+      if (filters.status && v.status !== filters.status) return false;
       return true;
     },
   });
 
   const columns = buildVolunteerColumns({
-    onSelect: setDetails,
     onEdit: setEditing,
     onDelete: remove.mutate,
     canManage,
@@ -63,72 +78,45 @@ const VolunteersPage: React.FC = () => {
     );
   };
 
+  const chips = [
+    filters.group !== '' && { key: 'group', label: `Grupa: ${filters.group}`, onRemove: () => setValue('group', '') },
+  ].filter((chip): chip is { key: string; label: string; onRemove: () => void } => chip !== false);
+
+  const filterSelectClass = 'h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm';
+
   return (
     <PageShell>
-      <div className="mb-6 flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <span className="text-2xl">🙋</span>
-          <h1 className="text-xl font-bold text-gray-900 uppercase">Wolontariusze</h1>
-        </div>
-        <div className="grid grid-cols-2 gap-2 sm:flex">
-          <button
-            type="button"
-            onClick={exportVolunteers}
-            className="min-h-10 rounded-lg border border-gray-200 px-4 py-2 text-sm font-bold text-gray-600 transition-all hover:bg-gray-50"
-          >
-            Eksport CSV
-          </button>
-          {canManage && (
-            <button
-              type="button"
-              onClick={() => setIsImporting(true)}
-              className="min-h-10 rounded-lg border border-gray-200 px-4 py-2 text-sm font-bold text-gray-600 transition-all hover:bg-gray-50"
-            >
-              Import CSV
-            </button>
-          )}
-          {canManage && (
-            <button
-              onClick={() => setIsAdding(true)}
-              className="flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#10b981] px-6 py-2 text-sm font-bold text-white transition-all hover:opacity-90"
-            >
-              + Dodaj
-            </button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title="Wolontariusze"
+        primaryAction={{ label: '+ Dodaj', onClick: () => setIsAdding(true), hidden: !canManage }}
+        moreActions={[
+          { key: 'export', label: 'Eksport CSV', onSelect: exportVolunteers },
+          { key: 'import', label: 'Import CSV', onSelect: () => setIsImporting(true), hidden: !canManage },
+        ]}
+      />
 
-      <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:items-center">
-        <input
-          type="text"
-          placeholder="Szukaj po nazwisku, emailu, telefonie..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="h-10 w-full rounded-lg border border-gray-200 bg-gray-50 px-4 text-sm font-medium outline-none focus:border-indigo-500 focus:bg-white lg:flex-1"
-        />
-        <select
-          value={filterGroup}
-          onChange={(e) => setFilterGroup(e.target.value)}
-          className="h-10 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm font-medium text-gray-600 outline-none focus:border-indigo-500 lg:w-auto lg:min-w-[150px]"
-        >
-          <option value="">Wszystkie grupy</option>
-          {groups?.map((g) => (
-            <option key={g.id} value={g.name}>
-              {g.name}
-            </option>
-          ))}
-        </select>
-        <select
-          value={filterStatus}
-          onChange={(e) => setFilterStatus(e.target.value as '' | VolunteerStatus)}
-          className="h-10 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm font-medium text-gray-600 outline-none focus:border-indigo-500 lg:w-auto lg:min-w-[130px]"
-        >
-          <option value="">Wszystkie statusy</option>
-          <option value="Nowy">Nowy</option>
-          <option value="Aktywny">Aktywny</option>
-          <option value="Były">Były</option>
-        </select>
-      </div>
+      <FilterBar
+        search={{ value: search, onChange: setSearch, placeholder: 'Szukaj po nazwisku, emailu, telefonie...' }}
+        segmented={{
+          value: filters.status,
+          options: STATUS_SEGMENTS,
+          onChange: (value) => setValue('status', value),
+        }}
+        chips={chips}
+        onClearAll={clear}
+      >
+        <label className="block text-sm font-medium text-slate-700">
+          Grupa
+          <select value={filters.group} onChange={(e) => setValue('group', e.target.value)} className={filterSelectClass}>
+            <option value="">Wszystkie grupy</option>
+            {groups?.map((g) => (
+              <option key={g.id} value={g.name}>
+                {g.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </FilterBar>
 
       <DataTable
         columns={columns}
@@ -137,25 +125,37 @@ const VolunteersPage: React.FC = () => {
         getRowKey={(v) => v.id}
         toggleSort={toggleSort}
         sortIcon={sortIcon}
+        onRowClick={(v) => setDetailsId(v.id)}
       />
 
       {details && (
-        <DetailModal
+        <Drawer
           title={details.full_name}
-          fields={volunteerDetailFields(details)}
-          onClose={() => setDetails(null)}
-          history={{ path: `v1/volunteers/${details.id}/audit`, entityName: details.full_name }}
-          actions={[
+          onClose={() => setDetailsId(null)}
+          meta={<StatusBadge status={details.status} colorClass={volunteerStatusColor(details.status)} />}
+          tabs={[
             {
-              key: 'edit',
-              label: 'Edytuj',
-              hidden: !canManage,
-              onSelect: () => {
-                setEditing(details);
-                setDetails(null);
-              },
+              key: 'details',
+              label: 'Szczegóły',
+              content: <DetailFieldList fields={volunteerDetailFields(details).filter((f) => f.label !== 'Status')} />,
+            },
+            {
+              key: 'history',
+              label: 'Historia',
+              content: <HistoryPanel path={`v1/volunteers/${details.id}/audit`} isOpen />,
             },
           ]}
+          actions={
+            canManage && (
+              <button
+                type="button"
+                onClick={() => setEditing(details)}
+                className="min-h-10 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700"
+              >
+                Edytuj
+              </button>
+            )
+          }
         />
       )}
 

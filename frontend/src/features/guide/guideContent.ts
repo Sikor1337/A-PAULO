@@ -33,7 +33,7 @@ export const guideSections: GuideSection[] = [
     intro: 'A-PAULO to system do zarządzania wolontariatem: podopiecznymi, wolontariuszami, grupami, wydarzeniami i rekrutacją.',
     topics: [
       { heading: 'Nawigacja', body: 'Menu po lewej stronie pokazuje tylko te moduły, do których masz uprawnienia. Jeśli czegoś nie widzisz, poproś administratora o nadanie dostępu.' },
-      { heading: 'Twoje konto', body: 'Kliknij swój awatar na dole menu, aby otworzyć „Moje konto”, ten przewodnik lub się wylogować.' },
+      { heading: 'Twoje konto', body: 'Kliknij swój awatar w prawym górnym rogu, aby otworzyć „Moje konto”, ten przewodnik lub się wylogować.' },
       { heading: 'Wyszukiwanie i filtry', body: 'Większość list ma pole wyszukiwania oraz filtry (status, grupa, data). Kolumny można sortować, klikając nagłówek.' },
     ],
   },
@@ -87,12 +87,12 @@ export const guideSections: GuideSection[] = [
     key: 'events',
     icon: '📅',
     title: 'Kalendarz i wydarzenia',
-    intro: 'Wydarzenia całej organizacji w widoku miesięcznym i listowym.',
+    intro: 'Wydarzenia całej organizacji w widoku miesięcznym, listowym oraz jako Kalendarz Google.',
     permission: 'CAN_VIEW_EVENTS',
     topics: [
-      { heading: 'Tworzenie wydarzeń', body: 'Osoby z uprawnieniami dodają wydarzenia z godziną (format 24-godzinny), lokalizacją i powtarzalnością.' },
+      { heading: 'Tworzenie wydarzeń', body: 'Osoby z uprawnieniami dodają wydarzenia na osobnej stronie (przycisk „Nowe wydarzenie”) z godziną (format 24-godzinny), lokalizacją i powtarzalnością.' },
       { heading: 'Widok listy', body: 'Przełącznik „Lista” pokazuje wydarzenia w wybranym zakresie dat — także z innych miesięcy.' },
-      { heading: 'Subskrypcja .ics', body: 'Kalendarz można zasubskrybować w Google Calendar przez prywatny link (tylko do odczytu).' },
+      { heading: 'Subskrypcja .ics', body: 'W menu „Więcej” znajdziesz „Subskrybuj .ics” — kalendarz można zasubskrybować w Google Calendar przez prywatny link (tylko do odczytu).' },
     ],
   },
   {
