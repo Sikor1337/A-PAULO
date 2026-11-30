@@ -54,7 +54,6 @@ def test_register_login_refresh_and_current_user(
     register_response = auth_client.post(
         "/auth/register",
         json={
-            "username": "NewUser",
             "email": "NewUser@example.com",
             "password": "StrongPass123",
             "first_name": "Jan",
@@ -62,7 +61,7 @@ def test_register_login_refresh_and_current_user(
         },
     )
     assert register_response.status_code == 200
-    assert register_response.json()["username"] == "newuser"
+    assert "username" not in register_response.json()
     assert register_response.json()["email"] == "newuser@example.com"
     assert register_response.json()["status"] == "regular"
     registered_id = register_response.json()["id"]
@@ -102,7 +101,6 @@ def test_register_from_recruitment_link_creates_candidate(
     response = auth_client.post(
         "/auth/register",
         json={
-            "username": "candidate",
             "email": "candidate@example.com",
             "password": "StrongPass123",
             "recruitment_token": get_recruitment_access_token(),
@@ -120,7 +118,6 @@ def test_register_rejects_invalid_recruitment_link(auth_client: TestClient) -> N
     response = auth_client.post(
         "/auth/register",
         json={
-            "username": "candidate",
             "email": "candidate@example.com",
             "password": "StrongPass123",
             "recruitment_token": "a" * 64,
@@ -130,28 +127,19 @@ def test_register_rejects_invalid_recruitment_link(auth_client: TestClient) -> N
     assert response.status_code == 422
 
 
-def test_register_rejects_duplicate_username(auth_client: TestClient) -> None:
-    payload = {
-        "username": "duplicate",
-        "email": "first@example.com",
-        "password": "StrongPass123",
-    }
+def test_register_rejects_duplicate_email(auth_client: TestClient) -> None:
+    payload = {"email": "first@example.com", "password": "StrongPass123"}
     assert auth_client.post("/auth/register", json=payload).status_code == 200
 
-    response = auth_client.post(
-        "/auth/register",
-        json={**payload, "email": "second@example.com"},
-    )
+    response = auth_client.post("/auth/register", json=payload)
 
     assert response.status_code == 409
-    assert response.json()["detail"] == "Username 'duplicate' already exists"
 
 
 def test_login_rejects_wrong_password(auth_client: TestClient) -> None:
     auth_client.post(
         "/auth/register",
         json={
-            "username": "login-user",
             "email": "login@example.com",
             "password": "StrongPass123",
         },
@@ -164,3 +152,84 @@ def test_login_rejects_wrong_password(auth_client: TestClient) -> None:
 
     assert response.status_code == 401
     assert response.json()["detail"] == "Invalid credentials"
+
+
+def _register_login_user(auth_client: TestClient) -> None:
+    response = auth_client.post(
+        "/auth/register",
+        json={"email": "anna@example.com", "password": "StrongPass123"},
+    )
+    assert response.status_code == 200
+
+
+def test_login_rejects_local_part_of_email(auth_client: TestClient) -> None:
+    _register_login_user(auth_client)
+
+    response = auth_client.post(
+        "/auth/token",
+        json={"username": "anna", "password": "StrongPass123"},
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Invalid credentials"
+
+
+def test_login_normalizes_email_case(auth_client: TestClient) -> None:
+    _register_login_user(auth_client)
+
+    response = auth_client.post(
+        "/auth/token",
+        json={"username": "  Anna@Example.COM ", "password": "StrongPass123"},
+    )
+
+    assert response.status_code == 200
+
+
+def test_login_error_is_identical_for_wrong_email_and_wrong_password(
+    auth_client: TestClient,
+) -> None:
+    _register_login_user(auth_client)
+
+    wrong_email = auth_client.post(
+        "/auth/token",
+        json={"username": "nobody@example.com", "password": "StrongPass123"},
+    )
+    wrong_password = auth_client.post(
+        "/auth/token",
+        json={"username": "anna@example.com", "password": "bad-password"},
+    )
+
+    assert wrong_email.status_code == wrong_password.status_code == 401
+    assert wrong_email.json()["detail"] == wrong_password.json()["detail"]
+
+
+def test_register_claims_migrated_recruitment_account_and_logs_in_by_email(
+    auth_client: TestClient, db_session: Session
+) -> None:
+    from app.modules.recruitment.constants import MIGRATED_RECRUITMENT_PASSWORD
+
+    UserRepository(db_session).create(
+        email="migrated@example.com",
+        hashed_password=MIGRATED_RECRUITMENT_PASSWORD,
+        first_name="Stare",
+        is_active=False,
+    )
+    db_session.commit()
+
+    registered = auth_client.post(
+        "/auth/register",
+        json={
+            "email": "migrated@example.com",
+            "password": "StrongPass123",
+            "first_name": "Anna",
+            "last_name": "Nowak",
+        },
+    )
+    assert registered.status_code == 200
+    assert "username" not in registered.json()
+
+    login = auth_client.post(
+        "/auth/token",
+        json={"username": "migrated@example.com", "password": "StrongPass123"},
+    )
+    assert login.status_code == 200

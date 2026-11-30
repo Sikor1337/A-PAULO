@@ -13,9 +13,7 @@ export interface BOCardAttachment {
   size_bytes: number;
   checksum_sha256: string;
   created_by_id: number | null;
-  created_by_username: string | null;
   updated_by_id: number | null;
-  updated_by_username: string | null;
   created_at: string;
   updated_at: string;
 }

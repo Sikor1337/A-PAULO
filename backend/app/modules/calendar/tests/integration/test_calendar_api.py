@@ -26,6 +26,22 @@ def _event_payload(**overrides):
     return payload
 
 
+def test_event_create_without_timezone_defaults_to_warsaw(api_client) -> None:
+    payload = _event_payload()
+    payload.pop("timezone")
+
+    created = api_client.post("/api/v1/calendar/events", json=payload)
+
+    assert created.status_code == 201
+    assert created.json()["timezone"] == "Europe/Warsaw"
+
+    patched = api_client.patch(
+        f"/api/v1/calendar/events/{created.json()['id']}",
+        json={"location": "Inne biuro"},
+    )
+    assert patched.json()["timezone"] == "Europe/Warsaw"
+
+
 def test_event_crud_updates_sequence_and_audit(
     api_client,
 ) -> None:
@@ -155,7 +171,6 @@ def test_view_permission_filters_private_events_and_does_not_allow_changes(
     ).json()
     permission = db_session.query(Permission).filter_by(code=CAN_VIEW_EVENTS).one()
     viewer = User(
-        username="calendar-viewer",
         email="calendar-viewer@example.com",
         hashed_password="unused",
         status="regular",

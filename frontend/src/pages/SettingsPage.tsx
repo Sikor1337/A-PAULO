@@ -46,7 +46,7 @@ const SettingsPage = () => {
   const users = data ?? [];
   const visibleSection = section === 'users' && canViewUsers ? 'users' : 'groups';
   const { search, setSearch, toggleSort, sortIcon, rows } = useTableControls(data, {
-    searchFields: ['first_name', 'last_name', 'email', 'username', 'status'],
+    searchFields: ['first_name', 'last_name', 'email', 'status'],
     initialSort: 'last_name',
     filterPredicate: (user) => !filterStatus || user.status === filterStatus,
   });
@@ -57,7 +57,6 @@ const SettingsPage = () => {
       render: (user) => `${user.first_name} ${user.last_name}`.trim() || '-',
     },
     { id: 'email', header: 'Email', sortKey: 'email', render: (user) => user.email },
-    { id: 'username', header: 'Login', sortKey: 'username', render: (user) => user.username },
     { id: 'status', header: 'Status konta', sortKey: 'status', render: (user) => roleLabel(user.status) },
     {
       id: 'actions', header: 'Akcje', align: 'center',
@@ -92,7 +91,6 @@ const SettingsPage = () => {
       { header: 'Imię', value: (user) => user.first_name },
       { header: 'Nazwisko', value: (user) => user.last_name },
       { header: 'Email', value: (user) => user.email },
-      { header: 'Login', value: (user) => user.username },
       { header: 'Status', value: (user) => roleLabel(user.status) },
     ],
     rows,

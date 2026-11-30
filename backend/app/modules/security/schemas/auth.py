@@ -6,7 +6,6 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field
 class RegisterRequest(BaseModel):
     """User registration request."""
 
-    username: str = Field(..., min_length=3, max_length=150)
     email: EmailStr
     password: str = Field(..., min_length=6)
     first_name: str = Field(default="", max_length=150)
@@ -15,9 +14,9 @@ class RegisterRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    """Login request - supports email or username."""
+    """Login request; the `username` field carries the account email."""
 
-    username: str = Field(...)  # Can be email or username
+    username: str = Field(...)  # Holds the email address
     password: str = Field(min_length=1)
 
 
@@ -38,7 +37,6 @@ class UserResponse(BaseModel):
     """User response DTO."""
 
     id: int
-    username: str
     email: str
     first_name: str
     last_name: str

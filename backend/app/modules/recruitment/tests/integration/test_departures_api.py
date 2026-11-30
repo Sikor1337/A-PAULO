@@ -35,7 +35,7 @@ def _grant_departure_submit(db_session, user: User) -> None:
         db_session.query(Permission).filter_by(code=CAN_SUBMIT_DEPARTURE_SURVEY).one()
     )
     group = UserGroup(
-        name=f"Odejście-{user.username}",
+        name=f"Odejście-{user.email}",
         description="Może wypełnić własną ankietę odejścia",
         permissions=[perm],
     )
@@ -50,7 +50,6 @@ def _grant_departure_submit(db_session, user: User) -> None:
 
 def _user(db_session, volunteer: Volunteer, suffix: str = "departure-user") -> User:
     user = User(
-        username=suffix,
         email=volunteer.email,
         first_name="Jan",
         last_name="Odchodzący",
@@ -174,7 +173,6 @@ def test_user_cannot_submit_departure_for_an_unrelated_volunteer(
 ):
     volunteer = _volunteer(db_session, "unrelated-volunteer")
     user = User(
-        username="unrelated-user",
         email="unrelated-user@example.com",
         first_name="Inny",
         last_name="Użytkownik",

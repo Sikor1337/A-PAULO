@@ -22,9 +22,12 @@ describe('validation helpers', () => {
     expect(sanitizePhoneInput('+48 (123) abc-456!789')).toBe('+48 (123) -456789');
   });
 
-  it('rejects years longer than four digits in join date rules', () => {
-    const validation = rules.requiredJoinDate().validate;
+  it('allows an empty join date and rejects years longer than four digits', () => {
+    const rule = rules.joinDate();
+    const validation = rule.validate;
 
+    expect(rule.required).toBeUndefined();
+    expect(validation?.('')).toBe(true);
     expect(validation?.('2026-06-07')).toBe(true);
     expect(validation?.('12026-06-07')).toBe('Niepoprawny format roku (maksymalnie 4 cyfry)');
   });

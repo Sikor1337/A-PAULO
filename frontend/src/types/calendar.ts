@@ -26,7 +26,6 @@ export interface CalendarEventInput {
   description: string;
   starts_at: string;
   ends_at: string;
-  timezone: string;
   is_all_day: boolean;
   location: string;
   recurrence_rule: string | null;

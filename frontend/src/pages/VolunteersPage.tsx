@@ -72,7 +72,7 @@ const VolunteersPage: React.FC = () => {
         { header: 'Grupa', value: (v) => [v.assigned_groups, v.led_group].filter(Boolean).join(', ') },
         { header: 'Funkcje', value: (v) => v.functions?.join(', ') },
         { header: 'Status', value: (v) => v.status },
-        { header: 'Data przystąpienia', value: (v) => v.join_date },
+        { header: 'Data przystąpienia', value: (v) => v.join_date ?? '' },
       ],
       rows,
     );

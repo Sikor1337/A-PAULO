@@ -47,6 +47,7 @@
 *   **Widok Tabelaryczny (Excel-like):**
     *   **Filtrowanie:** Wyszukiwanie po nazwisku, filtrowanie po przypisanych grupach/podopiecznych.
     *   **Szybka Edycja:** Możliwość szybkiej zmiany danych wolontariusza (np. dopisanie uwagi, poprawa telefonu) bezpośrednio w tabeli.
+*   **Data przystąpienia:** Opcjonalna; można ją pominąć przy dodawaniu i wyczyścić w edycji. Przyjęcie kandydata z rekrutacji ustawia ją automatycznie.
 
 ## 1.4. Pomoc Indywidualna 
 System musi odwzorować logikę przydzielania wolontariuszy do podopiecznych.

@@ -70,7 +70,8 @@ Decyzja i reguła doboru okna: [ADR-0007](../../decisions/adr/0007-uklad-ui-shel
 - Grupy: master-detail (`GroupList`, `GroupAssignments`, `GroupBoMatrix`, `GroupEditBar`); zakładka
   Karty BO linkuje do `/bo-cards?group=ID`.
 - Kalendarz: `/calendar` (Miesiąc | Lista | Kalendarz Google); formularz wydarzenia na stronach
-  `/calendar/events/new` i `/calendar/events/:id/edit` (wymagają `CAN_MANAGE_EVENTS`).
+  `/calendar/events/new` i `/calendar/events/:id/edit` (wymagają `CAN_MANAGE_EVENTS`). Zakładka
+  Google i siatka „Miesiąc” skalują się do wysokości okna ([ADR-0008](../../decisions/adr/0008-osadzony-kalendarz-google-parametry-i-wysokosc.md)).
 - Formularze i filtry schodzą do jednej kolumny na małych ekranach; pola i przyciski mają
   wysokość co najmniej ok. `40px`.
 

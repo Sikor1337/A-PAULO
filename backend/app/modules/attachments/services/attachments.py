@@ -212,9 +212,7 @@ class AttachmentService:
                 size_bytes=len(content),
                 checksum_sha256=hashlib.sha256(content).hexdigest(),
                 created_by_id=actor.id,
-                created_by_username=actor.username,
                 updated_by_id=actor.id,
-                updated_by_username=actor.username,
             )
             self.repo.flush()
             self.repo.refresh(attachment)
@@ -256,7 +254,6 @@ class AttachmentService:
             attachment = self.get_attachment_by_id(attachment_id)
             patch = {
                 "updated_by_id": actor.id,
-                "updated_by_username": actor.username,
             }
             if display_name is not None:
                 patch["display_name"] = self._normalize_display_name(display_name)
@@ -423,9 +420,7 @@ class AttachmentService:
             "size_bytes": attachment.size_bytes,
             "checksum_sha256": attachment.checksum_sha256,
             "created_by_id": attachment.created_by_id,
-            "created_by_username": attachment.created_by_username,
             "updated_by_id": attachment.updated_by_id,
-            "updated_by_username": attachment.updated_by_username,
             "created_at": attachment.created_at,
             "updated_at": attachment.updated_at,
             "group_name": group_name,

@@ -54,4 +54,24 @@ describe('VolunteerFormModal', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     expect(onSave.mock.calls[0][0].data).toEqual(expect.objectContaining({ readiness: 'GOTOWY' }));
   });
+
+  it('saves without a join date as null', async () => {
+    const { onSave, container } = renderModal({
+      id: 1,
+      full_name: 'Anna Nowak',
+      email: 'anna@example.com',
+      phone: '123 456 789',
+      status: 'Nowy',
+      readiness: 'BRAK',
+      join_date: '2026-01-01',
+      function_ids: [],
+    } as unknown as Volunteer);
+
+    const dateInput = container.querySelector('input[name="join_date"]') as HTMLInputElement;
+    fireEvent.change(dateInput, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /Zatwierdź/ }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0].data.join_date).toBeNull();
+  });
 });

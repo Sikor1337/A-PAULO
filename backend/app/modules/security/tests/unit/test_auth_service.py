@@ -48,14 +48,12 @@ def test_register_normalizes_fields_hashes_password_and_commits(
 ) -> None:
     user = SimpleNamespace(
         id=1,
-        username="newuser",
         email="user@example.com",
         first_name="Jan",
         last_name="Kowalski",
         status="regular",
         is_active=True,
     )
-    repo.get_by_username.return_value = None
     repo.get_by_email.return_value = None
     repo.create.return_value = user
     monkeypatch.setattr(
@@ -64,7 +62,6 @@ def test_register_normalizes_fields_hashes_password_and_commits(
     )
 
     result = service.register(
-        username="  NewUser  ",
         email="  USER@EXAMPLE.COM  ",
         password="StrongPass123",
         first_name="Jan",
@@ -72,10 +69,8 @@ def test_register_normalizes_fields_hashes_password_and_commits(
     )
 
     assert result is user
-    repo.get_by_username.assert_called_once_with("newuser")
     repo.get_by_email.assert_called_once_with("user@example.com")
     repo.create.assert_called_once_with(
-        username="newuser",
         email="user@example.com",
         hashed_password="hashed:StrongPass123",
         first_name="Jan",
@@ -95,14 +90,12 @@ def test_register_with_valid_recruitment_token_creates_candidate(
 ) -> None:
     user = SimpleNamespace(
         id=2,
-        username="candidate",
         email="candidate@example.com",
         first_name="",
         last_name="",
         status="new_volunteer",
         is_active=True,
     )
-    repo.get_by_username.return_value = None
     repo.get_by_email.return_value = None
     repo.create.return_value = user
     monkeypatch.setattr(
@@ -114,7 +107,6 @@ def test_register_with_valid_recruitment_token_creates_candidate(
     )
 
     service.register(
-        username="candidate",
         email="candidate@example.com",
         password="StrongPass123",
         recruitment_token="valid-token",
@@ -123,19 +115,17 @@ def test_register_with_valid_recruitment_token_creates_candidate(
     assert repo.create.call_args.kwargs["status"] == "new_volunteer"
 
 
-def test_register_rolls_back_when_username_exists(
+def test_register_rolls_back_when_email_exists(
     service: AuthService,
     repo: MagicMock,
     session: MagicMock,
 ) -> None:
-    repo.get_by_username.return_value = SimpleNamespace(id=1)
+    repo.get_by_email.return_value = SimpleNamespace(
+        id=1, is_active=True, hashed_password="other-hash"
+    )
 
     with pytest.raises(ConflictError) as exc_info:
-        service.register(
-            username="existing",
-            email="new@example.com",
-            password="StrongPass123",
-        )
+        service.register(email="new@example.com", password="StrongPass123")
 
     assert exc_info.value.status_code == 409
     repo.create.assert_not_called()
@@ -151,7 +141,6 @@ def test_register_claims_a_migrated_recruitment_account(
 ) -> None:
     migrated_user = SimpleNamespace(
         id=5,
-        username="legacy_recruitment_5_deadbeef",
         email="candidate@example.com",
         first_name="Candidate",
         last_name="",
@@ -159,7 +148,6 @@ def test_register_claims_a_migrated_recruitment_account(
         status="regular",
         hashed_password="!migration-unusable!",
     )
-    repo.get_by_username.return_value = None
     repo.get_by_email.return_value = migrated_user
     repo.update.return_value = migrated_user
     monkeypatch.setattr(
@@ -168,7 +156,6 @@ def test_register_claims_a_migrated_recruitment_account(
     )
 
     result = service.register(
-        username="candidate",
         email="candidate@example.com",
         password="StrongPass123",
         first_name="Anna",
@@ -179,7 +166,6 @@ def test_register_claims_a_migrated_recruitment_account(
     repo.create.assert_not_called()
     repo.update.assert_called_once_with(
         migrated_user,
-        username="candidate",
         hashed_password="hashed:StrongPass123",
         first_name="Anna",
         last_name="Nowak",
@@ -189,14 +175,13 @@ def test_register_claims_a_migrated_recruitment_account(
     session.commit.assert_called_once()
 
 
-def test_login_uses_username_then_email_and_issues_tokens(
+def test_login_uses_email_and_issues_tokens(
     service: AuthService,
     repo: MagicMock,
     token_service: MagicMock,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     user = SimpleNamespace(id=42, is_active=True, hashed_password="stored-hash")
-    repo.get_by_username.return_value = None
     repo.get_by_email.return_value = user
     token_service.create_access_token.return_value = "access-token"
     token_service.create_refresh_token.return_value = "refresh-token"
@@ -211,7 +196,7 @@ def test_login_uses_username_then_email_and_issues_tokens(
 
     assert token.access == "access-token"
     assert token.refresh == "refresh-token"
-    repo.get_by_username.assert_called_once_with("user@example.com")
+    repo.get_by_username.assert_not_called()
     repo.get_by_email.assert_called_once_with("user@example.com")
     token_service.create_access_token.assert_called_once_with({"sub": "42"})
     token_service.create_refresh_token.assert_called_once_with({"sub": "42"})
@@ -222,7 +207,6 @@ def test_login_rejects_invalid_credentials(
     repo: MagicMock,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    repo.get_by_username.return_value = None
     repo.get_by_email.return_value = None
     monkeypatch.setattr(
         "app.modules.security.services.auth.verify_password",
@@ -233,6 +217,20 @@ def test_login_rejects_invalid_credentials(
         service.login(LoginRequest(username="user@example.com", password="bad"))
 
     assert exc_info.value.status_code == 401
+    assert str(exc_info.value.message) == "Invalid credentials"
+
+
+def test_login_does_not_lookup_by_username(
+    service: AuthService,
+    repo: MagicMock,
+) -> None:
+    repo.get_by_email.return_value = None
+
+    with pytest.raises(AuthenticationError, match="Invalid credentials"):
+        service.login(LoginRequest(username="legacylogin", password="StrongPass123"))
+
+    repo.get_by_username.assert_not_called()
+    repo.get_by_email.assert_called_once_with("legacylogin")
 
 
 def test_update_profile_requires_current_password_for_password_change(

@@ -65,7 +65,6 @@ export interface LoginCredentials {
 }
 
 export interface RegisterCredentials {
-  username: string;
   email: string;
   password: string;
   first_name?: string;
@@ -81,7 +80,6 @@ export interface LoginResponse {
 export interface UserProfile {
   id: number;
   email: string;
-  username: string;
   first_name: string;
   last_name: string;
   status: 'new_volunteer' | 'regular' | 'admin';
@@ -100,7 +98,6 @@ export const authService = {
   // Register new user
   async register(credentials: RegisterCredentials): Promise<UserProfile> {
     const response = await authClient.post<UserProfile>('/auth/register', {
-      username: credentials.username,
       email: credentials.email,
       password: credentials.password,
       first_name: credentials.first_name || '',
@@ -115,7 +112,7 @@ export const authService = {
   // Login user and get JWT tokens
   async login(credentials: LoginCredentials): Promise<LoginResponse> {
     const response = await authClient.post<LoginResponse>('/auth/token', {
-      username: credentials.email, // Backend uses username field
+      username: credentials.email, // The API field is named `username` but carries the email
       password: credentials.password,
     });
     return response.data;

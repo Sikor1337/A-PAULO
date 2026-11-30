@@ -28,8 +28,7 @@ export const rules = {
     pattern: { value: EMAIL_REGEX, message: 'Niepoprawny format email' },
   }),
 
-  requiredJoinDate: (message = 'Data przystąpienia jest wymagana'): FieldRule => ({
-    required: message,
+  joinDate: (): FieldRule => ({
     validate: (value: unknown) => {
       const year = String(value ?? '').split('-')[0];
       if (year && year.length > 4) return 'Niepoprawny format roku (maksymalnie 4 cyfry)';

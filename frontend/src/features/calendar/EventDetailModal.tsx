@@ -53,7 +53,6 @@ const EventDetailModal = ({ event, canManage, onClose, onEdit, onCancel, onDelet
         <div><dt className="font-bold text-gray-500">Status</dt><dd>{event.status === 'published' ? 'Opublikowane' : event.status === 'draft' ? 'Szkic' : 'Anulowane'}</dd></div>
         <div><dt className="font-bold text-gray-500">Widoczność</dt><dd>{event.visibility === 'organization' ? 'Organizacja' : 'Zarządzający'}</dd></div>
       </div>
-      <div><dt className="font-bold text-gray-500">Strefa czasowa</dt><dd>{event.timezone}</dd></div>
       <div><dt className="font-bold text-gray-500">Autor</dt><dd>{event.author_name}</dd></div>
       {event.recurrence_rule && <div><dt className="font-bold text-gray-500">Cykliczność</dt><dd>{event.recurrence_rule}</dd></div>}
     </dl>

@@ -26,7 +26,7 @@ class VolunteerCreateRequest(BaseModel):
     function_ids: list[int] = Field(default_factory=list)
     status: VolunteerStatus = VolunteerStatus.NOWY
     readiness: VolunteerReadiness = VolunteerReadiness.BRAK
-    join_date: datetime
+    join_date: datetime | None = None
     notes: str = Field(default="")
     history: str = Field(default="")
 
@@ -60,7 +60,7 @@ class VolunteerResponse(BaseModel):
     functions: list[str] = Field(default_factory=list)
     status: str
     readiness: str = VolunteerReadiness.BRAK.value
-    join_date: datetime
+    join_date: datetime | None = None
     notes: str
     history: str
     created_at: datetime

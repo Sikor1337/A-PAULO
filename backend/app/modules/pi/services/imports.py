@@ -171,7 +171,7 @@ VOLUNTEER_COLUMNS: tuple[ColumnSpec, ...] = (
     ColumnSpec(
         "Data przystąpienia",
         "join_date",
-        lambda r, h: datetime.combine(r.date(h) or date.today(), time.min),
+        lambda r, h: _optional_datetime(r.date(h)),
     ),
     ColumnSpec("Notatki", "notes", lambda r, h: r.raw(h)),
 )
@@ -276,6 +276,10 @@ def _parse_rows(
             f"Plik ma zbyt wiele wierszy (maksymalnie {MAX_ROWS})"
         )
     return rows
+
+
+def _optional_datetime(value: date | None) -> datetime | None:
+    return datetime.combine(value, time.min) if value else None
 
 
 def _parse_date(value: str) -> date:

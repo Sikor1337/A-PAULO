@@ -10,7 +10,6 @@ from app.modules.security.dependencies import get_current_user
 
 def _candidate(db_session, suffix: str = "anna") -> User:
     user = User(
-        username=f"{suffix}.candidate",
         email=f"{suffix}.candidate@example.com",
         first_name="Anna",
         last_name="Kandydatka",
@@ -52,6 +51,7 @@ def test_account_form_submission_and_onboarding_flow(
     form_response = api_client.get("/api/v1/recruitment/form")
     assert form_response.status_code == 200
     assert form_response.json()["applicant_email"] == candidate.email
+    assert form_response.json()["applicant_name"] == "Anna Kandydatka"
     assert [field["key"] for field in form_response.json()["fields"]][:3] == [
         "full_name",
         "email",
@@ -114,6 +114,7 @@ def test_account_form_submission_and_onboarding_flow(
     volunteer_id = accepted.json()["volunteer_id"]
     assert volunteer_id is not None
     volunteer = db_session.get(Volunteer, volunteer_id)
+    assert volunteer.join_date is not None
     assert volunteer.history == ""
     assert volunteer.notes == ""
     assert Volunteer.__table__.c.phone.type.length == 30
@@ -441,3 +442,16 @@ def test_main_application_registers_production_recruitment_routes():
 
     with TestClient(app) as client:
         assert client.get("/api/v1/recruitment/fields").status_code != 404
+
+
+def test_form_applicant_name_falls_back_to_email(api_client, db_session):
+    candidate = _candidate(db_session, "nameless")
+    candidate.first_name = ""
+    candidate.last_name = ""
+    db_session.commit()
+    _as_user(api_client, candidate)
+
+    response = api_client.get("/api/v1/recruitment/form")
+
+    assert response.status_code == 200
+    assert response.json()["applicant_name"] == candidate.email

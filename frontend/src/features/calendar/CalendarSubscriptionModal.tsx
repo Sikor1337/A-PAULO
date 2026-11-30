@@ -21,17 +21,16 @@ const CalendarSubscriptionModal = ({ onClose }: { onClose: () => void }) => {
     <Modal onClose={onClose} maxWidth="max-w-2xl">
       <h2 className="text-xl font-bold text-gray-900">Subskrypcja w Google Calendar</h2>
       <p className="mt-2 text-sm leading-6 text-gray-600">
-        To kalendarz tylko do odczytu: A-PAULO → Google. Zmiany wykonane w Google nie wracają do aplikacji,
-        a odświeżenie wydarzeń przez Google może potrwać od kilku godzin do nawet doby.
+        Dzięki subskrypcji wydarzenia z A-PAULO same pojawiają się i aktualizują w Twoim kalendarzu
+        (Google, Outlook lub w telefonie).
       </p>
       <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm text-gray-700">
-        <li>Wygeneruj prywatny adres poniżej.</li>
-        <li>W Google Calendar wybierz „Inne kalendarze” → „+” → „Z adresu URL”.</li>
-        <li>Wklej adres i dodaj kalendarz.</li>
+        <li>Wygeneruj i skopiuj swój link poniżej.</li>
+        <li>W kalendarzu wybierz „Dodaj kalendarz z adresu URL” i wklej link.</li>
+        <li>Gotowe.</li>
       </ol>
       <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-        Każdy posiadacz adresu może odczytać opublikowane wydarzenia. Nie udostępniaj go osobom nieuprawnionym.
-        Reset blokuje przyszłe pobrania, ale nie usuwa kopii wcześniej pobranych przez Google.
+        Link jest prywatny — nie udostępniaj go nikomu. Nowy adres wyłącza stary, ale nie usunie danych już pobranych.
       </div>
       {feedUrl && (
         <div className="mt-4 flex flex-col gap-2 rounded-xl bg-gray-100 p-3 sm:flex-row sm:items-center">
@@ -41,7 +40,7 @@ const CalendarSubscriptionModal = ({ onClose }: { onClose: () => void }) => {
       )}
       {status.data?.has_active_token && !feedUrl && (
         <p className="mt-4 rounded-lg bg-blue-50 p-3 text-sm text-blue-800">
-          Masz aktywną subskrypcję. Ze względów bezpieczeństwa jawny token nie jest przechowywany — wygeneruj nowy adres, jeśli go nie masz.
+          Masz już aktywny link. Ze względów bezpieczeństwa nie możemy go ponownie pokazać — jeśli go nie masz, wygeneruj nowy.
         </p>
       )}
       <div className="mt-6 flex flex-wrap justify-end gap-2">

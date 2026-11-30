@@ -49,7 +49,7 @@ export interface VolunteerInput {
   function_ids?: number[];
   status: VolunteerStatus;
   readiness: VolunteerReadiness;
-  join_date: string;
+  join_date: string | null;
   notes?: string;
   history?: string;
 }

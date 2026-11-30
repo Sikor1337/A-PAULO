@@ -89,7 +89,6 @@ def admin_user(db_session: Session) -> User:
     db_session.flush()
     user = User(
         id=999,
-        username="admin",
         email="admin@example.com",
         first_name="Admin",
         last_name="User",

@@ -1,7 +1,7 @@
 ---
 id: backend-rest-api-contract
 status: current
-last_reviewed: 2026-11-29
+last_reviewed: 2026-11-30
 type: reference
 scope: backend/api
 ---
@@ -71,6 +71,18 @@ Domyślnie Bearer JWT, a dostęp do endpointu wynika z permissions grup użytkow
   ([05_calendar_module.md](05_calendar_module.md)).
 
 Nowy endpoint publiczny wymaga takiego samego tokenu i opisu tutaj.
+
+## Zmiany kontraktu bez nowej wersji
+
+Wyjątek od zasady wersjonowania: jedynym konsumentem API jest frontend wdrażany razem z backendem,
+więc poniższe zmiany łamiące nie wprowadzają nowej wersji ([BDR-0005](../../decisions/bdr/0005-decyzje-z-review-uzytkownicy-i-kalendarz.md)).
+
+- `POST /auth/token` przyjmuje JSON `LoginRequest`; pole `username` zawiera e-mail (uwierzytelnienie
+  wyłącznie po e-mailu, błąd `Invalid credentials` jednakowy dla złego e-maila i hasła).
+- `POST /auth/register`, `/users` (tworzenie, edycja) i odpowiedzi użytkownika nie mają pola `username`.
+- `AttachmentResponse` nie ma pól `created_by_username` i `updated_by_username`.
+- `join_date` wolontariusza jest opcjonalne w tworzeniu i odpowiedzi; w edycji jawne `null` czyści datę,
+  brak klucza zostawia ją bez zmian.
 
 ## Operacje długotrwałe
 

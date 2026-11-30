@@ -21,7 +21,6 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 def register(data: RegisterRequest, svc: AuthService = Depends(get_auth_service)):
     """Register new user."""
     return svc.register(
-        username=data.username,
         email=data.email,
         password=data.password,
         first_name=data.first_name,
@@ -32,7 +31,7 @@ def register(data: RegisterRequest, svc: AuthService = Depends(get_auth_service)
 
 @router.post("/token", response_model=Token)
 def login(data: LoginRequest, svc: AuthService = Depends(get_auth_service)):
-    """Login with username or email."""
+    """Login with email and password (the JSON field `username` carries the email)."""
     return svc.login(data)
 
 

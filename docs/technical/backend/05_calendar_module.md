@@ -1,7 +1,7 @@
 ---
 id: backend-calendar
 status: current
-last_reviewed: 2026-11-29
+last_reviewed: 2026-11-30
 type: reference
 scope: backend/modules/calendar
 ---
@@ -56,20 +56,18 @@ reguły RRULE zawierające niepoprawną składnię lub dodatkowe linie iCalendar
 
 ## Frontend
 
-Widok `/events` używa własnego responsywnego kalendarza miesięcznego i listy.
+Trasa `/calendar` ma trzy widoki: własny kalendarz miesięczny, listę i zakładkę „Kalendarz Google”
+([ADR-0008](../../decisions/adr/0008-osadzony-kalendarz-google-parametry-i-wysokosc.md)).
+Pole strefy czasowej nie jest wybierane w UI; backend zapisuje domyślną `Europe/Warsaw`.
 Obsługuje filtrowanie po statusie i widoczności, sortowanie po początku,
 szczegóły, CRUD, anulowanie,
 wydarzenia całodniowe i podstawowe reguły cykliczne. Akcje modyfikujące są
 widoczne tylko z `CAN_MANAGE_EVENTS`.
 
-Modal subskrypcji generuje i kopiuje prywatny URL oraz pokazuje instrukcję
-Google Calendar. Informuje, że:
-
-- subskrypcja jest tylko do odczytu;
-- Google odświeża ją z opóźnieniem;
-- adres należy chronić;
-- reset nie usuwa kopii już pobranych przez zewnętrzny kalendarz;
-- pojedynczy plik `.ics` jest importem bez późniejszej synchronizacji.
+Pozycja menu „Subskrybuj kalendarz” otwiera modal, który generuje i kopiuje prywatny link.
+Tekst jest bez żargonu (bez „.ics”, „feed”, „token” poza samym linkiem): jedno zdanie, po co jest
+subskrypcja, trzy krótkie kroki oraz informacja, że link jest prywatny, a nowy adres wyłącza stary,
+ale nie usuwa danych już pobranych.
 
 ## Rozwój
 

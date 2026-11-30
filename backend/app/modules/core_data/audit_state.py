@@ -11,7 +11,6 @@ def user_audit_state(user: User, group_ids: list[int] | None = None) -> dict:
     so the delta records it alongside the profile fields.
     """
     state = {
-        "username": audit_value(user.username),
         "email": audit_value(user.email),
         "first_name": audit_value(user.first_name),
         "last_name": audit_value(user.last_name),

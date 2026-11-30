@@ -73,60 +73,6 @@ class UserService:
         """Verify password against hash."""
         return pwd_context.verify(plain_password, hashed_password)
 
-    def register_user(
-        self,
-        username: str,
-        email: str,
-        password: str,
-        first_name: str = "",
-        last_name: str = "",
-        status: str = "regular",
-    ) -> User:
-        """Register new user."""
-        try:
-            normalized_username = username.strip().lower()
-            normalized_email = email.strip().lower()
-
-            # Check if user already exists
-            if self.user_repo.exists(username=normalized_username):
-                raise ConflictError(f"Username '{username}' already exists")
-            if self.user_repo.exists(email=normalized_email):
-                raise ConflictError(f"Email '{email}' already exists")
-
-            hashed_password = self.hash_password(password)
-            user = self.user_repo.create(
-                username=normalized_username,
-                email=normalized_email,
-                hashed_password=hashed_password,
-                first_name=first_name,
-                last_name=last_name,
-                status=status,
-            )
-            self.user_repo.flush()
-            self.user_repo.refresh(user)
-            self.permissions.assign_default_group(user, actor=user)
-            self._record("REGISTER", user, user, {}, self._state(user))
-            self.user_repo.commit()
-            return user
-        except Exception:
-            self.user_repo.rollback()
-            raise
-
-    def authenticate_user(self, username: str, password: str) -> User:
-        """Authenticate user by username or email."""
-        # Try to find by username first, then by email
-        user = self.user_repo.get_by_username(username)
-        if not user:
-            user = self.user_repo.get_by_email(username)
-
-        if not user or not self.verify_password(password, user.hashed_password):
-            raise AuthenticationError("Invalid username/email or password")
-
-        if not user.is_active:
-            raise AuthenticationError("User account is inactive")
-
-        return user
-
     def create_access_token(self, user_id: int) -> str:
         """Create JWT access token."""
         data: dict[str, object] = {
@@ -203,16 +149,12 @@ class UserService:
     ) -> User:
         """Create a user from the admin panel."""
         try:
-            normalized_username = request.username.strip().lower()
             normalized_email = str(request.email).strip().lower()
 
-            if self.user_repo.get_by_username(normalized_username):
-                raise ConflictError(f"Username '{request.username}' already exists")
             if self.user_repo.get_by_email(normalized_email):
                 raise ConflictError(f"Email '{request.email}' already exists")
 
             user = self.user_repo.create(
-                username=normalized_username,
                 email=normalized_email,
                 hashed_password=hash_password(request.password),
                 first_name=request.first_name,
@@ -237,21 +179,11 @@ class UserService:
         try:
             user = self.get_user_by_id(user_id)
             old_state = self._state(user)
-            username = (
-                request.username.strip().lower()
-                if request.username is not None
-                else None
-            )
             email = (
                 str(request.email).strip().lower()
                 if request.email is not None
                 else None
             )
-
-            if username is not None:
-                existing = self.user_repo.get_by_username(username)
-                if existing and existing.id != user.id:
-                    raise ConflictError(f"Username '{request.username}' already exists")
 
             if email is not None:
                 existing = self.user_repo.get_by_email(email)
@@ -261,7 +193,6 @@ class UserService:
             password = request.password
             user = self.user_repo.update(
                 user,
-                username=username,
                 email=email,
                 first_name=request.first_name,
                 last_name=request.last_name,

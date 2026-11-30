@@ -20,7 +20,6 @@ API = "/api/v1"
 
 def _login_as(api_client, db_session: Session, name: str, codes: list[str]) -> User:
     user = User(
-        username=name,
         email=f"{name}@example.com",
         hashed_password="not-used",
         status="regular",

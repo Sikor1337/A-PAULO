@@ -258,3 +258,35 @@ def test_current_info_only_beneficiary_update_persists(api_client) -> None:
 
     fetched = api_client.get(f"/api/v1/beneficiaries/{beneficiary['id']}").json()
     assert fetched["current_info"] == "Nowy wpis"
+
+
+def test_volunteer_create_without_join_date(api_client) -> None:
+    response = api_client.post(
+        "/api/v1/volunteers",
+        json={"full_name": "Bez Daty", "email": "bez.daty@example.com"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["join_date"] is None
+
+
+def test_volunteer_update_clears_join_date(api_client) -> None:
+    volunteer = api_client.post(
+        "/api/v1/volunteers",
+        json={
+            "full_name": "Z Data",
+            "email": "z.data@example.com",
+            "join_date": "2026-03-01T09:00:00",
+        },
+    ).json()
+
+    untouched = api_client.patch(
+        f"/api/v1/volunteers/{volunteer['id']}", json={"notes": "bez zmiany daty"}
+    )
+    assert untouched.json()["join_date"] is not None
+
+    cleared = api_client.patch(
+        f"/api/v1/volunteers/{volunteer['id']}", json={"join_date": None}
+    )
+    assert cleared.status_code == 200
+    assert cleared.json()["join_date"] is None

@@ -139,7 +139,6 @@ def test_reporter_deletes_only_own_report(
     ).json()
 
     regular = User(
-        username="zgłaszający",
         email="reporter@example.com",
         hashed_password="not-used",
         status="regular",

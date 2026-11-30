@@ -56,7 +56,7 @@ export const guideSections: GuideSection[] = [
     intro: 'Baza wolontariuszy wraz z funkcjami i historią współpracy.',
     permission: 'CAN_VIEW_VOLUNTEERS',
     topics: [
-      { heading: 'Profil', body: 'Każdy wolontariusz ma e-mail, status (Nowy/Aktywny/Były; nowo dodany wolontariusz ma status Nowy), gotowość na podopiecznego, datę dołączenia, funkcje i notatki.' },
+      { heading: 'Profil', body: 'Każdy wolontariusz ma e-mail, status (Nowy/Aktywny/Były; nowo dodany wolontariusz ma status Nowy), gotowość na podopiecznego, opcjonalną datę dołączenia, funkcje i notatki.' },
       { heading: 'Przypisania', body: 'Wolontariusze są łączeni z podopiecznymi i grupami. Główny wolontariusz podopiecznego jest oznaczony osobno.' },
     ],
   },
@@ -92,7 +92,7 @@ export const guideSections: GuideSection[] = [
     topics: [
       { heading: 'Tworzenie wydarzeń', body: 'Osoby z uprawnieniami dodają wydarzenia na osobnej stronie (przycisk „Nowe wydarzenie”) z godziną (format 24-godzinny), lokalizacją i powtarzalnością.' },
       { heading: 'Widok listy', body: 'Przełącznik „Lista” pokazuje wydarzenia w wybranym zakresie dat — także z innych miesięcy.' },
-      { heading: 'Subskrypcja .ics', body: 'W menu „Więcej” znajdziesz „Subskrybuj .ics” — kalendarz można zasubskrybować w Google Calendar przez prywatny link (tylko do odczytu).' },
+      { heading: 'Subskrypcja kalendarza', body: 'W menu „Więcej” znajdziesz „Subskrybuj kalendarz” — dzięki niemu wydarzenia z A-PAULO same pojawiają się w Twoim kalendarzu (np. Google) po dodaniu prywatnego linku.' },
     ],
   },
   {

@@ -64,7 +64,7 @@ def test_create_bo_card_rejects_unsupported_file_type() -> None:
             filename="karta.txt",
             content_type="text/plain",
             content=b"abc",
-            actor=SimpleNamespace(id=7, username="admin"),
+            actor=SimpleNamespace(id=7),
         )
 
     repo.create.assert_not_called()
@@ -90,7 +90,7 @@ def test_create_bo_card_saves_file_and_metadata(
         filename="karta.pdf",
         content_type="application/pdf",
         content=b"%PDF-1.4",
-        actor=SimpleNamespace(id=7, username="admin"),
+        actor=SimpleNamespace(id=7),
         display_name="Czerwiec",
     )
 
@@ -103,7 +103,7 @@ def test_create_bo_card_saves_file_and_metadata(
     assert payload["period"] == "2026-06"
     assert payload["display_name"] == "Czerwiec"
     assert payload["created_by_id"] == 7
-    assert payload["updated_by_username"] == "admin"
+    assert "updated_by_username" not in payload
     service.session.commit.assert_called_once()
 
 

@@ -149,7 +149,7 @@ const CalendarPage = () => {
         title="Kalendarz"
         description="Kalendarz całej organizacji"
         primaryAction={{ label: '+ Nowe wydarzenie', onClick: () => openNew(), hidden: !canManage }}
-        moreActions={[{ key: 'subscribe', label: 'Subskrybuj .ics', onSelect: () => setSubscriptionOpen(true) }]}
+        moreActions={[{ key: 'subscribe', label: 'Subskrybuj kalendarz', onSelect: () => setSubscriptionOpen(true) }]}
       />
 
       <FilterBar
@@ -188,14 +188,18 @@ const CalendarPage = () => {
       </FilterBar>
 
       {view === 'google' ? (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-[#f0f4f9]">
+          <div
+            data-testid="google-feedback-cover"
+            aria-hidden="true"
+            className="absolute right-[134px] top-[2px] z-10 hidden size-[52px] bg-[#f0f4f9] md:block"
+          />
           <iframe
             title="Kalendarz PAP"
             src={PAP_GOOGLE_CALENDAR_URL}
-            className="h-[72dvh] min-h-[560px] w-full"
+            className="h-[calc(100dvh-15.5rem)] min-h-[420px] w-full"
             style={{ border: 0 }}
             frameBorder="0"
-            scrolling="no"
             loading="lazy"
             referrerPolicy="no-referrer"
           />
@@ -234,13 +238,13 @@ const CalendarPage = () => {
                 <div className="grid grid-cols-7 border-b bg-gray-50">
                   {weekdays.map((day) => <div key={day} className="px-2 py-2 text-center text-xs font-semibold uppercase text-slate-600">{day}</div>)}
                 </div>
-                <div className="grid grid-cols-7">
+                <div className="grid auto-rows-[minmax(max(3rem,calc((100dvh-22rem)/6)),auto)] grid-cols-7">
                   {days.map((day) => {
                     const key = dateKey(day);
                     const isCurrentMonth = day.getMonth() === month.getMonth();
                     const isToday = key === dateKey(new Date());
                     return (
-                      <div key={key} onDoubleClick={() => canManage && openNew(day)} className={`min-h-28 border-b border-r p-1.5 ${isCurrentMonth ? 'bg-white' : 'bg-gray-50'}`}>
+                      <div key={key} onDoubleClick={() => canManage && openNew(day)} className={`border-b border-r p-1.5 ${isCurrentMonth ? 'bg-white' : 'bg-gray-50'}`}>
                         <div className={`mb-1 flex size-7 items-center justify-center rounded-full text-xs font-bold ${isToday ? 'bg-indigo-600 text-white' : isCurrentMonth ? 'text-slate-700' : 'text-slate-500'}`}>{day.getDate()}</div>
                         <div className="space-y-1">
                           {(eventsByDay.get(key) ?? []).slice(0, 3).map((event) => (

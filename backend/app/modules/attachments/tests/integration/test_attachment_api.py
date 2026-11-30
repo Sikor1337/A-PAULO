@@ -121,7 +121,8 @@ def test_bo_card_created_for_beneficiary_without_bo_flag(
         assert upload_response.status_code == 201, upload_response.text
         uploaded = upload_response.json()
         assert uploaded["display_name"] == "karta.pdf"
-        assert uploaded["created_by_username"] == "admin"
+        assert "created_by_username" not in uploaded
+        assert "updated_by_username" not in uploaded
         assert uploaded["size_bytes"] == 8
 
         list_response = client.get(

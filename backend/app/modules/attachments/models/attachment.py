@@ -50,9 +50,7 @@ class Attachment(Base):
     checksum_sha256: Mapped[str] = mapped_column(String(64))
 
     created_by_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    created_by_username: Mapped[str | None] = mapped_column(String(150), nullable=True)
     updated_by_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    updated_by_username: Mapped[str | None] = mapped_column(String(150), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

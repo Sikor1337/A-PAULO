@@ -21,7 +21,6 @@ const renderPage = (path: string) => render(
 );
 
 const submitForm = () => {
-  fireEvent.change(screen.getByLabelText('Nazwa użytkownika'), { target: { value: 'nowy-user' } });
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'nowy@example.com' } });
   fireEvent.change(screen.getByLabelText('Hasło'), { target: { value: 'StrongPass123' } });
   fireEvent.change(screen.getByLabelText('Potwierdź hasło'), { target: { value: 'StrongPass123' } });
@@ -35,12 +34,20 @@ describe('RegisterPage', () => {
     useAuthStore.setState({ user: null, isAuthenticated: false });
     vi.mocked(authService.register).mockResolvedValue({
       id: 2,
-      username: 'nowy-user',
       email: 'nowy@example.com',
       first_name: '',
       last_name: '',
       status: 'regular',
     });
+  });
+
+  it('has no username field and sends no username', async () => {
+    renderPage('/register');
+    expect(screen.queryByLabelText('Nazwa użytkownika')).toBeNull();
+    submitForm();
+
+    await waitFor(() => expect(authService.register).toHaveBeenCalled());
+    expect(vi.mocked(authService.register).mock.calls[0]?.[0]).not.toHaveProperty('username');
   });
 
   it('does not attach a stale recruitment token to normal registration', async () => {

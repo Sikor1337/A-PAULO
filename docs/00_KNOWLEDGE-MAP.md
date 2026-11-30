@@ -55,8 +55,8 @@ w dokumentach technicznych.
 
 | Zakres | Wpisy |
 |---|---|
-| ADR (techniczne) | [decisions/adr/](./decisions/adr/) — 0001–0007: architektura i stos backendu, autoryzacja, audyt, feed iCalendar, formularze rekrutacji, wersjonowana historia informacji, układ UI frontendu |
-| BDR (biznesowe) | [decisions/bdr/](./decisions/bdr/) — 0001–0004: grupy zamiast ról, obieg kart BO, edycja in-place i need-to-know, decyzje z review |
+| ADR (techniczne) | [decisions/adr/](./decisions/adr/) — 0001–0008: architektura i stos backendu, autoryzacja, audyt, feed iCalendar, formularze rekrutacji, wersjonowana historia informacji, układ UI frontendu, osadzony Kalendarz Google |
+| BDR (biznesowe) | [decisions/bdr/](./decisions/bdr/) — 0001–0005: grupy zamiast ról, obieg kart BO, edycja in-place i need-to-know, decyzje z review (w tym użytkownicy i kalendarz) |
 
 ## Archiwum (`archive/`)
 

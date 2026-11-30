@@ -105,7 +105,7 @@ class VolunteerRepository(SQLRepository):
             volunteer.status = request.status
         if "readiness" in fields and request.readiness is not None:
             volunteer.readiness = request.readiness
-        if "join_date" in fields and request.join_date is not None:
+        if "join_date" in fields:
             volunteer.join_date = request.join_date
         if "notes" in fields and request.notes is not None:
             volunteer.notes = request.notes

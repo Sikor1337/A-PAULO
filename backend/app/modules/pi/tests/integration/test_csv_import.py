@@ -172,3 +172,18 @@ def test_import_beneficiaries_invalid_flag_and_status(api_client) -> None:
 def test_import_rejects_empty_file(api_client) -> None:
     response = _upload(api_client, "/api/v1/imports/volunteers", "")
     assert response.status_code == 422
+
+
+def test_csv_import_empty_join_date_is_null(api_client) -> None:
+    csv_text = (
+        "Imię i nazwisko;Email;Data przystąpienia\r\n"
+        "Bez Daty;bez.daty@example.com;\r\n"
+        "Z Data;z.data@example.com;2026-01-15\r\n"
+    )
+    response = _upload(api_client, "/api/v1/imports/volunteers", csv_text)
+    assert response.status_code == 200
+    assert response.json()["imported"] == 2
+
+    listing = {v["email"]: v for v in api_client.get("/api/v1/volunteers").json()}
+    assert listing["bez.daty@example.com"]["join_date"] is None
+    assert listing["z.data@example.com"]["join_date"].startswith("2026-01-15")

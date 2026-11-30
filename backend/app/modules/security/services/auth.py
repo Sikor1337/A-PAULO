@@ -69,7 +69,6 @@ class AuthService:
 
     def register(
         self,
-        username: str,
         email: str,
         password: str,
         first_name: str = "",
@@ -79,7 +78,6 @@ class AuthService:
         """Register new user."""
         try:
             # Normalize inputs for consistent lookups
-            normalized_username = username.strip().lower()
             normalized_email = email.strip().lower()
 
             if recruitment_token and not is_valid_recruitment_access_token(
@@ -90,8 +88,6 @@ class AuthService:
                 )
 
             # Check if user already exists
-            if self.repo.get_by_username(normalized_username):
-                raise ConflictError(f"Username '{username}' already exists")
             existing_email_user = self.repo.get_by_email(normalized_email)
             is_migrated_candidate = bool(
                 existing_email_user
@@ -109,7 +105,6 @@ class AuthService:
                 old_state = self._state(existing_email_user)
                 user = self.repo.update(
                     existing_email_user,
-                    username=normalized_username,
                     hashed_password=hashed_password,
                     first_name=first_name,
                     last_name=last_name,
@@ -119,7 +114,6 @@ class AuthService:
             else:
                 old_state = {}
                 user = self.repo.create(
-                    username=normalized_username,
                     email=normalized_email,
                     hashed_password=hashed_password,
                     first_name=first_name,
@@ -150,13 +144,8 @@ class AuthService:
             raise
 
     def login(self, data: LoginRequest) -> Token:
-        """Login user - supports username or email."""
-        identifier = data.username.strip().lower()
-
-        # Try to find by username first, then by email
-        user = self.repo.get_by_username(identifier)
-        if not user:
-            user = self.repo.get_by_email(identifier)
+        """Login user by email (the request field `username` holds the email)."""
+        user = self.repo.get_by_email(data.username.strip().lower())
 
         if (
             not user

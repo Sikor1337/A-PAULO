@@ -140,10 +140,6 @@ const ProfilePage = () => {
             <p className="text-xs font-black uppercase text-gray-400 mb-1">Email</p>
             <p className="text-gray-800 font-medium">{displayValue(profile?.email)}</p>
           </div>
-          <div className="sm:col-span-2">
-            <p className="text-xs font-black uppercase text-gray-400 mb-1">Nazwa użytkownika</p>
-            <p className="text-gray-800 font-medium">{displayValue(profile?.username)}</p>
-          </div>
         </div>
       ) : (
         <form onSubmit={onSubmit} className="space-y-4" noValidate>
@@ -152,12 +148,6 @@ const ProfilePage = () => {
             <TextInput label="Nazwisko" {...register('last_name')} />
           </div>
           <TextInput label="Email" type="email" error={errors.email?.message} {...register('email', rules.requiredEmail())} />
-          {profile && (
-            <div>
-              <p className="text-xs font-black uppercase text-gray-400 mb-1">Nazwa użytkownika</p>
-              <p className="text-sm text-gray-600">{profile.username}</p>
-            </div>
-          )}
 
           <div className="pt-4 border-t">
             <h2 className="text-sm font-bold text-gray-700 mb-3">Zmiana hasła</h2>

@@ -18,7 +18,6 @@ interface FormValues {
   description: string;
   startsAt: string;
   endsAt: string;
-  timezone: string;
   isAllDay: boolean;
   location: string;
   recurrenceRule: string;
@@ -41,7 +40,6 @@ const defaults = (event: CalendarEvent | null, initialDate?: Date): FormValues =
     description: event?.description ?? '',
     startsAt: localDateTime(start, event?.is_all_day),
     endsAt: localDateTime(end, event?.is_all_day),
-    timezone: event?.timezone ?? 'Europe/Warsaw',
     isAllDay: event?.is_all_day ?? false,
     location: event?.location ?? '',
     recurrenceRule: event?.recurrence_rule ?? '',
@@ -88,7 +86,6 @@ const EventForm = ({ event, initialDate, isPending, onCancel, onSave }: Props) =
       description: values.description.trim(),
       starts_at: start.toISOString(),
       ends_at: end.toISOString(),
-      timezone: values.timezone,
       is_all_day: values.isAllDay,
       location: values.location.trim(),
       recurrence_rule: recurrence || null,
@@ -141,19 +138,10 @@ const EventForm = ({ event, initialDate, isPending, onCancel, onSave }: Props) =
               )}
             </label>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="text-sm font-bold text-gray-700">
-              Strefa czasowa
-              <select {...register('timezone')} className={inputClass}>
-                <option value="Europe/Warsaw">Europe/Warsaw</option>
-                <option value="UTC">UTC</option>
-              </select>
-            </label>
-            <label className="text-sm font-bold text-gray-700">
-              Lokalizacja
-              <input {...register('location')} className={inputClass} />
-            </label>
-          </div>
+          <label className="block text-sm font-bold text-gray-700">
+            Lokalizacja
+            <input {...register('location')} className={inputClass} />
+          </label>
           <label className="block text-sm font-bold text-gray-700">
             Powtarzanie
             <select {...register('recurrenceRule')} className={inputClass}>

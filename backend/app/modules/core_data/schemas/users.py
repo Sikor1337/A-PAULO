@@ -10,19 +10,11 @@ UserStatus = Literal["new_volunteer", "regular", "admin"]
 class UserRegisterRequest(BaseModel):
     """User registration request."""
 
-    username: str = Field(..., min_length=3, max_length=150)
     email: EmailStr
     password: str = Field(..., min_length=6)
     first_name: str = Field(default="", max_length=150)
     last_name: str = Field(default="", max_length=150)
     status: UserStatus = "regular"
-
-
-class UserLoginRequest(BaseModel):
-    """User login request - supports email or username."""
-
-    username: str = Field(...)  # Can be username or email
-    password: str = Field(...)
 
 
 class TokenResponse(BaseModel):
@@ -39,7 +31,6 @@ class UserResponse(BaseModel):
     """User response DTO."""
 
     id: int
-    username: str
     email: str
     first_name: str
     last_name: str
@@ -52,7 +43,6 @@ class UserResponse(BaseModel):
 class UserCreateRequest(BaseModel):
     """Admin user creation request."""
 
-    username: str = Field(..., min_length=3, max_length=150)
     email: EmailStr
     password: str = Field(..., min_length=6)
     first_name: str = Field(default="", max_length=150)
@@ -64,7 +54,6 @@ class UserCreateRequest(BaseModel):
 class UserUpdateRequest(BaseModel):
     """Admin user update request."""
 
-    username: str | None = Field(default=None, min_length=3, max_length=150)
     email: EmailStr | None = None
     first_name: str | None = Field(default=None, max_length=150)
     last_name: str | None = Field(default=None, max_length=150)

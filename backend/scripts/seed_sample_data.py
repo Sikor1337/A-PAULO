@@ -45,7 +45,6 @@ def load_sample_data(session: Session) -> None:
     load_required_data(session)
 
     admin = User(
-        username="demo.admin",
         email="demo.admin@example.com",
         first_name="Demo",
         last_name="Administrator",
@@ -54,7 +53,6 @@ def load_sample_data(session: Session) -> None:
         is_active=True,
     )
     candidate = User(
-        username="demo.candidate",
         email="demo.candidate@example.com",
         first_name="Anna",
         last_name="Kandydatka",
@@ -220,12 +218,12 @@ def load_onboarding_scenarios(session: Session) -> int:
     ]
     created = 0
 
-    for index, (username, full_name, completed) in enumerate(scenarios, start=1):
-        user = session.query(User).filter(User.username == username).one_or_none()
+    for index, (handle, full_name, completed) in enumerate(scenarios, start=1):
+        email = f"{handle}@example.com"
+        user = session.query(User).filter(User.email == email).one_or_none()
         if user is None:
             user = User(
-                username=username,
-                email=f"{username}@example.com",
+                email=email,
                 first_name=full_name.split()[0],
                 last_name=" ".join(full_name.split()[1:]),
                 hashed_password=hash_password(DEMO_PASSWORD),
@@ -248,7 +246,7 @@ def load_onboarding_scenarios(session: Session) -> int:
             "full_name": full_name,
             "email": user.email,
             "phone": phone,
-            "social_link": f"https://example.com/{username}",
+            "social_link": f"https://example.com/{handle}",
             "availability": "Wieczory w tygodniu",
         }
         submission = RecruitmentSubmission(

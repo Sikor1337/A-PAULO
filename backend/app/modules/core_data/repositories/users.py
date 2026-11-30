@@ -13,11 +13,6 @@ class UserRepository(SQLRepository):
     def __init__(self, session: Session):
         self.session = session
 
-    def get_by_username(self, username: str) -> User | None:
-        """Get user by username."""
-        stmt = select(User).where(User.username == username)
-        return self.session.execute(stmt).scalar_one_or_none()
-
     def get_by_email(self, email: str) -> User | None:
         """Get user by email."""
         stmt = select(User).where(User.email == email)
@@ -42,7 +37,6 @@ class UserRepository(SQLRepository):
             pattern = f"%{search}%"
             query = query.filter(
                 or_(
-                    User.username.ilike(pattern),
                     User.email.ilike(pattern),
                     User.first_name.ilike(pattern),
                     User.last_name.ilike(pattern),
@@ -73,7 +67,6 @@ class UserRepository(SQLRepository):
             pattern = f"%{search}%"
             query = query.filter(
                 or_(
-                    User.username.ilike(pattern),
                     User.email.ilike(pattern),
                     User.first_name.ilike(pattern),
                     User.last_name.ilike(pattern),
@@ -88,7 +81,6 @@ class UserRepository(SQLRepository):
 
     def create(
         self,
-        username: str,
         email: str,
         hashed_password: str,
         first_name: str = "",
@@ -98,7 +90,6 @@ class UserRepository(SQLRepository):
     ) -> User:
         """Create new user."""
         user = User(
-            username=username,
             email=email,
             hashed_password=hashed_password,
             first_name=first_name,
@@ -113,7 +104,6 @@ class UserRepository(SQLRepository):
         self,
         user: User,
         *,
-        username: str | None = None,
         email: str | None = None,
         first_name: str | None = None,
         last_name: str | None = None,
@@ -122,8 +112,6 @@ class UserRepository(SQLRepository):
         hashed_password: str | None = None,
     ) -> User:
         """Update user fields."""
-        if username is not None:
-            user.username = username
         if email is not None:
             user.email = email
         if first_name is not None:
@@ -138,10 +126,8 @@ class UserRepository(SQLRepository):
             user.hashed_password = hashed_password
         return user
 
-    def exists(self, username: str | None = None, email: str | None = None) -> bool:
-        """Check if user exists by username or email."""
-        if username:
-            return self.get_by_username(username) is not None
+    def exists(self, email: str | None = None) -> bool:
+        """Check if user exists by email."""
         if email:
             return self.get_by_email(email) is not None
         return False

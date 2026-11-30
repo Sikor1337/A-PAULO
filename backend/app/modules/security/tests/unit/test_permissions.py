@@ -23,7 +23,6 @@ def _service(session: Session) -> PermissionService:
 
 def _user(session: Session, username: str, status: str = "new_volunteer") -> User:
     user = User(
-        username=username,
         email=f"{username}@example.org",
         hashed_password="unused",
         status=status,

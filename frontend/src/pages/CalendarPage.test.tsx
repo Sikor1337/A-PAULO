@@ -65,6 +65,10 @@ describe('CalendarPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Kalendarz Google' }));
     const frame = screen.getByTitle('Kalendarz PAP');
     expect(frame).toHaveAttribute('src', PAP_GOOGLE_CALENDAR_URL);
+    expect(screen.getByTestId('google-feedback-cover')).toHaveAttribute('aria-hidden', 'true');
+    for (const param of ['showPrint=0', 'showCalendars=0', 'showTz=0']) {
+      expect(PAP_GOOGLE_CALENDAR_URL).toContain(param);
+    }
     expect(frame).toHaveAttribute('referrerPolicy', 'no-referrer');
   });
 
@@ -99,7 +103,7 @@ describe('CalendarPage', () => {
   it('test_calendar_subscribe_in_more_menu', () => {
     renderAt();
     fireEvent.click(screen.getByRole('button', { name: 'Więcej' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Subskrybuj .ics' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Subskrybuj kalendarz' }));
     expect(screen.getByText('Subskrypcja okno')).toBeInTheDocument();
   });
 

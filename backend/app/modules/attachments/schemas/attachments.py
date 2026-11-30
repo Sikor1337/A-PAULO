@@ -160,9 +160,7 @@ class AttachmentResponse(BaseModel):
     size_bytes: int
     checksum_sha256: str
     created_by_id: int | None
-    created_by_username: str | None
     updated_by_id: int | None
-    updated_by_username: str | None
     created_at: datetime
     updated_at: datetime
 

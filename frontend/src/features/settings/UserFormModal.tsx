@@ -12,7 +12,6 @@ interface Props {
 }
 
 const defaults = (user: AdminUser | null): AdminUserInput => ({
-  username: user?.username ?? '',
   email: user?.email ?? '',
   first_name: user?.first_name ?? '',
   last_name: user?.last_name ?? '',
@@ -31,7 +30,6 @@ const UserFormModal = ({ user, onClose, onSave, isPending }: Props) => {
   const submit = handleSubmit((data) => {
     const payload: AdminUserInput = {
       ...data,
-      username: data.username.trim(),
       email: data.email.trim(),
       first_name: data.first_name?.trim() ?? '',
       last_name: data.last_name?.trim() ?? '',
@@ -67,12 +65,6 @@ const UserFormModal = ({ user, onClose, onSave, isPending }: Props) => {
         autoComplete="off"
         error={errors.email?.message}
         {...register('email', rules.requiredEmail())}
-      />
-      <TextInput
-        label="Nazwa użytkownika"
-        autoComplete="off"
-        error={errors.username?.message}
-        {...register('username', rules.required('Nazwa użytkownika jest wymagana'))}
       />
       <div className="grid grid-cols-2 gap-4">
         <SelectInput label="Rola" {...register('status')}>

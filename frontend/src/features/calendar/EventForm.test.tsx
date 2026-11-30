@@ -26,6 +26,26 @@ describe('EventForm', () => {
     });
   });
 
+  it('test_event_form_has_no_timezone_field_and_sends_no_timezone', async () => {
+    const onSave = vi.fn();
+    render(
+      <EventForm
+        event={null}
+        initialDate={new Date(2026, 6, 10, 14, 30)}
+        isPending={false}
+        onCancel={vi.fn()}
+        onSave={onSave}
+      />,
+    );
+
+    expect(screen.queryByLabelText('Strefa czasowa')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Tytuł'), { target: { value: 'Dyżur' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0]?.[0]).not.toHaveProperty('timezone');
+  });
+
   it('test_adds_an_end_date_to_a_recurrence_rule', async () => {
     const onSave = vi.fn();
     render(

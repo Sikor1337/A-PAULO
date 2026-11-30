@@ -10,7 +10,6 @@ import {
 } from '../lib/recruitmentAccess';
 
 interface RegisterFormData {
-  username: string;
   email: string;
   password: string;
   confirmPassword: string;
@@ -48,7 +47,6 @@ const RegisterPage = () => {
     try {
       // Register user
       await authService.register({
-        username: data.username,
         email: data.email,
         password: data.password,
         first_name: data.first_name,
@@ -83,29 +81,6 @@ const RegisterPage = () => {
         )}
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div>
-            <label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-1">
-              Nazwa użytkownika
-            </label>
-            <input
-              id="username"
-              type="text"
-              {...register('username', {
-                required: 'Nazwa użytkownika jest wymagana',
-                minLength: {
-                  value: 3,
-                  message: 'Nazwa użytkownika musi mieć minimum 3 znaki',
-                },
-              })}
-              className="min-h-10 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="nazwa_uzytkownika"
-              disabled={isLoading}
-            />
-            {errors.username && (
-              <p className="mt-1 text-sm text-red-600">{errors.username.message}</p>
-            )}
-          </div>
-
           <div>
             <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
               Email

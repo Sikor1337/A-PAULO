@@ -49,14 +49,12 @@ def test_create_user_normalizes_credentials_hashes_password_and_commits(
 ) -> None:
     created_user = SimpleNamespace(
         id=1,
-        username="adminuser",
         email="admin@example.com",
         first_name="Ala",
         last_name="Admin",
         status="admin",
         is_active=False,
     )
-    repo.get_by_username.return_value = None
     repo.get_by_email.return_value = None
     repo.create.return_value = created_user
     monkeypatch.setattr(
@@ -66,7 +64,6 @@ def test_create_user_normalizes_credentials_hashes_password_and_commits(
 
     result = service.create_user(
         UserCreateRequest(
-            username="  AdminUser  ",
             email="  ADMIN@EXAMPLE.COM ",
             password="StrongPass123",
             first_name="Ala",
@@ -78,10 +75,8 @@ def test_create_user_normalizes_credentials_hashes_password_and_commits(
     )
 
     assert result is created_user
-    repo.get_by_username.assert_called_once_with("adminuser")
     repo.get_by_email.assert_called_once_with("admin@example.com")
     repo.create.assert_called_once_with(
-        username="adminuser",
         email="admin@example.com",
         hashed_password="hashed:StrongPass123",
         first_name="Ala",
@@ -99,13 +94,11 @@ def test_create_user_rolls_back_on_duplicate_email(
     repo: MagicMock,
     session: MagicMock,
 ) -> None:
-    repo.get_by_username.return_value = None
     repo.get_by_email.return_value = SimpleNamespace(id=2)
 
     with pytest.raises(ConflictError):
         service.create_user(
             UserCreateRequest(
-                username="new-user",
                 email="taken@example.com",
                 password="StrongPass123",
             ),
@@ -124,7 +117,6 @@ def test_update_user_normalizes_unique_fields_and_hashes_password(
 ) -> None:
     user = SimpleNamespace(
         id=1,
-        username="old",
         email="old@example.com",
         first_name="",
         last_name="",
@@ -132,7 +124,6 @@ def test_update_user_normalizes_unique_fields_and_hashes_password(
         is_active=True,
     )
     repo.get_by_id.return_value = user
-    repo.get_by_username.return_value = None
     repo.get_by_email.return_value = None
     repo.update.return_value = user
     monkeypatch.setattr(
@@ -143,7 +134,6 @@ def test_update_user_normalizes_unique_fields_and_hashes_password(
     result = service.update_user(
         1,
         UserUpdateRequest(
-            username=" NewName ",
             email=" New@Example.com ",
             password="NewStrongPass123",
         ),
@@ -153,7 +143,6 @@ def test_update_user_normalizes_unique_fields_and_hashes_password(
     assert result is user
     repo.update.assert_called_once_with(
         user,
-        username="newname",
         email="new@example.com",
         first_name=None,
         last_name=None,
@@ -162,34 +151,6 @@ def test_update_user_normalizes_unique_fields_and_hashes_password(
         hashed_password="hashed:NewStrongPass123",
     )
     session.commit.assert_called_once()
-
-
-def test_update_user_rejects_duplicate_username(
-    service: UserService,
-    repo: MagicMock,
-    session: MagicMock,
-) -> None:
-    user = SimpleNamespace(
-        id=1,
-        username="old",
-        email="old@example.com",
-        first_name="",
-        last_name="",
-        status="regular",
-        is_active=True,
-    )
-    repo.get_by_id.return_value = user
-    repo.get_by_username.return_value = SimpleNamespace(id=2)
-
-    with pytest.raises(ConflictError):
-        service.update_user(
-            1,
-            UserUpdateRequest(username="taken"),
-            actor=actor(),
-        )
-
-    repo.update.assert_not_called()
-    session.rollback.assert_called_once()
 
 
 def test_delete_user_rejects_self_delete(

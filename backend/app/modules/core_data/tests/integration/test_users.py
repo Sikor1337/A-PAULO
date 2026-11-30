@@ -17,7 +17,6 @@ from app.modules.security.models.constants import CAN_VIEW_SECURITY
 def test_user_repository_filters_and_counts_users(db_session: Session) -> None:
     repo = UserRepository(db_session)
     repo.create(
-        username="anna",
         email="anna@example.com",
         hashed_password="hash",
         first_name="Anna",
@@ -26,7 +25,6 @@ def test_user_repository_filters_and_counts_users(db_session: Session) -> None:
         is_active=True,
     )
     repo.create(
-        username="jan",
         email="jan@example.com",
         hashed_password="hash",
         first_name="Jan",
@@ -39,17 +37,16 @@ def test_user_repository_filters_and_counts_users(db_session: Session) -> None:
     active_admins = repo.list_all(search="anna", status="admin", is_active=True)
     inactive_count = repo.count(is_active=False)
 
-    assert [user.username for user in active_admins] == ["anna"]
+    assert [user.email for user in active_admins] == ["anna@example.com"]
     assert inactive_count == 1
     assert repo.exists(email="jan@example.com") is True
-    assert repo.exists(username="missing") is False
+    assert repo.exists(email="missing@example.com") is False
 
 
 def test_users_api_supports_admin_crud_flow(api_client) -> None:
     create_response = api_client.post(
         "/api/v1/users",
         json={
-            "username": "PanelUser",
             "email": "panel@example.com",
             "password": "StrongPass123",
             "first_name": "Panel",
@@ -60,7 +57,7 @@ def test_users_api_supports_admin_crud_flow(api_client) -> None:
     )
     assert create_response.status_code == 200
     created = create_response.json()
-    assert created["username"] == "paneluser"
+    assert "username" not in created
 
     list_response = api_client.get("/api/v1/users", params={"search": "panel"})
     assert list_response.status_code == 200
@@ -109,7 +106,6 @@ def test_security_group_viewer_can_list_users_for_membership_management(
     db_session: Session,
 ) -> None:
     user = UserRepository(db_session).create(
-        username="security-viewer",
         email="security-viewer@example.com",
         hashed_password="hash",
         status="regular",
@@ -146,3 +142,20 @@ def test_security_group_viewer_can_list_users_for_membership_management(
 
     assert response.status_code == 200
     assert [item["email"] for item in response.json()] == [user.email]
+
+
+def test_user_search_matches_email_and_ignores_unknown_terms(db_session: Session) -> None:
+    repo = UserRepository(db_session)
+    repo.create(
+        email="szukany@example.com",
+        hashed_password="hash",
+        first_name="Ewa",
+        last_name="Lis",
+    )
+    db_session.commit()
+
+    assert [u.email for u in repo.list_all(search="szukany@example")] == [
+        "szukany@example.com"
+    ]
+    assert repo.list_all(search="nieistniejacy-login") == []
+    assert repo.count(search="nieistniejacy-login") == 0

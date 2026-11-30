@@ -62,7 +62,9 @@ const VolunteerFormModal = ({ volunteer, onClose, onSave, isPending }: Props) =>
     );
   };
 
-  const submit = handleSubmit((data) => onSave({ id: volunteer?.id ?? null, data }));
+  const submit = handleSubmit((data) =>
+    onSave({ id: volunteer?.id ?? null, data: { ...data, join_date: data.join_date || null } }),
+  );
 
   return (
     <FormModal
@@ -153,7 +155,7 @@ const VolunteerFormModal = ({ volunteer, onClose, onSave, isPending }: Props) =>
           </div>
         </div>
       </Field>
-      <TextInput label="Data przystąpienia" type="date" max="9999-12-31" error={errors.join_date?.message} {...register('join_date', rules.requiredJoinDate())} />
+      <TextInput label="Data przystąpienia" type="date" max="9999-12-31" error={errors.join_date?.message} {...register('join_date', rules.joinDate())} />
       <TextInput label="Profil społecznościowy (URL)" autoComplete="off" {...register('social_link')} />
       <TextArea label="Notatki" {...register('notes')} />
       <TextArea label="Historia" {...register('history')} />
