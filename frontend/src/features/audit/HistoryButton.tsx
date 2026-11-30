@@ -21,9 +21,16 @@ const newestFirst = (a: HistoryItem, b: HistoryItem) => {
   return byDate !== 0 ? byDate : b.id - a.id;
 };
 
-const HistoryButton = ({ path, infoHistoryPath, entityName, className = '' }: HistoryButtonProps) => {
-  const [isOpen, setIsOpen] = useState(false);
+interface HistoryDialogProps {
+  path?: string;
+  infoHistoryPath?: string;
+  entityName: string;
+  isOpen: boolean;
+  onClose: () => void;
+}
 
+/** Controlled history modal; fetches data only while open. */
+export const HistoryDialog = ({ path, infoHistoryPath, entityName, isOpen, onClose }: HistoryDialogProps) => {
   const audit = useAuditHistory(path ?? '', isOpen && Boolean(path));
   const info = useInfoHistory(infoHistoryPath, isOpen);
 
@@ -112,53 +119,70 @@ const HistoryButton = ({ path, infoHistoryPath, entityName, className = '' }: Hi
     </div>
   );
 
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
+      <div className="max-h-[90vh] w-full max-w-3xl overflow-auto rounded-lg bg-white p-6 dark:bg-slate-800">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="text-xl font-bold">Historia: {entityName}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-2xl font-bold text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+          >
+            ×
+          </button>
+        </div>
+
+        {hasUnavailableSource && (
+          <div role="alert" className="mb-4 rounded bg-red-50 p-2 text-sm text-red-700">
+            Część historii jest niedostępna.
+          </div>
+        )}
+
+        {isLoading ? (
+          <div className="text-center text-gray-600 dark:text-gray-400">Ładowanie...</div>
+        ) : items.length === 0 ? (
+          <div className="text-center text-gray-600 dark:text-gray-400">Brak wpisów historii</div>
+        ) : (
+          <div className="space-y-4">
+            {items.map((item) => (
+              <div key={`${item.kind}-${item.id}`} data-testid="history-item">
+                {item.kind === 'audit' ? renderAuditEvent(item.event) : renderInfoEntry(item.entry)}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const HistoryButton = ({ path, infoHistoryPath, entityName, className = '' }: HistoryButtonProps) => {
+  const [isOpen, setIsOpen] = useState(false);
+
   return (
     <>
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className={className || 'rounded bg-blue-100 px-3 py-1.5 text-xs font-bold text-blue-700'}
+        className={className || 'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-gray-600'}
         title={`Historia ${entityName}`}
+        aria-label="Historia"
       >
-        Historia
+        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
       </button>
-
-      {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
-          <div className="max-h-[90vh] w-full max-w-3xl overflow-auto rounded-lg bg-white p-6 dark:bg-slate-800">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-xl font-bold">Historia: {entityName}</h2>
-              <button
-                type="button"
-                onClick={() => setIsOpen(false)}
-                className="text-2xl font-bold text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
-              >
-                ×
-              </button>
-            </div>
-
-            {hasUnavailableSource && (
-              <div role="alert" className="mb-4 rounded bg-red-50 p-2 text-sm text-red-700">
-                Część historii jest niedostępna.
-              </div>
-            )}
-
-            {isLoading ? (
-              <div className="text-center text-gray-600 dark:text-gray-400">Ładowanie...</div>
-            ) : items.length === 0 ? (
-              <div className="text-center text-gray-600 dark:text-gray-400">Brak wpisów historii</div>
-            ) : (
-              <div className="space-y-4">
-                {items.map((item) => (
-                  <div key={`${item.kind}-${item.id}`} data-testid="history-item">
-                    {item.kind === 'audit' ? renderAuditEvent(item.event) : renderInfoEntry(item.entry)}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      <HistoryDialog
+        path={path}
+        infoHistoryPath={infoHistoryPath}
+        entityName={entityName}
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+      />
     </>
   );
 };

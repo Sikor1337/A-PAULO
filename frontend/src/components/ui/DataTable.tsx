@@ -69,7 +69,7 @@ function DataTable<T>({
 
                 if (isActions) {
                   return (
-                    <div key={col.id} className="mt-3 border-t border-gray-100 pt-3">
+                    <div key={col.id} className="mt-3 flex justify-end border-t border-gray-100 pt-3">
                       {col.render(row)}
                     </div>
                   );

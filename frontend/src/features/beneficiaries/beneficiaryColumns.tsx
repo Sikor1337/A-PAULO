@@ -1,4 +1,5 @@
 import type { Column } from '@/components/ui/DataTable';
+import RowActionsMenu from '@/components/ui/RowActionsMenu';
 import GroupNameCell from '@/components/ui/GroupNameCell';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { appDialog } from '@/lib/appDialog';
@@ -80,19 +81,24 @@ export function buildBeneficiaryColumns({ onSelect, onEdit, onDelete, canManage 
       widthClass: 'w-[10%] min-w-[100px]',
       align: 'center',
       render: (b) => (
-        <div className="flex justify-center gap-2">
-          <button onClick={() => onEdit(b)} className="bg-[#6366f1] text-white p-1.5 rounded hover:opacity-80">
-            ✏️
-          </button>
-          <button
-            onClick={async () => {
-              if (await appDialog.confirm('Usunąć tego podopiecznego?', { title: 'Usuwanie podopiecznego', confirmLabel: 'Usuń', tone: 'error' })) onDelete(b.id);
-            }}
-            className="bg-[#ef4444] text-white p-1.5 rounded hover:opacity-80"
-          >
-            🗑️
-          </button>
-        </div>
+        <RowActionsMenu
+          history={{
+            path: `v1/beneficiaries/${b.id}/audit`,
+            infoHistoryPath: `v1/beneficiaries/${b.id}/info-history`,
+            entityName: b.full_name,
+          }}
+          actions={[
+            { key: 'edit', label: 'Edytuj', onSelect: () => onEdit(b) },
+            {
+              key: 'delete',
+              label: 'Usuń',
+              tone: 'danger',
+              onSelect: async () => {
+                if (await appDialog.confirm('Usunąć tego podopiecznego?', { title: 'Usuwanie podopiecznego', confirmLabel: 'Usuń', tone: 'error' })) onDelete(b.id);
+              },
+            },
+          ]}
+        />
       ),
     });
   }

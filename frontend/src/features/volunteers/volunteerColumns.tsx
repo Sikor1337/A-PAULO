@@ -1,4 +1,5 @@
 import type { Column } from '@/components/ui/DataTable';
+import RowActionsMenu from '@/components/ui/RowActionsMenu';
 import GroupNameCell from '@/components/ui/GroupNameCell';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { appDialog } from '@/lib/appDialog';
@@ -124,21 +125,21 @@ export function buildVolunteerColumns({ onSelect, onEdit, onDelete, canManage }:
       widthClass: 'w-[8%] min-w-[100px]',
       align: 'center',
       render: (v) => (
-        <div className="flex justify-center gap-2">
-          <button onClick={() => onEdit(v)} className="bg-[#6366f1] text-white p-1.5 rounded hover:opacity-80">
-            ✏️
-          </button>
-          {v.status !== 'Były' && (
-            <button
-              onClick={async () => {
+        <RowActionsMenu
+          history={{ path: `v1/volunteers/${v.id}/audit`, entityName: v.full_name }}
+          actions={[
+            { key: 'edit', label: 'Edytuj', onSelect: () => onEdit(v) },
+            {
+              key: 'delete',
+              label: 'Usuń',
+              tone: 'danger',
+              hidden: v.status === 'Były',
+              onSelect: async () => {
                 if (await appDialog.confirm('Usunąć tego wolontariusza?', { title: 'Usuwanie wolontariusza', confirmLabel: 'Usuń', tone: 'error' })) onDelete(v.id);
-              }}
-              className="bg-[#ef4444] text-white p-1.5 rounded hover:opacity-80"
-            >
-              🗑️
-            </button>
-          )}
-        </div>
+              },
+            },
+          ]}
+        />
       ),
     });
   }

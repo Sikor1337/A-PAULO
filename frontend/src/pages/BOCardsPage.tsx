@@ -6,6 +6,7 @@ import { useHasPermission } from '@/hooks/usePermissions';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { formatDate } from '@/lib/date';
 import { parseApiError } from '@/lib/errors';
+import RowActionsMenu from '@/components/ui/RowActionsMenu';
 import { appDialog } from '@/lib/appDialog';
 import { attachmentService } from '@/services/attachmentService';
 import type {
@@ -337,22 +338,13 @@ const BOCardsPage: React.FC = () => {
                 />
               </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => openAttachment(attachment)}
-                  className="min-h-10 rounded-lg bg-indigo-50 px-3 text-sm font-bold text-indigo-700 transition-colors hover:bg-indigo-100"
-                >
-                  Podgląd
-                </button>
-                <button
-                  type="button"
-                  disabled={actionDisabled}
-                  onClick={() => removeAttachment(attachment)}
-                  className="min-h-10 rounded-lg bg-rose-50 px-3 text-sm font-bold text-rose-700 transition-colors hover:bg-rose-100 disabled:opacity-50"
-                >
-                  Usuń
-                </button>
+              <div className="mt-4 flex justify-end border-t border-gray-100 pt-3">
+                <RowActionsMenu
+                  actions={[
+                    { key: 'preview', label: 'Podgląd', onSelect: () => openAttachment(attachment) },
+                    { key: 'delete', label: 'Usuń', tone: 'danger', disabled: actionDisabled, onSelect: () => removeAttachment(attachment) },
+                  ]}
+                />
               </div>
             </article>
           ))
@@ -369,7 +361,7 @@ const BOCardsPage: React.FC = () => {
               <th className="w-[17%] border-r border-white/10 px-3 py-3">Wolontariusz</th>
               <th className="w-[8%] border-r border-white/10 px-3 py-3">Okres</th>
               <th className="w-[19%] border-r border-white/10 px-3 py-3">Komentarz</th>
-              <th className="w-[5%] px-3 py-3 text-center">Akcje</th>
+              <th className="w-[8%] px-3 py-3 text-center">Akcje</th>
             </tr>
           </thead>
           <tbody>
@@ -405,22 +397,13 @@ const BOCardsPage: React.FC = () => {
                     />
                   </td>
                   <td className="px-3 py-3">
-                    <div className="flex flex-col gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openAttachment(attachment)}
-                        className="min-h-9 rounded-md bg-indigo-50 px-3 text-xs font-bold text-indigo-700 transition-colors hover:bg-indigo-100"
-                      >
-                        Podgląd
-                      </button>
-                      <button
-                        type="button"
-                        disabled={actionDisabled}
-                        onClick={() => removeAttachment(attachment)}
-                        className="min-h-9 rounded-md bg-rose-50 px-3 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-100 disabled:opacity-50"
-                      >
-                        Usuń
-                      </button>
+                    <div className="flex justify-center">
+                      <RowActionsMenu
+                        actions={[
+                          { key: 'preview', label: 'Podgląd', onSelect: () => openAttachment(attachment) },
+                          { key: 'delete', label: 'Usuń', tone: 'danger', disabled: actionDisabled, onSelect: () => removeAttachment(attachment) },
+                        ]}
+                      />
                     </div>
                   </td>
                 </tr>

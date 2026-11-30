@@ -16,6 +16,7 @@ import { useVolunteerList } from '@/hooks/useVolunteers';
 import { appDialog } from '@/lib/appDialog';
 import { formatDate } from '@/lib/date';
 import { parseApiError } from '@/lib/errors';
+import RowActionsMenu from '@/components/ui/RowActionsMenu';
 import { useAuthStore } from '@/stores/authStore';
 import type {
   DepartmentInventoryItem,
@@ -380,45 +381,35 @@ const DepartmentsPage: React.FC = () => {
                               <td className="px-3 py-3 font-medium text-gray-500">{formatDate(member.created_at)}</td>
                               {canManage && (
                                 <td className="px-3 py-3 text-center">
-                                  <div className="flex justify-center gap-2">
-                                    {member.membership_status === 'PENDING' && (
-                                      <button
-                                        type="button"
-                                        disabled={approveMember.isPending}
-                                        onClick={() =>
-                                          approveMember.mutate({
-                                            id: detail.id,
-                                            volunteerId: member.volunteer_id,
-                                          })
-                                        }
-                                        className="min-h-9 rounded-md bg-emerald-50 px-3 text-xs font-bold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
-                                      >
-                                        Zatwierdź
-                                      </button>
-                                    )}
-                                    <button
-                                      type="button"
-                                      disabled={removeMember.isPending}
-                                      onClick={async () => {
-                                        const confirmed = await appDialog.confirm(
-                                          `Usunąć ${member.full_name} z działu?`,
-                                          {
-                                            title: 'Usuń osobę z działu',
-                                            confirmLabel: 'Usuń',
-                                            tone: 'error',
+                                  <div className="flex justify-center">
+                                    <RowActionsMenu
+                                      actions={[
+                                        {
+                                          key: 'approve',
+                                          label: 'Zatwierdź',
+                                          tone: 'success',
+                                          hidden: member.membership_status !== 'PENDING',
+                                          disabled: approveMember.isPending,
+                                          onSelect: () =>
+                                            approveMember.mutate({ id: detail.id, volunteerId: member.volunteer_id }),
+                                        },
+                                        {
+                                          key: 'remove',
+                                          label: 'Usuń',
+                                          tone: 'danger',
+                                          disabled: removeMember.isPending,
+                                          onSelect: async () => {
+                                            const confirmed = await appDialog.confirm(
+                                              `Usunąć ${member.full_name} z działu?`,
+                                              { title: 'Usuń osobę z działu', confirmLabel: 'Usuń', tone: 'error' },
+                                            );
+                                            if (confirmed) {
+                                              removeMember.mutate({ id: detail.id, volunteerId: member.volunteer_id });
+                                            }
                                           },
-                                        );
-                                        if (confirmed) {
-                                          removeMember.mutate({
-                                            id: detail.id,
-                                            volunteerId: member.volunteer_id,
-                                          });
-                                        }
-                                      }}
-                                      className="min-h-9 rounded-md bg-rose-50 px-3 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
-                                    >
-                                      Usuń
-                                    </button>
+                                        },
+                                      ]}
+                                    />
                                   </div>
                                 </td>
                               )}
@@ -550,26 +541,25 @@ const DepartmentsPage: React.FC = () => {
                                 {item.borrowed_at ? formatDate(item.borrowed_at) : '—'}
                               </td>
                               <td className="px-3 py-3 text-center">
-                                <div className="flex justify-center gap-2">
-                                  {!detail.is_archived && (
-                                    <button
-                                      type="button"
-                                      onClick={() => setInventoryModalItem(item)}
-                                      className="min-h-9 rounded-md bg-indigo-50 px-3 text-xs font-bold text-indigo-700 hover:bg-indigo-100"
-                                    >
-                                      Edytuj
-                                    </button>
-                                  )}
-                                  {canManage && (
-                                    <button
-                                      type="button"
-                                      disabled={inventoryActions.remove.isPending}
-                                      onClick={() => deleteInventoryItem(item)}
-                                      className="min-h-9 rounded-md bg-rose-50 px-3 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
-                                    >
-                                      Usuń
-                                    </button>
-                                  )}
+                                <div className="flex justify-center">
+                                  <RowActionsMenu
+                                    actions={[
+                                      {
+                                        key: 'edit',
+                                        label: 'Edytuj',
+                                        hidden: detail.is_archived,
+                                        onSelect: () => setInventoryModalItem(item),
+                                      },
+                                      {
+                                        key: 'delete',
+                                        label: 'Usuń',
+                                        tone: 'danger',
+                                        hidden: !canManage,
+                                        disabled: inventoryActions.remove.isPending,
+                                        onSelect: () => deleteInventoryItem(item),
+                                      },
+                                    ]}
+                                  />
                                 </div>
                               </td>
                             </tr>

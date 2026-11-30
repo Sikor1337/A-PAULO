@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import Modal from '@/components/ui/Modal';
+import RowActionsMenu from '@/components/ui/RowActionsMenu';
 import { calendarService } from '@/services/calendarService';
 import { useHasPermission } from '@/hooks/usePermissions';
 import type { CalendarEvent } from '@/types';
@@ -31,7 +32,18 @@ const EventDetailModal = ({ event, canManage, onClose, onEdit, onCancel, onDelet
         <p className="text-xs font-bold uppercase tracking-wider text-indigo-600">Wydarzenie</p>
         <h2 className={`mt-1 text-2xl font-bold ${event.status === 'cancelled' ? 'text-gray-400 line-through' : 'text-gray-900'}`}>{event.title}</h2>
       </div>
-      <button onClick={onClose} className="text-2xl text-gray-400" aria-label="Zamknij">×</button>
+      <div className="flex shrink-0 items-center gap-1">
+        <RowActionsMenu
+          actions={[
+            { key: 'tasks', label: 'Zadania wydarzenia', hidden: !canViewTasks, onSelect: () => navigate(`/tasks?event=${event.id}`) },
+            { key: 'ics', label: 'Pobierz .ics', onSelect: () => calendarService.downloadEvent(event) },
+            { key: 'edit', label: 'Edytuj', hidden: !canManage, onSelect: onEdit },
+            { key: 'cancel', label: 'Anuluj wydarzenie', hidden: !canManage || event.status === 'cancelled', onSelect: onCancel },
+            { key: 'delete', label: 'Usuń', tone: 'danger', hidden: !canManage, onSelect: onDelete },
+          ]}
+        />
+        <button onClick={onClose} className="text-2xl text-gray-400" aria-label="Zamknij">×</button>
+      </div>
     </div>
     <dl className="mt-6 grid gap-4 text-sm">
       <div><dt className="font-bold text-gray-500">Termin</dt><dd className="mt-1 text-gray-800">{dateLabel(event)}</dd></div>
@@ -45,22 +57,7 @@ const EventDetailModal = ({ event, canManage, onClose, onEdit, onCancel, onDelet
       <div><dt className="font-bold text-gray-500">Autor</dt><dd>{event.author_name}</dd></div>
       {event.recurrence_rule && <div><dt className="font-bold text-gray-500">Cykliczność</dt><dd>{event.recurrence_rule}</dd></div>}
     </dl>
-    <div className="mt-6 flex flex-wrap justify-end gap-2 border-t pt-4">
-      {canViewTasks && (
-        <button
-          type="button"
-          onClick={() => navigate(`/tasks?event=${event.id}`)}
-          className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-700"
-        >
-          📋 Zadania wydarzenia
-        </button>
-      )}
-      <button type="button" onClick={() => calendarService.downloadEvent(event)} className="rounded-lg border px-3 py-2 text-sm font-bold text-gray-600">Pobierz .ics</button>
-      {canManage && <button type="button" onClick={onEdit} className="rounded-lg bg-indigo-50 px-3 py-2 text-sm font-bold text-indigo-700">Edytuj</button>}
-      {canManage && event.status !== 'cancelled' && <button type="button" onClick={onCancel} className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-bold text-amber-700">Anuluj wydarzenie</button>}
-      {canManage && <button type="button" onClick={onDelete} className="rounded-lg bg-rose-50 px-3 py-2 text-sm font-bold text-rose-700">Usuń</button>}
-    </div>
-    <p className="mt-3 text-right text-xs text-gray-500">Pojedynczy plik .ics tworzy kopię wydarzenia i nie synchronizuje późniejszych zmian.</p>
+    <p className="mt-6 border-t pt-4 text-right text-xs text-gray-500">Pojedynczy plik .ics tworzy kopię wydarzenia i nie synchronizuje późniejszych zmian.</p>
   </Modal>
   );
 };
