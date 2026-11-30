@@ -1,10 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { buildBeneficiaryColumns } from './beneficiaryColumns';
-import { compareById } from './beneficiarySort';
 import type { Beneficiary } from '@/types';
 
-const handlers = { onSelect: vi.fn(), onEdit: vi.fn(), onDelete: vi.fn() };
+const handlers = { onEdit: vi.fn(), onDelete: vi.fn() };
 
 const beneficiary = {
   id: 7,
@@ -18,13 +17,11 @@ const beneficiary = {
 } as Beneficiary;
 
 describe('buildBeneficiaryColumns', () => {
-  it('beneficiaryColumns includes Nr column for read-only user', () => {
+  it('beneficiaryColumns has no Nr column for read-only user', () => {
     const columns = buildBeneficiaryColumns({ ...handlers, canManage: false });
 
-    expect(columns.map((column) => column.id)).toEqual(['id', 'full_name', 'address', 'phone', 'group_name', 'bo_enrolled', 'status']);
-    expect(columns[0].header).toBe('Nr');
-    expect(columns[0].render(beneficiary)).toBe(7);
-    expect(compareById({ ...beneficiary, id: 10 }, { ...beneficiary, id: 2 })).toBeGreaterThan(0);
+    expect(columns.map((column) => column.id)).toEqual(['full_name', 'address', 'phone', 'group_name', 'bo_enrolled', 'status']);
+    expect(columns[0].header).toBe('Imię i nazwisko');
   });
 
   it('adds actions for a user who can manage beneficiaries', () => {

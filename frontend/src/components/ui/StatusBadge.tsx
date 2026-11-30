@@ -4,9 +4,9 @@ interface StatusBadgeProps {
   colorClass: string;
 }
 
-/** Small uppercase status pill. Color is supplied by the caller's status→class map. */
+/** Small status pill. Color is supplied by the caller's status→class map. */
 const StatusBadge = ({ status, colorClass }: StatusBadgeProps) => (
-  <span className={`px-2 py-1 rounded text-[10px] font-bold uppercase ${colorClass}`}>{status}</span>
+  <span className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-semibold ${colorClass}`}>{status}</span>
 );
 
 export default StatusBadge;

@@ -80,7 +80,7 @@ const SecurityGroupsPanel = ({ users, canManage }: Props) => {
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-sm font-bold text-gray-800">Grupy użytkowników</h2>
           {canManage && (
-            <button type="button" onClick={addGroup} className="rounded bg-emerald-500 px-2 py-1 text-xs font-bold text-white">+ Dodaj</button>
+            <button type="button" onClick={addGroup} className="rounded bg-indigo-600 px-2 py-1 text-xs font-bold text-white">+ Dodaj</button>
           )}
         </div>
         <div className="space-y-1">
@@ -92,7 +92,7 @@ const SecurityGroupsPanel = ({ users, canManage }: Props) => {
               className={`w-full rounded-lg px-3 py-2 text-left text-sm ${effectiveSelectedId === group.id ? 'bg-indigo-100 font-bold text-indigo-700' : 'hover:bg-white'}`}
             >
               {group.name}
-              {group.is_system && <span className="ml-2 text-[10px] uppercase text-indigo-500">systemowa</span>}
+              {group.is_system && <span className="ml-2 text-xs uppercase text-indigo-500">systemowa</span>}
             </button>
           ))}
         </div>

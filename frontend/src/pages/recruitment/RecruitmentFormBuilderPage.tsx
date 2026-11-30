@@ -111,7 +111,7 @@ const RecruitmentFormBuilderPage = () => {
           <code className="min-w-0 flex-1 break-all text-xs text-indigo-900">
             {accessLink.isLoading ? 'Ładowanie linku…' : applicationUrl || 'Nie udało się pobrać linku'}
           </code>
-          <button type="button" onClick={copyLink} disabled={!applicationUrl} className="shrink-0 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+          <button type="button" onClick={copyLink} disabled={!applicationUrl} className="shrink-0 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
             {copied ? 'Skopiowano' : 'Kopiuj link'}
           </button>
         </div>
@@ -149,9 +149,9 @@ const RecruitmentFormBuilderPage = () => {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-bold text-gray-900">{field.label}</h3>
-                      {field.required && <span className="rounded bg-rose-100 px-2 py-0.5 text-[10px] font-bold uppercase text-rose-700">Wymagane</span>}
-                      {field.is_system && <span className="rounded bg-blue-100 px-2 py-0.5 text-[10px] font-bold uppercase text-blue-700">Podstawowe</span>}
-                      {!field.is_active && <span className="rounded bg-gray-200 px-2 py-0.5 text-[10px] font-bold uppercase text-gray-600">Ukryte</span>}
+                      {field.required && <span className="rounded bg-rose-100 px-2 py-0.5 text-xs font-bold uppercase text-rose-700">Wymagane</span>}
+                      {field.is_system && <span className="rounded bg-blue-100 px-2 py-0.5 text-xs font-bold uppercase text-blue-700">Podstawowe</span>}
+                      {!field.is_active && <span className="rounded bg-gray-200 px-2 py-0.5 text-xs font-bold uppercase text-gray-600">Ukryte</span>}
                     </div>
                     <p className="mt-1 text-sm text-gray-500">{typeLabels[field.field_type]}{field.options.length ? ` · ${field.options.join(' / ')}` : ''}</p>
                   </div>

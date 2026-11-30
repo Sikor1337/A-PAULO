@@ -1,4 +1,4 @@
-import type { Key, ReactNode } from 'react';
+import type { Key, KeyboardEvent, ReactNode } from 'react';
 
 export interface Column<T> {
   /** Stable column identity (also used as React key). */
@@ -28,6 +28,8 @@ interface DataTableProps<T> {
   toggleSort: (key: keyof T) => void;
   sortIcon: (key: keyof T) => string;
   emptyText?: string;
+  /** Makes whole rows (desktop) and cards (mobile) clickable and keyboard-operable. */
+  onRowClick?: (row: T) => void;
 }
 
 const headerLabel = <T,>(column: Column<T>) => {
@@ -45,31 +47,55 @@ function DataTable<T>({
   toggleSort,
   sortIcon,
   emptyText = 'Brak wyników',
+  onRowClick,
 }: DataTableProps<T>) {
   const lastIndex = columns.length - 1;
   const mobileColumns = columns.filter((column) => !column.hideOnMobile);
+
+  const rowProps = (row: T) =>
+    onRowClick
+      ? {
+          tabIndex: 0,
+          onClick: () => onRowClick(row),
+          onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+            if (event.target !== event.currentTarget) return;
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              onRowClick(row);
+            }
+          },
+        }
+      : {};
 
   return (
     <>
       <div className="space-y-3 md:hidden">
         {isLoading ? (
-          <div className="rounded-lg border border-gray-200 p-8 text-center text-sm font-medium text-gray-400">
+          <div className="rounded-lg border border-gray-200 p-8 text-center text-sm font-medium text-slate-600">
             Ładowanie...
           </div>
         ) : rows.length === 0 ? (
-          <div className="rounded-lg border border-gray-200 p-8 text-center text-sm font-medium text-gray-400">
+          <div className="rounded-lg border border-gray-200 p-8 text-center text-sm font-medium text-slate-600">
             {emptyText}
           </div>
         ) : (
           rows.map((row) => (
-            <article key={getRowKey(row)} className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+            <article
+              key={getRowKey(row)}
+              className={`rounded-lg border border-gray-200 bg-white p-4 shadow-sm ${onRowClick ? 'cursor-pointer' : ''}`}
+              {...rowProps(row)}
+            >
               {mobileColumns.map((col) => {
                 const isActions = col.id === 'actions';
                 const label = headerLabel(col);
 
                 if (isActions) {
                   return (
-                    <div key={col.id} className="mt-3 flex justify-end border-t border-gray-100 pt-3">
+                    <div
+                      key={col.id}
+                      className="mt-3 flex justify-end border-t border-gray-100 pt-3"
+                      onClick={(event) => event.stopPropagation()}
+                    >
                       {col.render(row)}
                     </div>
                   );
@@ -77,7 +103,7 @@ function DataTable<T>({
 
                 return (
                   <div key={col.id} className="grid grid-cols-[minmax(92px,38%)_1fr] gap-3 border-b border-gray-100 py-2 last:border-b-0">
-                    <dt className="text-[10px] font-black uppercase text-gray-400">{label}</dt>
+                    <dt className="text-xs font-black uppercase text-slate-600">{label}</dt>
                     <dd
                       className={`min-w-0 text-sm leading-snug ${col.align === 'center' ? 'text-left' : ''} ${
                         col.cellClassName ?? ''
@@ -94,18 +120,18 @@ function DataTable<T>({
         )}
       </div>
 
-      <div className="hidden overflow-x-auto rounded-lg border md:block">
+      <div className="hidden max-h-[calc(100dvh-14rem)] overflow-auto rounded-xl border border-slate-300 bg-white shadow-sm md:block">
         <table className="w-full min-w-[760px] border-collapse text-left">
-          <thead>
-            <tr className="bg-[#1e2330] text-xs font-bold uppercase tracking-wider text-white">
+          <thead className="sticky top-0 z-10 [&_th]:border-b [&_th]:border-slate-300">
+            <tr className="sticky top-0 z-10 border-b border-slate-200 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-700">
               {columns.map((col, i) => {
-                const borderR = i !== lastIndex ? 'border-r border-gray-700' : '';
+                const borderR = i !== lastIndex ? 'border-r border-slate-200' : '';
                 const alignCls = col.align === 'center' ? 'text-center' : '';
                 const sortable = col.sortKey ? 'cursor-pointer select-none' : '';
                 return (
                   <th
                     key={col.id}
-                    className={`p-3 ${col.widthClass ?? ''} ${borderR} ${alignCls} ${sortable}`}
+                    className={`px-3 py-2 ${col.widthClass ?? ''} ${borderR} ${alignCls} ${sortable}`}
                     onClick={col.sortKey ? () => toggleSort(col.sortKey as keyof T) : undefined}
                   >
                     {col.header}
@@ -118,27 +144,37 @@ function DataTable<T>({
           <tbody className="text-sm">
             {isLoading ? (
               <tr>
-                <td colSpan={columns.length} className="p-10 text-center text-gray-400">
+                <td colSpan={columns.length} className="p-10 text-center text-slate-600">
                   Ładowanie...
                 </td>
               </tr>
             ) : rows.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="p-10 text-center text-gray-400">
+                <td colSpan={columns.length} className="p-10 text-center text-slate-600">
                   {emptyText}
                 </td>
               </tr>
             ) : (
               rows.map((row) => (
-                <tr key={getRowKey(row)} className="border-b transition-colors last:border-0 hover:bg-blue-50">
+                <tr
+                  key={getRowKey(row)}
+                  className={`border-b transition-colors last:border-0 hover:bg-indigo-50 ${onRowClick ? 'cursor-pointer' : ''}`}
+                  {...rowProps(row)}
+                >
                   {columns.map((col, i) => {
                     const borderR = i !== lastIndex ? 'border-r' : '';
                     const alignCls = col.align === 'center' ? 'text-center' : '';
                     return (
                       <td
                         key={col.id}
-                        className={`p-3 ${borderR} ${alignCls} ${col.cellClassName ?? ''}`}
-                        onClick={col.onClick ? () => col.onClick!(row) : undefined}
+                        className={`${/(^|\s)px-/.test(col.cellClassName ?? '') ? '' : 'p-3'} ${borderR} ${alignCls} ${col.cellClassName ?? ''}`}
+                        onClick={
+                          col.id === 'actions'
+                            ? (event) => event.stopPropagation()
+                            : col.onClick
+                              ? () => col.onClick!(row)
+                              : undefined
+                        }
                       >
                         {col.render(row)}
                       </td>

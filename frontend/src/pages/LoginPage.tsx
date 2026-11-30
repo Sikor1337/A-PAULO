@@ -141,7 +141,7 @@ const LoginPage = () => {
           <button
             type="submit"
             disabled={isLoading}
-            className="min-h-10 w-full rounded-md bg-blue-600 px-4 py-2 text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-gray-400"
+            className="min-h-10 w-full rounded-md bg-indigo-600 px-4 py-2 text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-gray-400"
           >
             {isLoading ? 'Logowanie...' : 'Zaloguj się'}
           </button>

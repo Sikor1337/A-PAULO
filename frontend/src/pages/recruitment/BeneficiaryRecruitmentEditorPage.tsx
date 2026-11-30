@@ -20,7 +20,7 @@ const BeneficiaryRecruitmentEditorPage = () => {
         <p className="mt-1 text-sm text-emerald-800">Link nie wymaga logowania. Udostępniaj go tylko osobom i instytucjom zgłaszającym.</p>
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
           <input readOnly value={publicUrl} placeholder="Ładowanie linku…" className="min-h-10 flex-1 rounded-lg border border-emerald-200 bg-white px-3 text-sm" />
-          <button type="button" disabled={!publicUrl} onClick={async () => { await navigator.clipboard.writeText(publicUrl); appDialog.success('Link został skopiowany.'); }} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Kopiuj link</button>
+          <button type="button" disabled={!publicUrl} onClick={async () => { await navigator.clipboard.writeText(publicUrl); appDialog.success('Link został skopiowany.'); }} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Kopiuj link</button>
         </div>
       </div>
       <SurveyFieldBuilder

@@ -24,6 +24,10 @@ export const calendarService = {
     });
     return response.data;
   },
+  getEvent: async (id: number): Promise<CalendarEvent> => {
+    const response = await apiClient.get<CalendarEvent>(`${eventsPath}/${id}`);
+    return response.data;
+  },
   createEvent: async (input: CalendarEventInput): Promise<CalendarEvent> => {
     const response = await apiClient.post<CalendarEvent>(eventsPath, input);
     return response.data;

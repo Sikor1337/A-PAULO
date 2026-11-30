@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import Modal from '@/components/ui/Modal';
 import DateTimeField from '@/features/calendar/DateTimeField';
 import type { CalendarEvent, CalendarEventInput, CalendarEventStatus, CalendarEventVisibility } from '@/types';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
@@ -10,7 +9,7 @@ interface Props {
   event: CalendarEvent | null;
   initialDate?: Date;
   isPending: boolean;
-  onClose: () => void;
+  onCancel: () => void;
   onSave: (input: CalendarEventInput) => void;
 }
 
@@ -52,13 +51,13 @@ const defaults = (event: CalendarEvent | null, initialDate?: Date): FormValues =
   };
 };
 
-const EventFormModal = ({ event, initialDate, isPending, onClose, onSave }: Props) => {
+const EventForm = ({ event, initialDate, isPending, onCancel, onSave }: Props) => {
   const { control, register, handleSubmit, setValue, formState: { errors, isDirty } } = useForm<FormValues>({
     defaultValues: defaults(event, initialDate),
   });
   const confirmDiscard = useUnsavedChanges(isDirty && !isPending);
   const close = async () => {
-    if (await confirmDiscard()) onClose();
+    if (await confirmDiscard()) onCancel();
   };
   const isAllDay = useWatch({ control, name: 'isAllDay' });
   const recurrenceRule = useWatch({ control, name: 'recurrenceRule' });
@@ -100,10 +99,8 @@ const EventFormModal = ({ event, initialDate, isPending, onClose, onSave }: Prop
 
   const inputClass = 'mt-1 h-10 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-indigo-500';
   return (
-    <Modal onClose={close} maxWidth="max-w-2xl">
-      <form onSubmit={submit}>
-        <h2 className="text-xl font-bold text-gray-900">{event ? 'Edytuj wydarzenie' : 'Nowe wydarzenie'}</h2>
-        <div className="mt-5 space-y-4">
+    <form onSubmit={submit} className="max-w-2xl">
+        <div className="space-y-4">
           <label className="block text-sm font-bold text-gray-700">
             Tytuł
             <input {...register('title', { required: 'Tytuł jest wymagany' })} className={inputClass} autoFocus />
@@ -195,14 +192,13 @@ const EventFormModal = ({ event, initialDate, isPending, onClose, onSave }: Prop
           </div>
         </div>
         <div className="mt-6 flex justify-end gap-2">
-          <button type="button" onClick={close} className="rounded-lg border px-4 py-2 text-sm font-bold text-gray-600">Anuluj</button>
+          <button type="button" onClick={close} className="rounded-lg border px-4 py-2 text-sm font-bold text-slate-700">Anuluj</button>
           <button disabled={isPending} className="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-bold text-white disabled:opacity-50">
             {isPending ? 'Zapisywanie…' : 'Zapisz'}
           </button>
         </div>
-      </form>
-    </Modal>
+    </form>
   );
 };
 
-export default EventFormModal;
+export default EventForm;

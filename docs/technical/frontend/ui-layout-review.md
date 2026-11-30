@@ -8,12 +8,10 @@ scope: frontend/src (układ ekranów, nawigacja, okna dialogowe)
 
 # Review układu UI frontendu (okna, nawigacja, ekrany)
 
-Dokument ma charakter **review i propozycji** — opisuje stan z dnia przeglądu oraz rekomendowany układ docelowy.
-Nic z sekcji „Propozycja” nie jest jeszcze wdrożone; to decyzja właściciela produktu. Stan systemu opisuje
-[architektura frontendu](./frontend-architecture.md).
-
-Klikalna makieta propozycji: trasa **`/ui-mockup`** (`frontend/src/pages/mockup/`). Dane są przykładowe, makieta
-nie woła API i nie wymaga logowania. Po podjęciu decyzji o układzie należy ją usunąć razem z trasą w `App.tsx`.
+Dokument opisuje przegląd układu UI i rekomendowany układ docelowy. **Status: wdrożone** (etapy 0–4, zob.
+sekcja 5); stan systemu opisuje [architektura frontendu](./frontend-architecture.md), a decyzję
+[ADR-0007](../../decisions/adr/0007-uklad-ui-shell-tokeny-i-dobor-okna.md). Poniższe sekcje 1–4 zachowują
+analizę z dnia przeglądu.
 
 ## 1. Zakres i metoda
 
@@ -210,7 +208,10 @@ Kalendarz · Więcej), panel szczegółów na cały ekran.
 | `Drawer` | panel boczny na desktopie / pełny ekran na telefonie, focus trap | `DetailModal`, część `FormModal`, `HistoryButton` |
 | `Badge` | status (tekst + kolor) | kolorowy tekst w `statusColors` |
 
-## 5. Plan wdrożenia (kolejność od największego zysku do kosztu)
+## 5. Wdrożenie (etapy 0–4 zrealizowane)
+
+Działy i Zadania mają `PageHeader` i filtry w adresie URL, ale bez `Drawer` (strony nie mają widoku szczegółów).
+Dolny pasek na telefonie zawiera Podopieczni, Grupy, Kalendarz i „Więcej” (bez Pulpitu).
 
 | Etap | Zakres | Ryzyko | Wysiłek |
 |---|---|---|---|
@@ -229,7 +230,7 @@ Każdy etap powinien kończyć się `npm test`, `npm run lint` i `npm run build`
   zweryfikować na 3–5 koordynatorach (zadania: „znajdź podopiecznego bez wolontariusza”, „sprawdź braki kart BO”).
 - Brak danych o częstości użycia ekranów, więc kolejność pozycji menu jest oparta na typowym przepływie pracy
   koordynatora, nie na analityce.
-- Makieta nie obejmuje ekranów: Pulpit (bez zmian), Wolontariusze, Karty BO, Działy, Zadania, Ustawienia, Moje konto,
+- Przegląd nie obejmował ekranów: Pulpit (bez zmian), Wolontariusze, Karty BO, Działy, Zadania, Ustawienia, Moje konto,
   Zgłoszenia błędów — mają dostać ten sam szablon (nagłówek → filtry → lista → panel). Rekrutacja jest pokazana
   w obecnym układzie.
 - Liczba „58 miejsc z `text-[10px]`” to liczba linii w `frontend/src` (`grep`), nie przeliczenie elementów.

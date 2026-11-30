@@ -18,6 +18,8 @@ interface RowActionsMenuProps {
   history?: { path?: string; infoHistoryPath?: string; entityName: string };
   /** Accessible label of the trigger. */
   label?: string;
+  /** Replaces the default (compact, borderless) trigger classes. */
+  triggerClassName?: string;
 }
 
 const toneClass: Record<NonNullable<RowAction['tone']>, string> = {
@@ -29,7 +31,7 @@ const toneClass: Record<NonNullable<RowAction['tone']>, string> = {
 const MENU_WIDTH = 192;
 
 /** Three-dots trigger that opens an actions menu. Rendered in a portal so table overflow never clips it. */
-const RowActionsMenu = ({ actions, history, label = 'Czynności' }: RowActionsMenuProps) => {
+const RowActionsMenu = ({ actions, history, label = 'Czynności', triggerClassName }: RowActionsMenuProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
@@ -97,7 +99,10 @@ const RowActionsMenu = ({ actions, history, label = 'Czynności' }: RowActionsMe
           setPosition(null);
           setIsOpen((open) => !open);
         }}
-        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+        className={
+          triggerClassName ??
+          'inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400'
+        }
       >
         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
           <circle cx="5" cy="12" r="1.6" />
@@ -128,6 +133,7 @@ const RowActionsMenu = ({ actions, history, label = 'Czynności' }: RowActionsMe
                 disabled={action.disabled}
                 onClick={() => {
                   close();
+                  triggerRef.current?.focus();
                   action.onSelect();
                 }}
                 className={`block w-full px-3 py-2 text-left text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${

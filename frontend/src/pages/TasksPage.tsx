@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import PageHeader from '@/components/layout/PageHeader';
 import PageShell from '@/components/layout/PageShell';
+import FilterBar from '@/components/ui/FilterBar';
+import { useUrlFilters } from '@/hooks/useUrlFilters';
 import TaskFormModal from '@/features/tasks/TaskFormModal';
 import { useDepartmentList } from '@/hooks/useDepartments';
 import { useVolunteerList } from '@/hooks/useVolunteers';
@@ -20,16 +22,21 @@ const STATUS_STYLES: Record<TaskStatus, string> = {
 
 const statusLabel = (status: TaskStatus) => status.replace(/_/g, ' ');
 
+const isNumeric = (value: string) => /^\d+$/.test(value);
+const URL_DEFAULTS = { department: '', status: '', volunteer: '', event: '' };
+const URL_OPTIONS = {
+  allowed: { status: STATUS_OPTIONS },
+  validate: { department: isNumeric, volunteer: isNumeric, event: isNumeric },
+} as const;
+
 const TasksPage: React.FC = () => {
   const { hasPermission: canManage } = useHasPermission('CAN_MANAGE_TASKS');
-  const [searchParams, setSearchParams] = useSearchParams();
-  // Derived live from the URL, so sidebar navigation to plain /tasks clears it.
-  const filterEvent: number | '' = Number(searchParams.get('event')) || '';
-
-  const initialDepartment = Number(searchParams.get('department')) || '';
-  const [filterDepartment, setFilterDepartment] = useState<number | ''>(initialDepartment);
-  const [filterStatus, setFilterStatus] = useState<'' | TaskStatus>('');
-  const [filterVolunteer, setFilterVolunteer] = useState<number | ''>('');
+  const { values: filters, setValue, clear } = useUrlFilters(URL_DEFAULTS, URL_OPTIONS);
+  const toId = (value: string): number | '' => (value === '' ? '' : Number(value));
+  const filterDepartment = toId(filters.department);
+  const filterEvent = toId(filters.event);
+  const filterVolunteer = toId(filters.volunteer);
+  const filterStatus = filters.status as '' | TaskStatus;
   const [editing, setEditing] = useState<Task | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [newItemDrafts, setNewItemDrafts] = useState<Record<number, string>>({});
@@ -59,77 +66,91 @@ const TasksPage: React.FC = () => {
 
   return (
     <PageShell>
-      <div className="mb-6 flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <span className="text-2xl">📋</span>
-          <h1 className="text-xl font-bold text-gray-900 uppercase">Zadania</h1>
-        </div>
-        {canManage && (
-          <button
-            onClick={() => setIsAdding(true)}
-            className="flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#10b981] px-6 py-2 text-sm font-bold text-white transition-all hover:opacity-90"
-          >
-            + Dodaj zadanie
-          </button>
-        )}
-      </div>
+      <PageHeader
+        title="Zadania"
+        primaryAction={{ label: '+ Dodaj zadanie', onClick: () => setIsAdding(true), hidden: !canManage }}
+      />
 
-      <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:items-center">
-        <select
-          value={filterDepartment}
-          onChange={(e) => setFilterDepartment(e.target.value === '' ? '' : Number(e.target.value))}
-          className="h-10 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm font-medium text-gray-600 outline-none focus:border-indigo-500 lg:w-auto lg:min-w-[180px]"
-        >
-          <option value="">Wszystkie działy</option>
-          {departments?.map((department) => (
-            <option key={department.id} value={department.id}>
-              {department.icon} {department.name}
-            </option>
-          ))}
-        </select>
-        <select
-          value={filterStatus}
-          onChange={(e) => setFilterStatus(e.target.value as '' | TaskStatus)}
-          className="h-10 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm font-medium text-gray-600 outline-none focus:border-indigo-500 lg:w-auto lg:min-w-[160px]"
-        >
-          <option value="">Wszystkie statusy</option>
-          {STATUS_OPTIONS.map((status) => (
-            <option key={status} value={status}>
-              {statusLabel(status)}
-            </option>
-          ))}
-        </select>
-        <select
-          value={filterVolunteer}
-          onChange={(e) => setFilterVolunteer(e.target.value === '' ? '' : Number(e.target.value))}
-          className="h-10 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm font-medium text-gray-600 outline-none focus:border-indigo-500 lg:w-auto lg:min-w-[200px]"
-        >
-          <option value="">Wszyscy wolontariusze</option>
-          {volunteers?.map((volunteer) => (
-            <option key={volunteer.id} value={volunteer.id}>
-              {volunteer.full_name}
-            </option>
-          ))}
-        </select>
-        {filterEvent !== '' && (
-          <span className="flex h-10 items-center gap-2 rounded-lg bg-indigo-50 px-3 text-sm font-bold text-indigo-700">
-            Filtr: wydarzenie #{filterEvent}
-            <button
-              type="button"
-              onClick={() => setSearchParams({})}
-              className="text-lg leading-none text-indigo-400 hover:text-indigo-700"
-              aria-label="Usuń filtr wydarzenia"
-            >
-              &times;
-            </button>
-          </span>
-        )}
-      </div>
+      <FilterBar
+        chips={[
+          ...(filterDepartment !== ''
+            ? [
+                {
+                  key: 'department',
+                  label: `Dział: ${departments?.find((d) => d.id === filterDepartment)?.name ?? `#${filterDepartment}`}`,
+                  onRemove: () => setValue('department', ''),
+                },
+              ]
+            : []),
+          ...(filterStatus !== ''
+            ? [{ key: 'status', label: `Status: ${statusLabel(filterStatus)}`, onRemove: () => setValue('status', '') }]
+            : []),
+          ...(filterVolunteer !== ''
+            ? [
+                {
+                  key: 'volunteer',
+                  label: `Wolontariusz: ${volunteers?.find((v) => v.id === filterVolunteer)?.full_name ?? `#${filterVolunteer}`}`,
+                  onRemove: () => setValue('volunteer', ''),
+                },
+              ]
+            : []),
+          ...(filterEvent !== ''
+            ? [{ key: 'event', label: `Wydarzenie #${filterEvent}`, onRemove: () => setValue('event', '') }]
+            : []),
+        ]}
+        onClearAll={clear}
+      >
+        <label className="block text-sm font-medium text-slate-700">
+          Dział
+          <select
+            value={filterDepartment}
+            onChange={(e) => setValue('department', e.target.value)}
+            className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
+          >
+            <option value="">Wszystkie działy</option>
+            {departments?.map((department) => (
+              <option key={department.id} value={department.id}>
+                {department.icon} {department.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-sm font-medium text-slate-700">
+          Status
+          <select
+            value={filterStatus}
+            onChange={(e) => setValue('status', e.target.value)}
+            className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
+          >
+            <option value="">Wszystkie statusy</option>
+            {STATUS_OPTIONS.map((status) => (
+              <option key={status} value={status}>
+                {statusLabel(status)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-sm font-medium text-slate-700">
+          Wolontariusz
+          <select
+            value={filterVolunteer}
+            onChange={(e) => setValue('volunteer', e.target.value)}
+            className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
+          >
+            <option value="">Wszyscy wolontariusze</option>
+            {volunteers?.map((volunteer) => (
+              <option key={volunteer.id} value={volunteer.id}>
+                {volunteer.full_name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </FilterBar>
 
       {isLoading ? (
-        <p className="rounded-lg border border-gray-200 p-8 text-center text-sm font-medium text-gray-400">Ładowanie...</p>
+        <p className="rounded-lg border border-gray-200 p-8 text-center text-sm font-medium text-slate-600">Ładowanie...</p>
       ) : !tasks?.length ? (
-        <p className="rounded-lg border border-gray-200 p-8 text-center text-sm font-medium text-gray-400">Brak zadań</p>
+        <p className="rounded-lg border border-gray-200 p-8 text-center text-sm font-medium text-slate-600">Brak zadań</p>
       ) : (
         <div className="space-y-3">
           {tasks.map((task) => {
@@ -141,7 +162,7 @@ const TasksPage: React.FC = () => {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-bold text-gray-900">{task.title}</p>
-                    <p className="mt-1 text-xs font-medium text-gray-400">
+                    <p className="mt-1 text-xs font-medium text-slate-600">
                       🗂️ {task.department_name ?? '—'}
                       {task.event_title && <> · 📅 {task.event_title}</>}
                       {task.due_date && <> · ⏰ termin: {formatDate(task.due_date)}</>}
@@ -163,7 +184,7 @@ const TasksPage: React.FC = () => {
                         ))}
                       </select>
                     ) : (
-                      <span className={`rounded px-2 py-0.5 text-[11px] font-bold ${STATUS_STYLES[task.status]}`}>
+                      <span className={`rounded px-2 py-0.5 text-xs font-bold ${STATUS_STYLES[task.status]}`}>
                         {statusLabel(task.status)}
                       </span>
                     )}
@@ -199,7 +220,7 @@ const TasksPage: React.FC = () => {
                 {!!task.assignees.length && (
                   <div className="mt-2 flex flex-wrap gap-1">
                     {task.assignees.map((assignee) => (
-                      <span key={assignee.volunteer_id} className="rounded bg-indigo-50 px-2 py-0.5 text-[11px] font-bold text-indigo-700">
+                      <span key={assignee.volunteer_id} className="rounded bg-indigo-50 px-2 py-0.5 text-xs font-bold text-indigo-700">
                         🙋 {assignee.full_name}
                       </span>
                     ))}
@@ -213,7 +234,7 @@ const TasksPage: React.FC = () => {
                       <span>{progress}%</span>
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-gray-100">
-                      <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${progress}%` }} />
+                      <div className="h-full rounded-full bg-indigo-600 transition-all" style={{ width: `${progress}%` }} />
                     </div>
                   </div>
                 )}
@@ -230,7 +251,7 @@ const TasksPage: React.FC = () => {
                             updateItem.mutate({ taskId: task.id, itemId: item.id, data: { is_done: e.target.checked } })
                           }
                         />
-                        <span className={`flex-1 font-medium ${item.is_done ? 'text-gray-400 line-through' : 'text-gray-700'}`}>
+                        <span className={`flex-1 font-medium ${item.is_done ? 'text-slate-600 line-through' : 'text-gray-700'}`}>
                           {item.label}
                         </span>
                         {canManage ? (
@@ -247,7 +268,7 @@ const TasksPage: React.FC = () => {
                                     : { volunteer_id: Number(e.target.value) },
                               })
                             }
-                            className="h-7 max-w-[160px] rounded border border-gray-200 bg-gray-50 px-1 text-[11px] font-bold text-gray-500 outline-none focus:border-indigo-500"
+                            className="h-7 max-w-[160px] rounded border border-gray-200 bg-gray-50 px-1 text-xs font-bold text-gray-500 outline-none focus:border-indigo-500"
                             aria-label="Osoba odpowiedzialna za punkt"
                           >
                             <option value="">— nikt —</option>
@@ -259,12 +280,12 @@ const TasksPage: React.FC = () => {
                           </select>
                         ) : (
                           item.volunteer_name && (
-                            <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                            <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-xs font-bold text-indigo-700">
                               🙋 {item.volunteer_name}
                             </span>
                           )
                         )}
-                        {item.done_at && <span className="text-[10px] font-medium text-gray-400">{formatDate(item.done_at)}</span>}
+                        {item.done_at && <span className="text-xs font-medium text-slate-600">{formatDate(item.done_at)}</span>}
                         {canManage && (
                           <button
                             type="button"

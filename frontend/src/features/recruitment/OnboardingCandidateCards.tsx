@@ -80,7 +80,7 @@ const OnboardingCandidateCards = ({
             <div className="flex flex-wrap gap-2 border-t border-gray-100 bg-gray-50 p-4">
               <button type="button" onClick={() => onDetails(submission)} className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-700">Odpowiedzi</button>
               {canManage && <>
-                <button type="button" onClick={() => onPromote(submission)} disabled={!isComplete} title={isComplete ? 'Promuj do wolontariusza' : 'Wymagane są wszystkie 4 spotkania'} className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white disabled:cursor-not-allowed disabled:bg-gray-300">Promuj do wolontariusza</button>
+                <button type="button" onClick={() => onPromote(submission)} disabled={!isComplete} title={isComplete ? 'Promuj do wolontariusza' : 'Wymagane są wszystkie 4 spotkania'} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white disabled:cursor-not-allowed disabled:bg-gray-300">Promuj do wolontariusza</button>
                 <button type="button" onClick={() => onReject(submission)} className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">Odrzuć</button>
                 <button type="button" onClick={() => onReturn(submission)} className="rounded-lg bg-violet-50 px-3 py-2 text-xs font-bold text-violet-700">Zwróć formularz</button>
               </>}

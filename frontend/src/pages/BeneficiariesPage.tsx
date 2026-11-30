@@ -1,27 +1,48 @@
 import { useState } from 'react';
+import PageHeader from '@/components/layout/PageHeader';
 import PageShell from '@/components/layout/PageShell';
 import DataTable from '@/components/ui/DataTable';
-import DetailModal from '@/components/ui/DetailModal';
+import DetailFieldList from '@/components/ui/DetailFieldList';
+import Drawer from '@/components/ui/Drawer';
+import GroupNameCell from '@/components/ui/GroupNameCell';
+import StatusBadge from '@/components/ui/StatusBadge';
+import { beneficiaryStatusColor } from '@/lib/statusColors';
+import FilterBar from '@/components/ui/FilterBar';
 import { useBeneficiaries } from '@/hooks/useBeneficiaries';
 import { useGroupList } from '@/hooks/useGroups';
 import { useTableControls } from '@/hooks/useTableControls';
 import { useHasPermission } from '@/hooks/usePermissions';
+import { useUrlFilters } from '@/hooks/useUrlFilters';
 import { compareById, compareByStatusThenName } from '@/features/beneficiaries/beneficiarySort';
 import { buildBeneficiaryColumns } from '@/features/beneficiaries/beneficiaryColumns';
 import { beneficiaryDetailFields } from '@/features/beneficiaries/beneficiaryDetail';
 import BeneficiaryFormModal from '@/features/beneficiaries/BeneficiaryFormModal';
+import { HistoryPanel } from '@/features/audit/HistoryButton';
 import CsvImportModal from '@/features/imports/CsvImportModal';
 import { exportRowsToCsv } from '@/lib/csv';
 import type { Beneficiary } from '@/types';
 
+const FILTER_DEFAULTS = { group: '', bo: '', status: 'wszyscy' };
+const FILTER_OPTIONS = {
+  allowed: { bo: ['yes', 'no'], status: ['obecni', 'pozostali', 'wszyscy'] },
+  validate: { group: (value: string) => /^\d+$/.test(value) },
+} as const;
+/** Shown in the drawer header instead of the field list. */
+const DRAWER_HIDDEN_FIELDS = ['Nr', 'Grupa', 'Status'];
+
+const STATUS_SEGMENTS = [
+  { value: 'wszyscy', label: 'Wszyscy' },
+  { value: 'obecni', label: 'Obecni' },
+  { value: 'pozostali', label: 'Pozostali' },
+];
+
 const BeneficiariesPage: React.FC = () => {
   const { hasPermission: canManage } = useHasPermission('CAN_MANAGE_BENEFICIARIES');
   const [editing, setEditing] = useState<Beneficiary | null>(null);
-  const [details, setDetails] = useState<Beneficiary | null>(null);
+  const [detailsId, setDetailsId] = useState<number | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
-  const [filterGroup, setFilterGroup] = useState<number | ''>('');
-  const [filterBO, setFilterBO] = useState<'' | 'yes' | 'no'>('');
+  const { values: filters, setValue, clear } = useUrlFilters(FILTER_DEFAULTS, FILTER_OPTIONS);
 
   const closeForm = () => {
     setEditing(null);
@@ -29,6 +50,7 @@ const BeneficiariesPage: React.FC = () => {
   };
   const { data, isLoading, save, remove } = useBeneficiaries({ onSaved: closeForm });
   const { data: groups } = useGroupList();
+  const details = data?.find((b) => b.id === detailsId) ?? null;
 
   const { search, setSearch, toggleSort, sortIcon, rows } = useTableControls(data, {
     searchFields: ['full_name', 'address', 'phone', 'status'],
@@ -39,15 +61,16 @@ const BeneficiariesPage: React.FC = () => {
       bo_enrolled: (a, b) => (a.bo_enrolled ? 1 : 0) - (b.bo_enrolled ? 1 : 0),
     },
     filterPredicate: (b) => {
-      if (filterGroup !== '' && b.group !== filterGroup) return false;
-      if (filterBO === 'yes' && b.bo_enrolled !== true) return false;
-      if (filterBO === 'no' && b.bo_enrolled) return false;
+      if (filters.group !== '' && b.group !== Number(filters.group)) return false;
+      if (filters.bo === 'yes' && b.bo_enrolled !== true) return false;
+      if (filters.bo === 'no' && b.bo_enrolled) return false;
+      if (filters.status === 'obecni' && b.status !== 'OBECNY') return false;
+      if (filters.status === 'pozostali' && b.status === 'OBECNY') return false;
       return true;
     },
   });
 
   const columns = buildBeneficiaryColumns({
-    onSelect: setDetails,
     onEdit: setEditing,
     onDelete: remove.mutate,
     canManage,
@@ -72,69 +95,59 @@ const BeneficiariesPage: React.FC = () => {
     );
   };
 
+  const groupName = groups?.find((g) => String(g.id) === filters.group)?.name ?? `#${filters.group}`;
+  const chips = [
+    filters.group !== '' && { key: 'group', label: `Grupa: ${groupName}`, onRemove: () => setValue('group', '') },
+    filters.bo !== '' && {
+      key: 'bo',
+      label: `BO: ${filters.bo === 'yes' ? 'TAK' : 'NIE'}`,
+      onRemove: () => setValue('bo', ''),
+    },
+  ].filter((chip): chip is { key: string; label: string; onRemove: () => void } => chip !== false);
+
+  const filterSelectClass = 'h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm';
+
   return (
     <PageShell>
-      <div className="mb-6 flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <span className="text-2xl">📄</span>
-          <h1 className="text-xl font-bold text-gray-900 uppercase">Podopieczni</h1>
-        </div>
-        <div className="grid grid-cols-2 gap-2 sm:flex">
-          {canManage && <button
-            type="button"
-            onClick={exportBeneficiaries}
-            className="min-h-10 rounded-lg border border-gray-200 px-4 py-2 text-sm font-bold text-gray-600 transition-all hover:bg-gray-50"
-          >
-            Eksport CSV
-          </button>}
-          {canManage && (
-            <button
-              type="button"
-              onClick={() => setIsImporting(true)}
-              className="min-h-10 rounded-lg border border-gray-200 px-4 py-2 text-sm font-bold text-gray-600 transition-all hover:bg-gray-50"
-            >
-              Import CSV
-            </button>
-          )}
-          <button
-            onClick={() => setIsAdding(true)}
-            className="flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#10b981] px-6 py-2 text-sm font-bold text-white transition-all hover:opacity-90"
-          >
-            + Dodaj
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title="Podopieczni"
+        primaryAction={{ label: '+ Dodaj', onClick: () => setIsAdding(true) }}
+        moreActions={[
+          { key: 'export', label: 'Eksport CSV', onSelect: exportBeneficiaries, hidden: !canManage },
+          { key: 'import', label: 'Import CSV', onSelect: () => setIsImporting(true), hidden: !canManage },
+        ]}
+      />
 
-      <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:items-center">
-        <input
-          type="text"
-          placeholder="Szukaj po nazwisku, adresie, telefonie..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="h-10 w-full rounded-lg border border-gray-200 bg-gray-50 px-4 text-sm font-medium outline-none focus:border-indigo-500 focus:bg-white lg:flex-1"
-        />
-        <select
-          value={filterGroup}
-          onChange={(e) => setFilterGroup(e.target.value === '' ? '' : Number(e.target.value))}
-          className="h-10 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm font-medium text-gray-600 outline-none focus:border-indigo-500 lg:w-auto lg:min-w-[150px]"
-        >
-          <option value="">Wszystkie grupy</option>
-          {groups?.map((g) => (
-            <option key={g.id} value={g.id}>
-              {g.name}
-            </option>
-          ))}
-        </select>
-        <select
-          value={filterBO}
-          onChange={(e) => setFilterBO(e.target.value as '' | 'yes' | 'no')}
-          className="h-10 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm font-medium text-gray-600 outline-none focus:border-indigo-500 lg:w-auto lg:min-w-[120px]"
-        >
-          <option value="">BO: Wszystkie</option>
-          <option value="yes">BO: TAK</option>
-          <option value="no">BO: NIE</option>
-        </select>
-      </div>
+      <FilterBar
+        search={{ value: search, onChange: setSearch, placeholder: 'Szukaj po nazwisku, adresie, telefonie...' }}
+        segmented={{
+          value: filters.status,
+          options: STATUS_SEGMENTS,
+          onChange: (value) => setValue('status', value),
+        }}
+        chips={chips}
+        onClearAll={clear}
+      >
+        <label className="block text-sm font-medium text-slate-700">
+          Grupa
+          <select value={filters.group} onChange={(e) => setValue('group', e.target.value)} className={filterSelectClass}>
+            <option value="">Wszystkie grupy</option>
+            {groups?.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-sm font-medium text-slate-700">
+          BO
+          <select value={filters.bo} onChange={(e) => setValue('bo', e.target.value)} className={filterSelectClass}>
+            <option value="">BO: Wszystkie</option>
+            <option value="yes">BO: TAK</option>
+            <option value="no">BO: NIE</option>
+          </select>
+        </label>
+      </FilterBar>
 
       <DataTable
         columns={columns}
@@ -143,30 +156,52 @@ const BeneficiariesPage: React.FC = () => {
         getRowKey={(b) => b.id}
         toggleSort={toggleSort}
         sortIcon={sortIcon}
+        onRowClick={(b) => setDetailsId(b.id)}
       />
 
       {details && (
-        <DetailModal
+        <Drawer
           title={details.full_name}
-          fields={beneficiaryDetailFields(details)}
-          valueClassName="text-gray-700"
-          onClose={() => setDetails(null)}
-          history={{
-            path: `v1/beneficiaries/${details.id}/audit`,
-            infoHistoryPath: `v1/beneficiaries/${details.id}/info-history`,
-            entityName: details.full_name,
-          }}
-          actions={[
+          onClose={() => setDetailsId(null)}
+          meta={
+            <>
+              <StatusBadge status={details.status} colorClass={beneficiaryStatusColor(details.status)} />
+              {details.group_name && <GroupNameCell value={details.group_name} color={details.group_color} />}
+            </>
+          }
+          tabs={[
             {
-              key: 'edit',
-              label: 'Edytuj',
-              hidden: !canManage,
-              onSelect: () => {
-                setEditing(details);
-                setDetails(null);
-              },
+              key: 'details',
+              label: 'Szczegóły',
+              content: (
+                <DetailFieldList
+                  fields={beneficiaryDetailFields(details).filter((f) => !DRAWER_HIDDEN_FIELDS.includes(f.label))}
+                />
+              ),
+            },
+            {
+              key: 'history',
+              label: 'Historia',
+              content: (
+                <HistoryPanel
+                  path={`v1/beneficiaries/${details.id}/audit`}
+                  infoHistoryPath={`v1/beneficiaries/${details.id}/info-history`}
+                  isOpen
+                />
+              ),
             },
           ]}
+          actions={
+            canManage && (
+              <button
+                type="button"
+                onClick={() => setEditing(details)}
+                className="min-h-10 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700"
+              >
+                Edytuj
+              </button>
+            )
+          }
         />
       )}
 

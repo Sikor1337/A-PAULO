@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import PageHeader from '@/components/layout/PageHeader';
 import PageShell from '@/components/layout/PageShell';
 import { useDepartureFields, useMyDepartureSurvey } from '@/hooks/useDepartures';
 import { parseApiError } from '@/lib/errors';
@@ -119,17 +120,14 @@ const MyDepartureSurveyPage = () => {
 
   return (
     <PageShell cardClassName="mx-auto min-h-[calc(100dvh-88px)] max-w-3xl rounded-xl bg-white p-4 shadow-lg sm:p-8 lg:min-h-[calc(100dvh-48px)]">
-      <header className="mb-8 border-b pb-5">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-600">
-          {isAdminPreview ? 'Panel administratora' : 'Moje konto'}
-        </p>
-        <h1 className="mt-2 text-2xl font-bold text-gray-900">Ankieta odejścia</h1>
-        <p className="mt-2 text-sm text-gray-500">
-          {isAdminPreview
+      <PageHeader
+        title="Ankieta odejścia"
+        description={
+          isAdminPreview
             ? 'Podgląd formularza widocznego dla wolontariusza.'
-            : 'Wypełnij ankietę przed zakończeniem wolontariatu.'}
-        </p>
-      </header>
+            : 'Wypełnij ankietę przed zakończeniem wolontariatu.'
+        }
+      />
 
       {isLoading ? (
         <p className="py-12 text-center text-gray-500">Ładowanie ankiety…</p>

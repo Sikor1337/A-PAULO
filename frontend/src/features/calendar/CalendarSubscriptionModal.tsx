@@ -36,7 +36,7 @@ const CalendarSubscriptionModal = ({ onClose }: { onClose: () => void }) => {
       {feedUrl && (
         <div className="mt-4 flex flex-col gap-2 rounded-xl bg-gray-100 p-3 sm:flex-row sm:items-center">
           <code className="min-w-0 flex-1 break-all text-xs text-gray-800">{feedUrl}</code>
-          <button type="button" onClick={copy} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white">{copied ? 'Skopiowano' : 'Kopiuj'}</button>
+          <button type="button" onClick={copy} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white">{copied ? 'Skopiowano' : 'Kopiuj'}</button>
         </div>
       )}
       {status.data?.has_active_token && !feedUrl && (

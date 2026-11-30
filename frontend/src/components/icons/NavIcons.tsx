@@ -1,6 +1,6 @@
 import type { SVGProps } from 'react';
 
-/** Minimal 24px outline icon set (stroke = currentColor) so the mock-up needs no icon dependency. */
+/** Minimal 24px outline icon set (stroke = currentColor) so the app needs no icon dependency. */
 const PATHS = {
   home: 'M3 11.5 12 4l9 7.5M5 10v10h5v-6h4v6h5V10',
   heart: 'M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9Z',
@@ -37,14 +37,14 @@ const PATHS = {
   externalLink: 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
 } as const;
 
-export type MockIconName = keyof typeof PATHS;
+export type NavIconName = keyof typeof PATHS;
 
-interface MockIconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
-  name: MockIconName;
+interface NavIconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
+  name: NavIconName;
   size?: number;
 }
 
-const MockIcon = ({ name, size = 20, ...rest }: MockIconProps) => (
+const NavIcon = ({ name, size = 20, ...rest }: NavIconProps) => (
   <svg
     width={size}
     height={size}
@@ -61,4 +61,5 @@ const MockIcon = ({ name, size = 20, ...rest }: MockIconProps) => (
   </svg>
 );
 
-export default MockIcon;
+export { NavIcon };
+export default NavIcon;

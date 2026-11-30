@@ -43,7 +43,7 @@ const BeneficiaryApplicationPage = () => {
             <p className="text-sm text-gray-500"><span className="font-bold text-rose-600">*</span> Pola wymagane</p>
             {formQuery.data.fields.map((field) => <div key={field.id} className="text-sm font-bold text-gray-800"><label htmlFor={`public-survey-${field.key}`}>{field.label} {field.required && <span className="text-rose-600">*</span>}</label><PublicSurveyField field={field} value={answers[field.key]} onChange={(value) => setAnswers((current) => ({ ...current, [field.key]: value }))} /></div>)}
             {submit.isError && <p className="rounded-lg bg-rose-50 p-4 text-sm text-rose-700">{parseApiError(submit.error, 'Nie udało się wysłać zgłoszenia.')}</p>}
-            <button disabled={submit.isPending} className="min-h-12 w-full rounded-xl bg-emerald-600 px-6 font-bold text-white hover:bg-emerald-700 disabled:opacity-50">{submit.isPending ? 'Wysyłanie…' : 'Wyślij zgłoszenie'}</button>
+            <button disabled={submit.isPending} className="min-h-12 w-full rounded-xl bg-indigo-600 px-6 font-bold text-white hover:bg-indigo-700 disabled:opacity-50">{submit.isPending ? 'Wysyłanie…' : 'Wyślij zgłoszenie'}</button>
           </form>
         )}
       </section>

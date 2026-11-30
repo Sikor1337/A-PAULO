@@ -46,7 +46,7 @@ Pliki mają front-matter: `id`, `status` (`current` / `archived`), `type`, `scop
 | Dokument | Zakres |
 |---|---|
 | [architektura](./technical/frontend/frontend-architecture.md) | stan serwerowy, sesja, zimny start backendu, responsywność, ankiety |
-| [review układu UI](./technical/frontend/ui-layout-review.md) | nawigacja, okna i modale, układ ekranów — wnioski i propozycja (makieta: trasa `/ui-mockup`) |
+| [review układu UI](./technical/frontend/ui-layout-review.md) | nawigacja, okna i modale, układ ekranów — wnioski i wdrożony układ |
 
 ## Decyzje (`decisions/`)
 
@@ -55,7 +55,7 @@ w dokumentach technicznych.
 
 | Zakres | Wpisy |
 |---|---|
-| ADR (techniczne) | [decisions/adr/](./decisions/adr/) — 0001–0006: architektura i stos backendu, autoryzacja, audyt, feed iCalendar, formularze rekrutacji, wersjonowana historia informacji |
+| ADR (techniczne) | [decisions/adr/](./decisions/adr/) — 0001–0007: architektura i stos backendu, autoryzacja, audyt, feed iCalendar, formularze rekrutacji, wersjonowana historia informacji, układ UI frontendu |
 | BDR (biznesowe) | [decisions/bdr/](./decisions/bdr/) — 0001–0004: grupy zamiast ról, obieg kart BO, edycja in-place i need-to-know, decyzje z review |
 
 ## Archiwum (`archive/`)

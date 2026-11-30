@@ -17,7 +17,7 @@ const SubmissionList = ({ submissions, isLoading, emptyText, onSelect, actions }
 
   return (
     <div className="overflow-hidden rounded-xl border border-gray-200">
-      <div className="hidden grid-cols-[1.4fr_1.5fr_1fr_1fr_auto] gap-4 bg-[#1e2330] px-4 py-3 text-xs font-bold uppercase text-white md:grid">
+      <div className="hidden grid-cols-[1.4fr_1.5fr_1fr_1fr_auto] gap-4 border-b border-slate-200 bg-slate-100 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-700 md:grid">
         <span>Kandydat</span><span>Kontakt</span><span>Data</span><span>Status</span><span>Akcje</span>
       </div>
       <div className="divide-y divide-gray-100">

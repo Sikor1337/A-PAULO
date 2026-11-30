@@ -14,10 +14,10 @@ interface AppDialogProviderProps {
 }
 
 const toneClasses: Record<NotificationTone, { card: string; icon: string; symbol: string }> = {
-  success: { card: 'border-emerald-200 bg-emerald-50 text-emerald-950', icon: 'bg-emerald-600', symbol: '✓' },
+  success: { card: 'border-emerald-200 bg-emerald-50 text-emerald-950', icon: 'bg-green-600', symbol: '✓' },
   error: { card: 'border-rose-200 bg-rose-50 text-rose-950', icon: 'bg-rose-600', symbol: '!' },
   warning: { card: 'border-amber-200 bg-amber-50 text-amber-950', icon: 'bg-amber-500', symbol: '!' },
-  info: { card: 'border-blue-200 bg-blue-50 text-blue-950', icon: 'bg-blue-600', symbol: 'i' },
+  info: { card: 'border-blue-200 bg-blue-50 text-blue-950', icon: 'bg-sky-600', symbol: 'i' },
 };
 
 const Notification = ({ item, onClose }: { item: NotificationRequest; onClose: () => void }) => {
@@ -128,7 +128,7 @@ const AppDialogProvider = ({ children }: AppDialogProviderProps) => {
             }}
           >
             <div className="mb-5 flex items-start gap-4">
-              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl font-black text-white ${destructive ? 'bg-rose-600' : 'bg-blue-600'}`} aria-hidden="true">
+              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl font-black text-white ${destructive ? 'bg-rose-600' : 'bg-indigo-600'}`} aria-hidden="true">
                 {active.kind === 'prompt' ? '✎' : destructive ? '!' : '?'}
               </span>
               <div>
@@ -160,7 +160,7 @@ const AppDialogProvider = ({ children }: AppDialogProviderProps) => {
                 ref={primaryActionRef}
                 type="submit"
                 disabled={active.kind === 'prompt' && Boolean(active.options.required) && !promptValue.trim()}
-                className={`rounded-lg px-4 py-2.5 text-sm font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-50 ${destructive ? 'bg-rose-600 hover:bg-rose-700' : 'bg-blue-600 hover:bg-blue-700'}`}
+                className={`rounded-lg px-4 py-2.5 text-sm font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-50 ${destructive ? 'bg-rose-600 hover:bg-rose-700' : 'bg-indigo-600 hover:bg-indigo-700'}`}
               >
                 {labels.confirm}
               </button>

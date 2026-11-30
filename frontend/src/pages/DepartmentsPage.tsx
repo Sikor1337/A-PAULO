@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import PageHeader from '@/components/layout/PageHeader';
 import PageShell from '@/components/layout/PageShell';
 import DepartmentFormModal from '@/features/departments/DepartmentFormModal';
 import DepartmentInventoryModal from '@/features/departments/DepartmentInventoryModal';
@@ -132,38 +133,22 @@ const DepartmentsPage: React.FC = () => {
 
   return (
     <PageShell>
-      <div className="mb-6 flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <span className="text-2xl">🗂️</span>
-          <h1 className="text-xl font-bold uppercase text-gray-900">Działy</h1>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-gray-200 px-3 text-sm font-bold text-gray-600">
-            <input
-              type="checkbox"
-              checked={showArchived}
-              onChange={(event) => setShowArchived(event.target.checked)}
-            />
-            Pokaż zarchiwizowane
-          </label>
-          {canManage && (
-            <button
-              type="button"
-              onClick={() => setIsAdding(true)}
-              className="flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#10b981] px-6 py-2 text-sm font-bold text-white hover:opacity-90"
-            >
-              + Dodaj dział
-            </button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title="Działy"
+        primaryAction={{ label: '+ Dodaj dział', onClick: () => setIsAdding(true), hidden: !canManage }}
+      />
+
+      <label className="mb-4 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700">
+        <input type="checkbox" checked={showArchived} onChange={(event) => setShowArchived(event.target.checked)} />
+        Pokaż zarchiwizowane
+      </label>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
         <nav className="space-y-1 lg:border-r lg:pr-4" aria-label="Lista działów">
           {isLoading ? (
-            <p className="p-4 text-sm font-medium text-gray-400">Ładowanie...</p>
+            <p className="p-4 text-sm font-medium text-slate-600">Ładowanie...</p>
           ) : !departments?.length ? (
-            <p className="p-4 text-sm font-medium text-gray-400">Brak działów</p>
+            <p className="p-4 text-sm font-medium text-slate-600">Brak działów</p>
           ) : (
             departments.map((department) => (
               <button
@@ -182,11 +167,11 @@ const DepartmentsPage: React.FC = () => {
                 <span className="w-6 shrink-0 text-center">{department.icon || '🗂️'}</span>
                 <span className="min-w-0 flex-1 truncate text-sm">{department.name}</span>
                 {department.is_archived && (
-                  <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-bold text-gray-500">
+                  <span className="rounded bg-gray-100 px-1.5 py-0.5 text-xs font-bold text-gray-500">
                     ARCH.
                   </span>
                 )}
-                <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-bold text-gray-500">
+                <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-bold text-gray-500">
                   {department.member_count}
                 </span>
               </button>
@@ -196,7 +181,7 @@ const DepartmentsPage: React.FC = () => {
 
         <div>
           {detailQuery.isLoading ? (
-            <p className="p-8 text-center text-sm font-medium text-gray-400">Ładowanie działu...</p>
+            <p className="p-8 text-center text-sm font-medium text-slate-600">Ładowanie działu...</p>
           ) : detailQuery.isError ? (
             <div className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-center">
               <p className="text-sm font-semibold text-rose-700">
@@ -211,7 +196,7 @@ const DepartmentsPage: React.FC = () => {
               </button>
             </div>
           ) : !detail ? (
-            <p className="p-8 text-center text-sm font-medium text-gray-400">Wybierz dział z listy</p>
+            <p className="p-8 text-center text-sm font-medium text-slate-600">Wybierz dział z listy</p>
           ) : (
             <>
               <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -220,7 +205,7 @@ const DepartmentsPage: React.FC = () => {
                     <span>{detail.icon || '🗂️'}</span>
                     {detail.name}
                     {detail.is_archived && (
-                      <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700">
+                      <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-700">
                         ZARCHIWIZOWANY
                       </span>
                     )}
@@ -340,7 +325,7 @@ const DepartmentsPage: React.FC = () => {
                         type="button"
                         disabled={newMemberId === '' || addMember.isPending}
                         onClick={submitNewMember}
-                        className="min-h-10 rounded-lg bg-[#10b981] px-4 text-sm font-bold text-white hover:opacity-90 disabled:bg-gray-100 disabled:text-gray-300"
+                        className="min-h-10 rounded-lg bg-indigo-600 px-4 text-sm font-bold text-white hover:opacity-90 disabled:bg-gray-100 disabled:text-gray-300"
                       >
                         {addMember.isPending ? 'Dodawanie...' : '+ Dodaj członka'}
                       </button>
@@ -348,39 +333,39 @@ const DepartmentsPage: React.FC = () => {
                   )}
 
                   {detail.members.length === 0 ? (
-                    <p className="rounded-lg border border-gray-200 p-8 text-center text-sm font-medium text-gray-400">
+                    <p className="rounded-lg border border-gray-200 p-8 text-center text-sm font-medium text-slate-600">
                       Ten dział nie ma jeszcze członków
                     </p>
                   ) : (
-                    <div className="overflow-x-auto rounded-lg border border-gray-200">
+                    <div className="overflow-x-auto rounded-xl border border-slate-300 shadow-sm">
                       <table className="w-full min-w-[520px] border-collapse text-left text-sm">
-                        <thead>
-                          <tr className="bg-[#1e2330] text-[10px] font-bold uppercase tracking-widest text-white">
-                            <th className="px-3 py-3">Imię i nazwisko</th>
-                            <th className="px-3 py-3">Email</th>
-                            <th className="px-3 py-3">Status</th>
-                            <th className="px-3 py-3">W dziale od</th>
-                            {canManage && <th className="px-3 py-3 text-center">Akcje</th>}
+                        <thead className="[&_th]:border-b [&_th]:border-slate-300">
+                          <tr className="border-b border-slate-200 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-700">
+                            <th className="px-3 py-2">Imię i nazwisko</th>
+                            <th className="px-3 py-2">Email</th>
+                            <th className="px-3 py-2">Status</th>
+                            <th className="px-3 py-2">W dziale od</th>
+                            {canManage && <th className="px-3 py-2 text-center">Akcje</th>}
                           </tr>
                         </thead>
                         <tbody>
                           {detail.members.map((member) => (
                             <tr key={member.id} className="border-b border-gray-100 last:border-0 hover:bg-amber-50/40">
-                              <td className="px-3 py-3 font-bold text-gray-900">
+                              <td className="px-3 py-2 font-bold text-gray-900">
                                 <span className="flex items-center gap-2">
                                   {member.full_name}
                                   {member.membership_status === 'PENDING' && (
-                                    <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">
+                                    <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-700">
                                       OCZEKUJE
                                     </span>
                                   )}
                                 </span>
                               </td>
-                              <td className="px-3 py-3 font-medium text-gray-600">{member.email}</td>
-                              <td className="px-3 py-3 font-semibold text-gray-600">{member.status}</td>
-                              <td className="px-3 py-3 font-medium text-gray-500">{formatDate(member.created_at)}</td>
+                              <td className="px-3 py-2 font-medium text-gray-600">{member.email}</td>
+                              <td className="px-3 py-2 font-semibold text-gray-600">{member.status}</td>
+                              <td className="px-3 py-2 font-medium text-gray-500">{formatDate(member.created_at)}</td>
                               {canManage && (
-                                <td className="px-3 py-3 text-center">
+                                <td className="px-3 py-2 text-center">
                                   <div className="flex justify-center">
                                     <RowActionsMenu
                                       actions={[
@@ -439,7 +424,7 @@ const DepartmentsPage: React.FC = () => {
                       Nie masz uprawnienia do przeglądania zadań.
                     </p>
                   ) : taskQuery.isLoading ? (
-                    <p className="rounded-lg border p-8 text-center text-sm text-gray-400">Ładowanie...</p>
+                    <p className="rounded-lg border p-8 text-center text-sm text-slate-600">Ładowanie...</p>
                   ) : taskQuery.isError ? (
                     <div className="rounded-lg border border-rose-200 bg-rose-50 p-6 text-center">
                       <p className="text-sm font-semibold text-rose-700">
@@ -454,7 +439,7 @@ const DepartmentsPage: React.FC = () => {
                       </button>
                     </div>
                   ) : !taskQuery.data?.length ? (
-                    <p className="rounded-lg border p-8 text-center text-sm text-gray-400">Brak zadań w tym dziale</p>
+                    <p className="rounded-lg border p-8 text-center text-sm text-slate-600">Brak zadań w tym dziale</p>
                   ) : (
                     <div className="space-y-3">
                       {taskQuery.data.map((task) => (
@@ -466,7 +451,7 @@ const DepartmentsPage: React.FC = () => {
                                 {task.due_date ? `Termin: ${formatDate(task.due_date)}` : 'Bez terminu'}
                               </p>
                             </div>
-                            <span className={`rounded px-2 py-1 text-[11px] font-bold ${STATUS_STYLES[task.status]}`}>
+                            <span className={`rounded px-2 py-1 text-xs font-bold ${STATUS_STYLES[task.status]}`}>
                               {statusLabel(task.status)}
                             </span>
                           </div>
@@ -494,14 +479,14 @@ const DepartmentsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setInventoryModalItem(null)}
-                        className="rounded-lg bg-[#10b981] px-4 py-2 text-sm font-bold text-white hover:opacity-90"
+                        className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:opacity-90"
                       >
                         + Dodaj przedmiot
                       </button>
                     </div>
                   )}
                   {inventoryQuery.isLoading ? (
-                    <p className="rounded-lg border p-8 text-center text-sm text-gray-400">Ładowanie...</p>
+                    <p className="rounded-lg border p-8 text-center text-sm text-slate-600">Ładowanie...</p>
                   ) : inventoryQuery.isError ? (
                     <div className="rounded-lg border border-rose-200 bg-rose-50 p-6 text-center">
                       <p className="text-sm font-semibold text-rose-700">
@@ -516,31 +501,31 @@ const DepartmentsPage: React.FC = () => {
                       </button>
                     </div>
                   ) : !inventoryQuery.data?.length ? (
-                    <p className="rounded-lg border p-8 text-center text-sm text-gray-400">Magazyn jest pusty</p>
+                    <p className="rounded-lg border p-8 text-center text-sm text-slate-600">Magazyn jest pusty</p>
                   ) : (
-                    <div className="overflow-x-auto rounded-lg border border-gray-200">
+                    <div className="overflow-x-auto rounded-xl border border-slate-300 shadow-sm">
                       <table className="w-full min-w-[720px] border-collapse text-left text-sm">
-                        <thead>
-                          <tr className="bg-[#1e2330] text-[10px] font-bold uppercase tracking-widest text-white">
-                            <th className="px-3 py-3">Nazwa przedmiotu</th>
-                            <th className="px-3 py-3">Miejsce znajdowania</th>
-                            <th className="px-3 py-3">Wziął</th>
-                            <th className="px-3 py-3">Data pobrania</th>
-                            <th className="px-3 py-3 text-center">Akcje</th>
+                        <thead className="[&_th]:border-b [&_th]:border-slate-300">
+                          <tr className="border-b border-slate-200 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-700">
+                            <th className="px-3 py-2">Nazwa przedmiotu</th>
+                            <th className="px-3 py-2">Miejsce znajdowania</th>
+                            <th className="px-3 py-2">Wziął</th>
+                            <th className="px-3 py-2">Data pobrania</th>
+                            <th className="px-3 py-2 text-center">Akcje</th>
                           </tr>
                         </thead>
                         <tbody>
                           {inventoryQuery.data.map((item) => (
                             <tr key={item.id} className="border-b border-gray-100 last:border-0">
-                              <td className="px-3 py-3 font-bold text-gray-900">{item.name}</td>
-                              <td className="px-3 py-3 text-gray-600">{item.location}</td>
-                              <td className="px-3 py-3 text-gray-600">
+                              <td className="px-3 py-2 font-bold text-gray-900">{item.name}</td>
+                              <td className="px-3 py-2 text-gray-600">{item.location}</td>
+                              <td className="px-3 py-2 text-gray-600">
                                 {item.borrowed_by_volunteer_name ?? '—'}
                               </td>
-                              <td className="px-3 py-3 text-gray-500">
+                              <td className="px-3 py-2 text-gray-500">
                                 {item.borrowed_at ? formatDate(item.borrowed_at) : '—'}
                               </td>
-                              <td className="px-3 py-3 text-center">
+                              <td className="px-3 py-2 text-center">
                                 <div className="flex justify-center">
                                   <RowActionsMenu
                                     actions={[

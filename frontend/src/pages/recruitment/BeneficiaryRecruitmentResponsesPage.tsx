@@ -40,7 +40,7 @@ const BeneficiaryRecruitmentResponsesPage = () => {
         actions={canManage ? (record) => {
           const submission = record.source;
           if (submission.status === 'NEW') return <>
-            <button type="button" onClick={async () => { if (await appDialog.confirm(`Utworzyć podopiecznego z danych ${submission.full_name}?`, { title: 'Utwórz podopiecznego', confirmLabel: 'Utwórz' })) query.createBeneficiary.mutate(submission.id); }} className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white">Utwórz podopiecznego</button>
+            <button type="button" onClick={async () => { if (await appDialog.confirm(`Utworzyć podopiecznego z danych ${submission.full_name}?`, { title: 'Utwórz podopiecznego', confirmLabel: 'Utwórz' })) query.createBeneficiary.mutate(submission.id); }} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white">Utwórz podopiecznego</button>
             <button type="button" onClick={async () => { const comment = await appDialog.prompt('Powód odrzucenia (opcjonalnie):', { title: 'Odrzuć zgłoszenie', confirmLabel: 'Odrzuć', tone: 'warning' }); if (comment !== null) query.reject.mutate({ id: submission.id, comment }); }} className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">Odrzuć</button>
           </>;
           return <>

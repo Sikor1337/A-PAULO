@@ -149,7 +149,7 @@ const RecruitmentApplicationPage = ({ accessToken }: RecruitmentApplicationPageP
             ))}
             {submit.isError && <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{parseApiError(submit.error, 'Nie udało się wysłać formularza.')}</div>}
             <div className="border-t pt-6">
-              <button disabled={submit.isPending} className="min-h-12 w-full rounded-xl bg-emerald-600 px-6 font-bold text-white transition hover:bg-emerald-700 disabled:opacity-50">{submit.isPending ? 'Wysyłanie…' : 'Wyślij zgłoszenie'}</button>
+              <button disabled={submit.isPending} className="min-h-12 w-full rounded-xl bg-indigo-600 px-6 font-bold text-white transition hover:bg-indigo-700 disabled:opacity-50">{submit.isPending ? 'Wysyłanie…' : 'Wyślij zgłoszenie'}</button>
             </div>
           </form>
         )}

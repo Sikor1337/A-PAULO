@@ -189,7 +189,7 @@ const TaskFormModal = ({ task, initialEventId = null, onClose, onSave, isPending
           <button
             type="submit"
             disabled={isPending || !title.trim() || departmentId === ''}
-            className="min-h-10 rounded-lg bg-[#10b981] px-6 py-2 text-sm font-bold text-white transition-all hover:opacity-90 disabled:bg-gray-100 disabled:text-gray-300"
+            className="min-h-10 rounded-lg bg-indigo-600 px-6 py-2 text-sm font-bold text-white transition-all hover:opacity-90 disabled:bg-gray-100 disabled:text-gray-300"
           >
             {isPending ? 'Zapisywanie...' : 'Zapisz'}
           </button>
