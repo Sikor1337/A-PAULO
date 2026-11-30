@@ -120,7 +120,7 @@ function DataTable<T>({
         )}
       </div>
 
-      <div className="hidden max-h-[calc(100dvh-14rem)] overflow-auto rounded-xl border border-slate-300 bg-white shadow-sm md:block">
+      <div className="hidden max-h-[calc(100dvh-17rem)] overflow-auto rounded-xl border border-slate-300 bg-white shadow-sm md:block">
         <table className="w-full min-w-[760px] border-collapse text-left">
           <thead className="sticky top-0 z-10 [&_th]:border-b [&_th]:border-slate-300">
             <tr className="sticky top-0 z-10 border-b border-slate-200 bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-700">
