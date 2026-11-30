@@ -24,6 +24,7 @@ import TasksPage from './pages/TasksPage';
 import ProfilePage from './pages/ProfilePage';
 import MyDepartureSurveyPage from './pages/MyDepartureSurveyPage';
 import SettingsPage from './pages/SettingsPage';
+import UiMockupPage from './pages/mockup/UiMockupPage';
 import EventsPage from './pages/EventsPage';
 import PapCalendarPage from './pages/PapCalendarPage';
 import RecruitmentLayout from './pages/recruitment/RecruitmentLayout';
@@ -90,6 +91,8 @@ const router = createBrowserRouter(createRoutesFromElements(
   <Route element={<AppLayout />}>
     <Route path="/login" element={<LoginPage />} />
     <Route path="/register" element={<RegisterPage />} />
+    {/* Static design proposal (no API calls). Remove once the layout decision is made. */}
+    <Route path="/ui-mockup" element={<UiMockupPage />} />
     <Route path="/recrutation/:token" element={<RecruitmentEntryPage />} />
     <Route path="/beneficiary-application/:token" element={<BeneficiaryApplicationPage />} />
     <Route element={<ProtectedRoute allowedStatuses={['new_volunteer']} />}>

@@ -4,7 +4,7 @@ title: Mapa wiedzy — punkt wejścia do dokumentacji
 status: current
 type: reference
 scope: docs/knowledge-map
-last_reviewed: 2026-11-29
+last_reviewed: 2026-11-30
 ---
 
 # Mapa wiedzy — A-PAULO
@@ -22,7 +22,7 @@ Pliki mają front-matter: `id`, `status` (`current` / `archived`), `type`, `scop
 | Pierwszy kontakt | [wymagania biznesowe](./business/01_wymagania_biznesowe.md) → [architektura backendu](./technical/backend/01_backend-architecture.md) |
 | Zmiana w backendzie | architektura backendu → dokument modułu (niżej) |
 | Nowy/zmieniony endpoint | [kontrakt REST](./technical/backend/02_rest-api-contract.md) → [permissions](./technical/backend/03_permissions.md) |
-| Zmiana we frontendzie | [architektura frontendu](./technical/frontend/frontend-architecture.md) |
+| Zmiana we frontendzie | [architektura frontendu](./technical/frontend/frontend-architecture.md); zmiana układu/nawigacji → także [review układu UI](./technical/frontend/ui-layout-review.md) |
 
 ## Biznes
 
@@ -46,6 +46,7 @@ Pliki mają front-matter: `id`, `status` (`current` / `archived`), `type`, `scop
 | Dokument | Zakres |
 |---|---|
 | [architektura](./technical/frontend/frontend-architecture.md) | stan serwerowy, sesja, zimny start backendu, responsywność, ankiety |
+| [review układu UI](./technical/frontend/ui-layout-review.md) | nawigacja, okna i modale, układ ekranów — wnioski i propozycja (makieta: trasa `/ui-mockup`) |
 
 ## Decyzje (`decisions/`)
 
