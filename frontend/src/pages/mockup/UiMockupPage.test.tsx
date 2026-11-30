@@ -16,11 +16,19 @@ describe('UiMockupPage', () => {
 
   it('opens the details drawer from a table row and closes it', () => {
     renderPage();
-    fireEvent.click(screen.getByRole('button', { name: 'Podopieczni', pressed: false }));
     fireEvent.click(screen.getByText('Helena Bielska'));
     expect(screen.getByRole('dialog', { name: 'Szczegóły: Helena Bielska' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Zamknij panel' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('keeps recruitment as it is today and has no global search', () => {
+    renderPage();
+    expect(screen.queryByRole('button', { name: 'Szukaj w całej aplikacji' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Rekrutacja', pressed: false }));
+    fireEvent.click(screen.getByRole('button', { name: 'Wdrażanie' }));
+    expect(screen.getByRole('button', { name: '3.1 Wdrażanie' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Główne sekcje rekrutacji' })).toBeInTheDocument();
   });
 
   it('toggles annotation badges', () => {

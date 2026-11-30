@@ -45,7 +45,10 @@ Review nie obejmuje ekranów publicznych (logowanie, rejestracja, ankiety kandyd
 
 ## 3. Wnioski i rekomendacje
 
-Numeracja odpowiada numerom adnotacji w makiecie. Priorytet: **P0** — szybka poprawka o dużym wpływie,
+Numeracja odpowiada numerom adnotacji w makiecie. **Decyzja właściciela produktu (2026-11-30):** rezygnujemy
+z propozycji „Pulpit jako «co wymaga mojej uwagi»” (Pulpit zostaje bez zmian), z globalnej wyszukiwarki w pasku
+górnym oraz z przebudowy nawigacji Rekrutacji (układ zostaje taki jak dziś; w makiecie pokazany bez zmian).
+Priorytet: **P0** — szybka poprawka o dużym wpływie,
 **P1** — wspólny komponent układu, **P2** — przebudowa ekranu.
 
 ### 1. Menu boczne (P1)
@@ -59,8 +62,8 @@ karcie, brak `aria-current`.
 
 **Propozycja.** Cztery sekcje według zadań: *Ludzie i opieka* (Podopieczni, Wolontariusze, Grupy, Karty BO),
 *Nabór* (Rekrutacja), *Organizacja* (Kalendarz, Działy, Zadania), *Administracja* (Ustawienia); Pulpit osobno
-na górze. Jeden zestaw ikon SVG, `NavLink`, `aria-current="page"`, liczniki „wymaga uwagi” przy Rekrutacji
-i Zadaniach. Akcje osobiste → menu konta (pkt 2).
+na górze. Jeden zestaw ikon SVG, `NavLink`, `aria-current="page"`, opcjonalnie liczniki otwartych pozycji przy
+Rekrutacji i Zadaniach. Akcje osobiste → menu konta (pkt 2).
 
 ### 2. Pasek górny (P1)
 
@@ -68,9 +71,9 @@ i Zadaniach. Akcje osobiste → menu konta (pkt 2).
 zamyka się przez `onMouseLeave` (`Sidebar.tsx:172`) — nie działa na dotyku i utrudnia obsługę klawiaturą.
 Mobilny nagłówek (`PageShell.tsx:31`) nie pokazuje tytułu ekranu ani konta.
 
-**Propozycja.** Stały pasek: okruszki „gdzie jestem” (desktop) lub tytuł (telefon), globalna wyszukiwarka
-(`Ctrl/⌘+K`: ekrany, osoby, grupy), pomoc, menu konta (Moje konto, Przewodnik, Zgłoś błąd, Ankieta odejścia,
-Wyloguj) zamykane kliknięciem poza nim i `Esc`.
+**Propozycja.** Stały pasek: okruszki „gdzie jestem” (desktop) lub tytuł (telefon) i menu konta (Moje konto,
+Przewodnik, Zgłoś błąd, Ankieta odejścia, Wyloguj) zamykane kliknięciem poza nim i `Esc`. Globalnej
+wyszukiwarki **nie dodajemy** (decyzja właściciela produktu).
 
 ### 3. Nagłówek strony (P0)
 
@@ -90,8 +93,8 @@ Użytkownik nie widzi, które filtry są aktywne; „Wyczyść” istnieje tylko
 nie są w adresie URL, więc nie da się wysłać linku do przefiltrowanego widoku (np. „podopieczni bez BO”).
 
 **Propozycja.** Wyszukiwarka + 1–2 najczęstsze filtry, reszta w popoverze „Filtry”. Aktywne filtry jako
-usuwalne chipy + „Wyczyść filtry”. Szybki przełącznik statusu (segmented: Obecni / Pozostali / Wszyscy) jako filtr widoczny na stałe. Stan filtrów w query string (`useSearchParams`) — dzięki temu kafelki
-Pulpitu mogą linkować do gotowych widoków.
+usuwalne chipy + „Wyczyść filtry”. Szybki przełącznik statusu (segmented: Obecni / Pozostali / Wszyscy) jako filtr widoczny na stałe. Stan filtrów w query string (`useSearchParams`) — dzięki temu można wysłać link do
+przefiltrowanego widoku (np. grupa w Kartach BO).
 
 ### 5. Tabele (P1)
 
@@ -124,21 +127,7 @@ nie ma przycisku „×”, a `DetailModal` ma. Wspólny `Modal.tsx` nie przechwy
 Dodatkowo: `HistoryButton` oprzeć na wspólnym `Modal`; do `Modal` dodać focus trap, `aria-labelledby`,
 przywrócenie fokusu i blokadę przewijania tła (wzorzec APG).
 
-### 7. Pulpit (P2)
-
-**Dziś.** Trzy kafelki z licznikami (Podopieczni, Wolontariusze, Grupy), powitanie adresem e-mail
-(`DashboardPage.tsx:23`), a użytkownik bez uprawnienia do danego modułu widzi `0` zamiast ukrytego kafelka
-(przy braku uprawnień zapytanie najpewniej kończy się błędem → `undefined` → `|| 0`; do potwierdzenia na koncie z ograniczonymi uprawnieniami). Pulpit nie odpowiada na pytanie „co mam dziś zrobić?”.
-
-**Propozycja.** Układ „wymaga uwagi → liczby → harmonogram”: (a) kolejka *Wymaga uwagi* (nowe zgłoszenia
-kandydatów, podopieczni bez wolontariusza, braki kart BO za okres, zadania z terminem) z jednym przyciskiem
-działania na wiersz; (b) kafelki KPI z kontekstem (zmiana, postęp) linkujące do przefiltrowanych list;
-(c) najbliższe wydarzenia i moje zadania. Kafelki i wiersze wg uprawnień, powitanie imieniem.
-*Uwaga wykonawcza:* kolejka wymaga agregatów po stronie API (dziś Pulpit liczy `length` pełnych list) —
-najlepiej jeden endpoint `GET /api/v1/dashboard/summary` filtrowany uprawnieniami; wymaga aktualizacji
-`02_rest-api-contract.md` i `03_permissions.md`.
-
-### 8. Grupy (P2)
+### 7. Grupy (P2)
 
 **Dziś.** `GroupsPage.tsx` (1230 linii) to jeden ekran w trzech trybach — podgląd, edycja, Karty BO —
 przełączanych przyciskami w nagłówku. Grupę wybiera się z rozwijanej listy obok H1; „Nowa grupa” i „Anuluj”
@@ -151,19 +140,7 @@ Zakładka Karty BO pokazuje macierz miesięcy i link „Otwórz archiwum kart BO
 — jedna implementacja zamiast dwóch. Na telefonie: lista → szczegóły z przyciskiem „Wszystkie grupy”.
 Przy okazji rozbić plik na `GroupList`, `GroupAssignments`, `GroupBoMatrix`, `GroupEditBar`.
 
-### 9. Rekrutacja (P2)
-
-**Dziś.** Trzy poziomy nawigacji jeden pod drugim (`RecruitmentLayout.tsx`): *Ankiety | Wdrażanie* →
-*Wolontariusze | Podopieczni | Odejścia* → *Edycja | Odpowiedzi*, a w widoku wdrażania jeszcze czwarty rząd
-przycisków z numeracją „3.1 Wdrażanie / 3.2 Wdrożeni / 3.3 Odrzuceni” (`RecruitmentOnboardingPage.tsx:11`).
-Konfiguracja ankiet (rzadka) i codzienna praca z kandydatami (częsta) leżą w tym samym menu.
-
-**Propozycja.** Jeden rząd zakładek zgodny z procesem, z licznikami: *Zgłoszenia → Wdrażanie → Wdrożeni →
-Odrzuceni*. Ankiety (edytor i odpowiedzi trzech rodzajów) jako menu „Ankiety” w nagłówku strony — to
-konfiguracja. Adresy URL i przekierowania wstecz zachować (patrz `App.tsx`). Przycisk „Wdroż” nieaktywny z
-wyjaśnieniem (`title`), dopóki kandydat nie ma 4 spotkań.
-
-### 10. Kalendarz (P2)
+### 8. Kalendarz (P2)
 
 **Dziś.** Dwie pozycje menu: „Kalendarz PAP” (iframe Google, `PapCalendarPage.tsx`) i „Wydarzenia” (własny
 kalendarz z dwoma rzędami kontrolek i trzema stale widocznymi selectami).
@@ -172,7 +149,7 @@ kalendarz z dwoma rzędami kontrolek i trzema stale widocznymi selectami).
 filtry w popoverze (chipy aktywnych), „Subskrybuj .ics” w menu „Więcej”. Stare adresy przekierować.
 Na telefonie domyślnie widok *Lista* (siatka miesiąca jest tam za ciasna).
 
-### 11. Telefon (P2)
+### 9. Telefon (P2)
 
 **Dziś.** Dobre: karty zamiast tabel, arkusze od dołu. Brakuje szybkiej nawigacji — każda zmiana ekranu
 wymaga otwarcia szuflady.
@@ -180,7 +157,7 @@ wymaga otwarcia szuflady.
 **Propozycja.** Dolny pasek z 4 najczęstszymi miejscami (Pulpit, Podopieczni, Grupy, Kalendarz) + „Więcej”
 (otwiera pełne menu). Panel szczegółów na całą wysokość. Cele dotykowe ≥ 44 px dla elementów nawigacji.
 
-### 12. Wygląd, kontrast, tokeny (P0)
+### 10. Wygląd, kontrast, tokeny (P0)
 
 **Dziś.**
 - Ciemna ramka `#1e2330` + biała karta w środku (`PageShell.tsx:12`) = podwójny kontener, który zabiera
@@ -201,7 +178,7 @@ błąd); treść na pełnej szerokości jasnego tła bez karty-w-ramce; najmniej
 
 ```
 ┌───────────────┬────────────────────────────────────────────────────────┐
-│ A-PAULO       │ Ludzie i opieka › Podopieczni     [Szukaj… Ctrl K] (AK)▾│  ← pasek górny (2)
+│ A-PAULO       │ Ludzie i opieka › Podopieczni                    (AK) ▾│  ← pasek górny (2)
 │               ├────────────────────────────────────────────────────────┤
 │ Pulpit        │ Podopieczni                     [Więcej ▾] [+ Dodaj]   │  ← PageHeader (3)
 │ LUDZIE        │ 112 obecnych · 128 wszystkich                          │
@@ -227,12 +204,11 @@ Kalendarz · Więcej), panel szczegółów na cały ekran.
 
 | Komponent | Odpowiada za | Zastępuje |
 |---|---|---|
-| `AppShell` (zamiast `PageShell`) | pasek górny, menu, obszar treści bez karty-w-ramce | `PageShell` + stopka w `Sidebar` |
+| `AppShell` (zamiast `PageShell`) | pasek górny (okruszki + menu konta), menu, obszar treści bez karty-w-ramce | `PageShell` + stopka w `Sidebar` |
 | `PageHeader` | tytuł, opis, akcja główna, menu „Więcej” | ręcznie składane nagłówki w każdej stronie |
 | `FilterBar` + `FilterChips` | wyszukiwanie, filtry, aktywne filtry, synchronizacja z URL | powielone `<select>` w stronach |
 | `Drawer` | panel boczny na desktopie / pełny ekran na telefonie, focus trap | `DetailModal`, część `FormModal`, `HistoryButton` |
 | `Badge` | status (tekst + kolor) | kolorowy tekst w `statusColors` |
-| `CommandPalette` (opcjonalnie) | `Ctrl+K` — przejście do ekranu / osoby | — |
 
 ## 5. Plan wdrożenia (kolejność od największego zysku do kosztu)
 
@@ -241,20 +217,19 @@ Kalendarz · Więcej), panel szczegółów na cały ekran.
 | **0 (P0)** | Tokeny kolorów i skala typografii; kontrast etykiet i przycisków „Anuluj”; usunięcie `!important` z `index.css`; `focus-visible`; `PageHeader` i jeden kolor akcji głównej | niskie, same klasy | S |
 | **1 (P1)** | `Modal`: focus trap + `aria-labelledby`; `HistoryButton` na `Modal`; `NavLink` w `Sidebar`; ikony SVG; nowy podział sekcji menu; scalenie „Kalendarz PAP” i „Wydarzenia” w menu | niskie; testy `ProtectedRoute`/`Sidebar` | M |
 | **2 (P1)** | `AppShell` z paskiem górnym i menu konta; `FilterBar` + chipy + URL; `Drawer` dla Podopiecznych i Wolontariuszy (kopiowany potem na Działy/Zadania) | średnie — dotyka każdej strony | M–L |
-| **3 (P2)** | Rekrutacja (jeden poziom zakładek); Grupy master–detail; Kalendarz z widokami; Pulpit „wymaga uwagi” (+ endpoint agregujący) | średnie; Pulpit wymaga zmian w API i docs | L |
-| **4 (P2)** | Dolny pasek na telefonie; `CommandPalette` | niskie | S–M |
+| **3 (P2)** | Grupy master–detail; Kalendarz z widokami (Rekrutacja i Pulpit bez zmian) | średnie | M–L |
+| **4 (P2)** | Dolny pasek na telefonie | niskie | S |
 
 Każdy etap powinien kończyć się `npm test`, `npm run lint` i `npm run build` oraz aktualizacją
-`frontend-architecture.md` (sekcja „Układ”). Zmiany kontraktu API (Pulpit) wymagają aktualizacji
-`02_rest-api-contract.md` i `03_permissions.md`.
+`frontend-architecture.md` (sekcja „Układ”). Żadna z propozycji nie zmienia kontraktu API.
 
 ## 6. Ograniczenia tego review
 
 - Oparte na lekturze kodu i makiecie; nie przeprowadzono testów z użytkownikami. Priorytety P1/P2 warto
-  zweryfikować na 3–5 koordynatorach (zadania: „znajdź podopiecznego bez wolontariusza”, „przyjmij kandydata
-  do wdrażania”, „sprawdź braki kart BO”).
+  zweryfikować na 3–5 koordynatorach (zadania: „znajdź podopiecznego bez wolontariusza”, „sprawdź braki kart BO”).
 - Brak danych o częstości użycia ekranów, więc kolejność pozycji menu jest oparta na typowym przepływie pracy
   koordynatora, nie na analityce.
-- Makieta nie obejmuje ekranów: Wolontariusze, Karty BO, Działy, Zadania, Ustawienia, Moje konto, Zgłoszenia
-  błędów — mają dostać ten sam szablon (nagłówek → filtry → lista → panel).
+- Makieta nie obejmuje ekranów: Pulpit (bez zmian), Wolontariusze, Karty BO, Działy, Zadania, Ustawienia, Moje konto,
+  Zgłoszenia błędów — mają dostać ten sam szablon (nagłówek → filtry → lista → panel). Rekrutacja jest pokazana
+  w obecnym układzie.
 - Liczba „58 miejsc z `text-[10px]`” to liczba linii w `frontend/src` (`grep`), nie przeliczenie elementów.

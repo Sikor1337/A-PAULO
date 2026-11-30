@@ -127,7 +127,8 @@ interface PageHeaderProps {
   title: string;
   description?: ReactNode;
   actions?: ReactNode;
-  note?: number;
+  /** Annotation number; `null` hides it (e.g. screens kept unchanged). */
+  note?: number | null;
 }
 
 /** Proposed shared page header (finding #3): sentence-case H1, one-line description, one primary action. Breadcrumbs live in the top bar. */
@@ -135,7 +136,7 @@ export const PageHeader = ({ title, description, actions, note = 3 }: PageHeader
   const { device } = useMock();
   return (
     <header className="relative flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-      <Note n={note} className={device === 'desktop' ? '-left-6 top-1.5' : '-top-3 left-0'} />
+      {note !== null && <Note n={note} className={device === 'desktop' ? '-left-6 top-1.5' : '-top-3 left-0'} />}
       <div className="min-w-0">
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
         {description && <p className="mt-1 text-sm text-slate-600">{description}</p>}
@@ -191,7 +192,7 @@ export const Segmented = <T extends string>({
 );
 
 export const SearchInput = ({ value, onChange, placeholder }: { value: string; onChange: (value: string) => void; placeholder: string }) => (
-  <label className="relative block min-w-0 flex-1 sm:max-w-sm">
+  <label className="relative block w-full min-w-0 sm:flex-1 sm:max-w-sm">
     <span className="sr-only">{placeholder}</span>
     <MockIcon name="search" size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
     <input

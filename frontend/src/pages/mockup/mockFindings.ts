@@ -23,9 +23,9 @@ export const findings: Finding[] = [
   {
     n: 2,
     area: 'Pasek górny',
-    title: 'Stały pasek górny: gdzie jestem, szukaj, pomoc, konto',
+    title: 'Stały pasek górny: gdzie jestem i menu konta',
     now: 'Na desktopie nie ma paska górnego. Konto, Przewodnik i Wyloguj ukryte są w stopce menu, a menu zamyka się dopiero po zjechaniu myszą (mouseleave) — nie działa na dotyku i jest kłopotliwe z klawiatury. Na telefonie pasek nie pokazuje tytułu ekranu.',
-    proposal: 'Pasek z okruszkami (gdzie jestem), globalną wyszukiwarką (Ctrl/⌘+K), pomocą i menu konta (Moje konto, Przewodnik, Zgłoś błąd, Ankieta odejścia, Wyloguj).',
+    proposal: 'Pasek z okruszkami (gdzie jestem) i menu konta (Moje konto, Przewodnik, Zgłoś błąd, Ankieta odejścia, Wyloguj) zamykanym kliknięciem poza nim i Esc. Bez globalnej wyszukiwarki.',
     priority: 'P1',
   },
   {
@@ -62,14 +62,6 @@ export const findings: Finding[] = [
   },
   {
     n: 7,
-    area: 'Pulpit',
-    title: 'Pulpit jako „co wymaga mojej uwagi”',
-    now: 'Trzy liczniki (Podopieczni, Wolontariusze, Grupy) bez kontekstu i bez trendu; powitanie używa adresu e-mail; użytkownik bez uprawnienia widzi „0” zamiast ukrytego kafelka. Brak odpowiedzi na pytanie „co mam dziś zrobić?”.',
-    proposal: 'Kolejka „Wymaga uwagi” (nowe zgłoszenia, podopieczni bez wolontariusza, braki kart BO, zadania z terminem), kafelki KPI prowadzące do przefiltrowanych list, najbliższe wydarzenia i moje zadania. Kafelki wg uprawnień.',
-    priority: 'P2',
-  },
-  {
-    n: 8,
     area: 'Grupy',
     title: 'Grupy: lista po lewej, szczegóły po prawej',
     now: 'Jeden ekran (1230 linii) w trzech trybach: podgląd, edycja i Karty BO — przełączanych przyciskami w nagłówku. Grupę wybiera się z rozwijanej listy w nagłówku obok H1. Karty BO są dostępne w dwóch miejscach (widok grupy i osobna strona).',
@@ -77,15 +69,7 @@ export const findings: Finding[] = [
     priority: 'P2',
   },
   {
-    n: 9,
-    area: 'Rekrutacja',
-    title: 'Jeden poziom zakładek zgodny z procesem',
-    now: 'Trzy poziomy nawigacji pod sobą: (Ankiety | Wdrażanie) → (Wolontariusze | Podopieczni | Odejścia) → (Edycja | Odpowiedzi). Etykiety z numeracją „3.1 Wdrażanie”, „3.2 Wdrożeni”. Konfiguracja ankiet i codzienna praca z kandydatami leżą w tym samym menu.',
-    proposal: 'Zakładki odpowiadające etapom: Zgłoszenia → Wdrażanie → Wdrożeni → Odrzuceni (z licznikami). Edytor i odpowiedzi ankiet jako osobne „Ankiety” w menu przy nagłówku — to konfiguracja, nie codzienna praca.',
-    priority: 'P2',
-  },
-  {
-    n: 10,
+    n: 8,
     area: 'Kalendarz',
     title: 'Jeden „Kalendarz” z widokami',
     now: 'Dwie pozycje w menu: „Kalendarz PAP” (iframe Google) i „Wydarzenia” (własny kalendarz). Nagłówek wydarzeń ma dwa rzędy kontrolek, w tym trzy selecty filtrów widoczne cały czas.',
@@ -93,7 +77,7 @@ export const findings: Finding[] = [
     priority: 'P2',
   },
   {
-    n: 11,
+    n: 9,
     area: 'Telefon',
     title: 'Dolny pasek nawigacji + pełnoekranowy panel',
     now: 'Tabele schodzą do kart i modale do arkusza od dołu — to dobre i warto zachować. Brakuje szybkiej nawigacji: każda zmiana ekranu wymaga otwarcia szuflady menu.',
@@ -101,7 +85,7 @@ export const findings: Finding[] = [
     priority: 'P2',
   },
   {
-    n: 12,
+    n: 10,
     area: 'Wygląd i dostępność',
     title: 'Tokeny, kontrast i skala typografii',
     now: 'Ciemna ramka + biała karta wewnątrz (podwójny kontener marnuje 24–48 px szerokości). 58 miejsc z tekstem 10 px; szary gray-400 na bieli ma kontrast ok. 2,5:1 (norma WCAG AA: 4,5:1). Przyciski główne w czterech odcieniach (#10b981, emerald-500, indigo-600, blue-600). Globalne `input { color: … !important }`.',

@@ -2,8 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import MockBeneficiaries from './MockBeneficiaries';
 import MockCalendar from './MockCalendar';
-import { MockBottomNav, MockPalette, MockSidebar, MockTopBar } from './MockChrome';
-import MockDashboard from './MockDashboard';
+import { MockBottomNav, MockSidebar, MockTopBar } from './MockChrome';
 import MockGroups from './MockGroups';
 import { PageHeader } from './MockPieces';
 import MockRecruitment from './MockRecruitment';
@@ -12,14 +11,14 @@ import type { MockDevice } from './mockContext';
 import { findings } from './mockFindings';
 import { allMockNavItems } from './mockNav';
 
-const IMPLEMENTED = ['dashboard', 'beneficiaries', 'groups', 'recruitment', 'calendar'] as const;
+const IMPLEMENTED = ['beneficiaries', 'groups', 'recruitment', 'calendar'] as const;
 const PRIORITY_STYLE = { P0: 'bg-rose-100 text-rose-800', P1: 'bg-amber-100 text-amber-900', P2: 'bg-sky-100 text-sky-800' } as const;
 
 const Placeholder = ({ screen }: { screen: string }) => {
   const label = allMockNavItems.find((item) => item.key === screen)?.label ?? screen;
   return (
     <div className="space-y-4">
-      <PageHeader title={label} description="Ten ekran korzysta z tego samego szablonu: nagłówek strony → pasek filtrów → lista → panel boczny." />
+      <PageHeader title={label} description={screen === 'dashboard' ? 'Pulpit zostaje bez zmian.' : 'Ten ekran korzysta z tego samego szablonu: nagłówek strony → pasek filtrów → lista → panel boczny.'} />
       <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-16 text-center text-sm text-slate-600">
         Poza zakresem makiety. Zobacz „Podopieczni”, „Grupy”, „Rekrutacja” i „Kalendarz”.
       </div>
@@ -30,10 +29,9 @@ const Placeholder = ({ screen }: { screen: string }) => {
 const initialDevice = (): MockDevice => (typeof window !== 'undefined' && window.innerWidth < 900 ? 'phone' : 'desktop');
 
 const UiMockupPage = () => {
-  const [screen, setScreen] = useState<string>('dashboard');
+  const [screen, setScreen] = useState<string>('beneficiaries');
   const [device, setDevice] = useState<MockDevice>(initialDevice);
   const [notes, setNotes] = useState(false);
-  const [paletteOpen, setPaletteOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [overlayRoot, setOverlayRoot] = useState<HTMLElement | null>(null);
 
@@ -44,15 +42,6 @@ const UiMockupPage = () => {
 
   useEffect(() => {
     document.title = 'Makieta interfejsu — A-PAULO';
-    const onKey = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        setPaletteOpen(true);
-      }
-      if (event.key === 'Escape') setPaletteOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   const context = useMemo(() => ({ notes, device, go, overlayRoot }), [notes, device, go, overlayRoot]);
@@ -60,7 +49,6 @@ const UiMockupPage = () => {
 
   const content = (() => {
     switch (screen) {
-      case 'dashboard': return <MockDashboard />;
       case 'beneficiaries': return <MockBeneficiaries />;
       case 'groups': return <MockGroups />;
       case 'recruitment': return <MockRecruitment />;
@@ -112,7 +100,7 @@ const UiMockupPage = () => {
             <div className={`relative flex h-[min(780px,calc(100dvh-9rem))] min-h-[560px] w-full overflow-hidden bg-slate-50 shadow-xl ring-1 ring-slate-300 ${phone ? 'max-w-[390px] rounded-[2rem] ring-4 ring-slate-800' : 'rounded-xl'}`}>
               {!phone && <div className="w-60 shrink-0"><MockSidebar active={screen} onSelect={go} /></div>}
               <div className="relative flex min-w-0 flex-1 flex-col">
-                <MockTopBar active={screen} onMenu={() => setDrawerOpen(true)} onSearch={() => setPaletteOpen(true)} />
+                <MockTopBar active={screen} onMenu={() => setDrawerOpen(true)} />
                 <main className="flex-1 overflow-y-auto" id="mock-main">
                   <div className={phone ? 'p-4' : 'mx-auto max-w-5xl p-6'}>{content}</div>
                 </main>
@@ -124,7 +112,6 @@ const UiMockupPage = () => {
                   <div className="h-full w-64 shadow-2xl" onClick={(event) => event.stopPropagation()}><MockSidebar active={screen} onSelect={go} /></div>
                 </div>
               )}
-              {paletteOpen && <MockPalette onClose={() => setPaletteOpen(false)} onSelect={go} />}
             </div>
           </div>
 

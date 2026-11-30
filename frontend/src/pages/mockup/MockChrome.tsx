@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useState } from 'react';
 import MockIcon from './MockIcon';
 import { Avatar, Note } from './MockPieces';
 import { useMock } from './mockContext';
@@ -52,8 +51,8 @@ export const MockSidebar = ({ active, onSelect }: { active: string; onSelect: (k
   </nav>
 );
 
-/** Top bar: breadcrumbs / title, global search, help and account menu (finding #2). */
-export const MockTopBar = ({ active, onMenu, onSearch }: { active: string; onMenu: () => void; onSearch: () => void }) => {
+/** Top bar: breadcrumbs / title and the account menu (finding #2). No global search — not wanted. */
+export const MockTopBar = ({ active, onMenu }: { active: string; onMenu: () => void }) => {
   const { device } = useMock();
   const [open, setOpen] = useState(false);
   const label = allMockNavItems.find((item) => item.key === active)?.label ?? '';
@@ -74,15 +73,6 @@ export const MockTopBar = ({ active, onMenu, onSearch }: { active: string; onMen
           <p className="truncate text-base font-semibold text-slate-900">{label}</p>
         )}
       </div>
-      <button
-        type="button"
-        onClick={onSearch}
-        className={`flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm text-slate-600 hover:bg-white ${device === 'desktop' ? 'w-64' : 'w-10 justify-center px-0'}`}
-        aria-label="Szukaj w całej aplikacji"
-      >
-        <MockIcon name="search" size={16} />
-        {device === 'desktop' && (<><span className="flex-1 text-left">Szukaj…</span><kbd className="rounded border border-slate-300 bg-white px-1.5 text-xs text-slate-600">Ctrl K</kbd></>)}
-      </button>
       <div className="relative">
         <button type="button" onClick={() => setOpen((value) => !value)} aria-haspopup="menu" aria-expanded={open} aria-label="Menu konta" className="flex min-h-10 items-center gap-2 rounded-lg px-1.5 hover:bg-slate-100">
           <Avatar name="Anna Kowalska" />
@@ -116,7 +106,7 @@ export const MockTopBar = ({ active, onMenu, onSearch }: { active: string; onMen
 /** Bottom navigation for phones (finding #11). */
 export const MockBottomNav = ({ active, onSelect, onMore }: { active: string; onSelect: (key: string) => void; onMore: () => void }) => (
   <nav aria-label="Szybka nawigacja" className="relative z-30 grid shrink-0 grid-cols-5 border-t border-slate-200 bg-white">
-    <Note n={11} className="-top-2 left-2" />
+    <Note n={9} className="-top-2 left-2" />
     {mockBottomNav.map((key) => {
       const item = allMockNavItems.find((entry) => entry.key === key)!;
       return (
@@ -132,45 +122,3 @@ export const MockBottomNav = ({ active, onSelect, onMore }: { active: string; on
     </button>
   </nav>
 );
-
-/** Ctrl+K palette; portalled into the device frame. */
-export const MockPalette = ({ onClose, onSelect }: { onClose: () => void; onSelect: (key: string) => void }) => {
-  const { overlayRoot } = useMock();
-  const [query, setQuery] = useState('');
-  const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => inputRef.current?.focus(), []);
-
-  const results = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase('pl');
-    const pages = allMockNavItems.filter((item) => !needle || item.label.toLocaleLowerCase('pl').includes(needle)).map((item) => ({ id: item.key, label: item.label, hint: 'Przejdź do', key: item.key }));
-    const people = ['Helena Bielska', 'Józef Czarnecki', 'Anna Kowalska', 'Piotr Nowak']
-      .filter((name) => needle && name.toLocaleLowerCase('pl').includes(needle))
-      .map((name) => ({ id: name, label: name, hint: 'Osoba', key: 'beneficiaries' }));
-    return [...pages, ...people];
-  }, [query]);
-
-  if (!overlayRoot) return null;
-  return createPortal(
-    <div className="absolute inset-0 z-40 flex items-start justify-center bg-slate-900/40 p-4 pt-16" onClick={onClose} role="presentation">
-      <div role="dialog" aria-modal="true" aria-label="Szukaj w aplikacji" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => { if (event.key === 'Escape') onClose(); }} className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
-        <div className="flex items-center gap-2 border-b border-slate-200 px-4">
-          <MockIcon name="search" size={18} className="text-slate-500" />
-          <input ref={inputRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Szukaj ekranu, osoby, grupy…" className="h-12 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-500" aria-label="Szukaj" />
-          <kbd className="rounded border border-slate-300 px-1.5 text-xs text-slate-600">Esc</kbd>
-        </div>
-        <ul className="max-h-72 overflow-y-auto py-1">
-          {results.length === 0 && <li className="px-4 py-6 text-center text-sm text-slate-600">Brak wyników.</li>}
-          {results.map((result) => (
-            <li key={result.id}>
-              <button type="button" onClick={() => { onSelect(result.key); onClose(); }} className="flex min-h-11 w-full items-center justify-between gap-3 px-4 text-left text-sm hover:bg-indigo-50">
-                <span className="font-medium text-slate-900">{result.label}</span>
-                <span className="text-xs text-slate-600">{result.hint}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>,
-    overlayRoot,
-  );
-};

@@ -41,7 +41,7 @@ const MockCalendar = () => {
       />
 
       <div className="relative flex flex-wrap items-center justify-between gap-3">
-        <Note n={10} className="-left-3 -top-3" />
+        <Note n={8} className="-left-3 -top-3" />
         <Segmented<CalendarView>
           label="Widok kalendarza"
           value={view}

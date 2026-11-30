@@ -19,7 +19,7 @@ const MockGroups = () => {
 
   const list = (
     <nav aria-label="Lista grup" className="relative space-y-1">
-      <Note n={8} className="-left-3 -top-3" />
+      <Note n={7} className="-left-3 -top-3" />
       {mockGroups.map((item) => (
         <button
           key={item.id}

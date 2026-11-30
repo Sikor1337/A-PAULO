@@ -79,16 +79,3 @@ export const mockEvents: MockEvent[] = [
   { day: 23, title: 'Wigilia Parafialna', tone: 'emerald' },
   { day: 24, title: 'Dzień wolny', tone: 'indigo' },
 ];
-
-export const mockAttention = [
-  { id: 'rec', tone: 'indigo', title: '2 nowe zgłoszenia kandydatów czekają na decyzję', hint: 'Najstarsze: 5 dni', to: 'recruitment', cta: 'Przejrzyj' },
-  { id: 'vol', tone: 'amber', title: '1 podopieczna bez przypisanego wolontariusza', hint: 'Stanisława Dąbrowska · Grupa Wola', to: 'beneficiaries', cta: 'Przypisz' },
-  { id: 'bo', tone: 'rose', title: '45 kart BO za listopad nie zostało jeszcze dodanych', hint: 'Termin: 17 grudnia', to: 'bo', cta: 'Zobacz braki' },
-  { id: 'task', tone: 'amber', title: '2 zadania z terminem w tym tygodniu', hint: 'Dział „Transport”, dział „Zbiórki”', to: 'tasks', cta: 'Otwórz zadania' },
-] as const;
-
-export const mockTasks = [
-  { id: 1, title: 'Zamówić paczki na Mikołajki', due: 'pt, 4 gru', done: false },
-  { id: 2, title: 'Potwierdzić transport dla grupy Praga', due: 'czw, 3 gru', done: false },
-  { id: 3, title: 'Uzupełnić listę wolontariuszy na Wigilię', due: 'pn, 14 gru', done: true },
-];
