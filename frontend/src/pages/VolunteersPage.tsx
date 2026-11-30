@@ -10,7 +10,6 @@ import { buildVolunteerColumns } from '@/features/volunteers/volunteerColumns';
 import { volunteerDetailFields } from '@/features/volunteers/volunteerDetail';
 import VolunteerFormModal from '@/features/volunteers/VolunteerFormModal';
 import CsvImportModal from '@/features/imports/CsvImportModal';
-import HistoryButton from '@/features/audit/HistoryButton';
 import { exportRowsToCsv } from '@/lib/csv';
 import type { Volunteer, VolunteerStatus } from '@/types';
 
@@ -145,28 +144,18 @@ const VolunteersPage: React.FC = () => {
           title={details.full_name}
           fields={volunteerDetailFields(details)}
           onClose={() => setDetails(null)}
-          footer={
-            <>
-              <HistoryButton
-                path={`v1/volunteers/${details.id}/audit`}
-                entityName={details.full_name}
-              />
-              {canManage && (
-                <button
-                  onClick={() => {
-                    setEditing(details);
-                    setDetails(null);
-                  }}
-                  className="rounded-md bg-[#6366f1] px-4 py-2 font-bold text-white hover:opacity-90"
-                >
-                  ✏️ Edytuj
-                </button>
-              )}
-              <button onClick={() => setDetails(null)} className="px-4 py-2 text-gray-400 font-bold">
-                Zamknij
-              </button>
-            </>
-          }
+          history={{ path: `v1/volunteers/${details.id}/audit`, entityName: details.full_name }}
+          actions={[
+            {
+              key: 'edit',
+              label: 'Edytuj',
+              hidden: !canManage,
+              onSelect: () => {
+                setEditing(details);
+                setDetails(null);
+              },
+            },
+          ]}
         />
       )}
 

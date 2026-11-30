@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { buildVolunteerColumns } from './volunteerColumns';
 import type { Volunteer } from '@/types';
@@ -53,15 +54,16 @@ describe('buildVolunteerColumns', () => {
 
   it('volunteerColumns allows delete for Nowy and Aktywny but not Były', () => {
     const actions = column('actions').render;
-    const buttonCount = (status: Volunteer['status']) => {
-      const { container, unmount } = render(<>{actions(volunteer({ status }))}</>);
-      const count = container.querySelectorAll('button').length;
+    const menuLabels = (status: Volunteer['status']) => {
+      const { unmount } = render(<QueryClientProvider client={new QueryClient()}>{actions(volunteer({ status }))}</QueryClientProvider>);
+      fireEvent.click(screen.getByRole('button', { name: 'Czynności' }));
+      const labels = screen.getAllByRole('menuitem').map((item) => item.textContent);
       unmount();
-      return count;
+      return labels;
     };
 
-    expect(buttonCount('Nowy')).toBe(2);
-    expect(buttonCount('Aktywny')).toBe(2);
-    expect(buttonCount('Były')).toBe(1);
+    expect(menuLabels('Nowy')).toEqual(['Historia', 'Edytuj', 'Usuń']);
+    expect(menuLabels('Aktywny')).toEqual(['Historia', 'Edytuj', 'Usuń']);
+    expect(menuLabels('Były')).toEqual(['Historia', 'Edytuj']);
   });
 });

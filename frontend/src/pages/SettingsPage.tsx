@@ -4,7 +4,7 @@ import DataTable from '@/components/ui/DataTable';
 import SecurityGroupsPanel from '@/features/settings/SecurityGroupsPanel';
 import UserFormModal from '@/features/settings/UserFormModal';
 import UserGroupsModal from '@/features/settings/UserGroupsModal';
-import HistoryButton from '@/features/audit/HistoryButton';
+import RowActionsMenu from '@/components/ui/RowActionsMenu';
 import { useMyPermissions, useSecurityGroups } from '@/hooks/usePermissions';
 import { useTableControls } from '@/hooks/useTableControls';
 import { useUsers } from '@/hooks/useUsers';
@@ -61,33 +61,26 @@ const SettingsPage = () => {
     {
       id: 'actions', header: 'Akcje', align: 'center',
       render: (user) => (
-        <div className="flex flex-wrap justify-center gap-2">
-          <HistoryButton
-            path={`v1/users/${user.id}/audit`}
-            entityName={`${user.first_name} ${user.last_name}`.trim() || user.email}
-            className="rounded bg-indigo-100 px-3 py-1.5 text-xs font-bold text-indigo-700"
-          />
-          {canManageSecurity && (
-            <button type="button" onClick={() => setGroupEditingUser(user)} className="rounded bg-slate-600 px-3 py-1.5 text-xs font-bold text-white">
-              Grupy
-            </button>
-          )}
-          {canManageUsers && (
-            <>
-              <button type="button" onClick={() => setEditing(user)} className="rounded bg-indigo-500 px-3 py-1.5 text-xs font-bold text-white">Edytuj</button>
-              <button
-                type="button"
-                disabled={user.id === currentUser?.id}
-                onClick={async () => {
-                  if (await appDialog.confirm(`Usunąć użytkownika ${user.email}?`, { title: 'Usuwanie użytkownika', confirmLabel: 'Usuń', tone: 'error' })) remove.mutate(user.id);
-                }}
-                className="rounded bg-rose-500 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-40"
-              >
-                Usuń
-              </button>
-            </>
-          )}
-        </div>
+        <RowActionsMenu
+          history={{
+            path: `v1/users/${user.id}/audit`,
+            entityName: `${user.first_name} ${user.last_name}`.trim() || user.email,
+          }}
+          actions={[
+            { key: 'groups', label: 'Grupy', hidden: !canManageSecurity, onSelect: () => setGroupEditingUser(user) },
+            { key: 'edit', label: 'Edytuj', hidden: !canManageUsers, onSelect: () => setEditing(user) },
+            {
+              key: 'delete',
+              label: 'Usuń',
+              tone: 'danger',
+              hidden: !canManageUsers,
+              disabled: user.id === currentUser?.id,
+              onSelect: async () => {
+                if (await appDialog.confirm(`Usunąć użytkownika ${user.email}?`, { title: 'Usuwanie użytkownika', confirmLabel: 'Usuń', tone: 'error' })) remove.mutate(user.id);
+              },
+            },
+          ]}
+        />
       ),
     },
   ];

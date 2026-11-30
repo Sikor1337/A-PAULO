@@ -12,6 +12,7 @@ import { volunteerDetailFields } from '@/features/volunteers/volunteerDetail';
 import { beneficiaryDetailFields } from '@/features/beneficiaries/beneficiaryDetail';
 import HistoryButton from '@/features/audit/HistoryButton';
 import { appDialog } from '@/lib/appDialog';
+import GroupColorDot from '@/components/ui/GroupColorDot';
 import { GROUP_COLOR_PALETTE } from '@/lib/groupColors';
 import { GROUP_TABLE_HEADERS } from '@/features/groups/groupTableColumns';
 import type {
@@ -58,6 +59,8 @@ const buildRowsFromDetail = (detail: GroupDetail): BeneficiaryRow[] =>
       ? b.volunteers.map((v) => ({ localId: newRowId(), volunteerId: v.id, isMain: v.is_main, volunteerInfo: v.volunteer_info }))
       : [emptyVolunteer()],
   }));
+
+const beneficiaryHistoryPath = (beneficiaryId: number) => `v1/beneficiaries/${beneficiaryId}/info-history`;
 
 const assignmentHistoryPath = (beneficiaryId: number, volunteerId: number) =>
   `v1/assignments/info-history?beneficiary=${beneficiaryId}&volunteer=${volunteerId}`;
@@ -429,6 +432,9 @@ const GroupsPage: React.FC = () => {
     );
   };
 
+  // While editing/creating, the bar follows the colour currently chosen in the form.
+  const headerColor = showForm ? formColor || null : (groupDetail?.color ?? null);
+
   const groupDropdown = (
     <div className="relative">
       <button
@@ -438,6 +444,7 @@ const GroupsPage: React.FC = () => {
         aria-haspopup="listbox"
         aria-expanded={groupDropdownOpen}
       >
+        {!isNewGroup && <GroupColorDot color={groups?.find((g) => g.id === selectedGroupId)?.color} />}
         <span className="truncate">{isNewGroup ? '—' : (groups?.find((g) => g.id === selectedGroupId)?.name ?? '—')}</span>
         <span className="shrink-0 text-gray-400">▾</span>
       </button>
@@ -455,10 +462,11 @@ const GroupsPage: React.FC = () => {
                 setSelectedGroupId(g.id);
                 setGroupDropdownOpen(false);
               }}
-              className={`w-full px-3 py-2 text-left text-xs font-bold transition-colors hover:bg-indigo-50 ${g.id === selectedGroupId ? 'bg-indigo-50 text-indigo-700' : 'text-gray-700'}`}
+              className={`flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-bold transition-colors hover:bg-indigo-50 ${g.id === selectedGroupId ? 'bg-indigo-50 text-indigo-700' : 'text-gray-700'}`}
               role="option"
               aria-selected={g.id === selectedGroupId}
             >
+              <GroupColorDot color={g.color} />
               {g.name}
             </button>
           ))}
@@ -470,6 +478,12 @@ const GroupsPage: React.FC = () => {
   return (
     <PageShell cardClassName={GROUPS_CARD}>
       {/* ── HEADER ── */}
+      <div
+        data-testid="group-color-bar"
+        aria-hidden="true"
+        className={`h-1 shrink-0 ${headerColor ? '' : 'bg-gray-100'}`}
+        style={headerColor ? { backgroundColor: headerColor } : undefined}
+      />
       <div className="flex shrink-0 flex-col gap-3 border-b px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-2xl">👥</span>
@@ -499,7 +513,6 @@ const GroupsPage: React.FC = () => {
             <HistoryButton
               path={`v1/groups/${selectedGroupId}/audit`}
               entityName={`Grupa: ${groupDetail?.name ?? ''}`}
-              className="min-h-9 rounded-lg bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-600 hover:bg-indigo-100"
             />
           )}
           {canManageGroups && !isNewGroup && !isEditing && (
@@ -527,10 +540,6 @@ const GroupsPage: React.FC = () => {
         <div className="flex-1 overflow-y-auto p-4 sm:p-6">
           <div className="mb-6 grid grid-cols-1 gap-4 sm:mb-8 sm:grid-cols-2 sm:gap-6">
             <div>
-              <p className="text-[10px] font-black uppercase text-gray-400 mb-1.5 ml-1">Nazwa Grupy</p>
-              <p className="h-10 flex items-center px-4 border border-gray-100 rounded-lg bg-gray-50 font-bold text-sm text-gray-800">{groupDetail.name}</p>
-            </div>
-            <div>
               <p className="text-[10px] font-black uppercase text-gray-400 mb-1.5 ml-1">Przewodnik</p>
               <p className="h-10 flex items-center px-4 border border-gray-100 rounded-lg bg-gray-50 font-bold text-sm text-gray-800">{groupDetail.leader_name || '—'}</p>
             </div>
@@ -552,7 +561,10 @@ const GroupsPage: React.FC = () => {
                     {b.full_name}
                   </button>
                   <p className="mb-1 text-xs font-black uppercase text-gray-400">{GROUP_TABLE_HEADERS[1]}</p>
-                  <p className="mb-3 text-sm text-gray-600">{b.current_info || '—'}</p>
+                  <div className="mb-3 flex items-center justify-between gap-2 text-sm text-gray-600">
+                    <span>{b.current_info || '—'}</span>
+                    <HistoryButton infoHistoryPath={beneficiaryHistoryPath(b.id)} entityName={b.full_name} />
+                  </div>
 
                   {b.volunteers.length === 0 ? (
                     <p className="rounded-md bg-gray-50 px-3 py-2 text-sm italic text-gray-400">Brak wolontariusza</p>
@@ -573,7 +585,6 @@ const GroupsPage: React.FC = () => {
                           <HistoryButton
                             infoHistoryPath={assignmentHistoryPath(b.id, v.id)}
                             entityName={`${b.full_name} / ${v.full_name}`}
-                            className="mt-2 rounded bg-blue-50 px-2 py-1 text-[10px] font-bold text-blue-700"
                           />
                         </div>
                       ))}
@@ -615,7 +626,12 @@ const GroupsPage: React.FC = () => {
                             {b.full_name}
                           </button>
                         </td>
-                        <td className="px-4 py-2.5 border-r border-gray-100 text-gray-600">{b.current_info || '—'}</td>
+                        <td className="px-4 py-2.5 border-r border-gray-100 text-gray-600">
+                          <div className="flex items-center justify-between gap-2">
+                            <span>{b.current_info || '—'}</span>
+                            <HistoryButton infoHistoryPath={beneficiaryHistoryPath(b.id)} entityName={b.full_name} />
+                          </div>
+                        </td>
                         <td className="px-4 py-2.5 border-r border-gray-100 text-gray-400 italic">—</td>
                         <td className="px-4 py-2.5 text-gray-400">—</td>
                       </tr>,
@@ -635,7 +651,10 @@ const GroupsPage: React.FC = () => {
                       )}
                       {vi === 0 && (
                         <td rowSpan={vols.length} className="px-4 py-2.5 border-r border-gray-200 align-middle text-gray-600">
-                          {b.current_info || '—'}
+                          <div className="flex items-center justify-between gap-2">
+                            <span>{b.current_info || '—'}</span>
+                            <HistoryButton infoHistoryPath={beneficiaryHistoryPath(b.id)} entityName={b.full_name} />
+                          </div>
                         </td>
                       )}
                       <td className="px-4 py-2.5 border-r border-gray-100">
@@ -654,7 +673,6 @@ const GroupsPage: React.FC = () => {
                           <HistoryButton
                             infoHistoryPath={assignmentHistoryPath(b.id, v.id)}
                             entityName={`${b.full_name} / ${v.full_name}`}
-                            className="shrink-0 rounded bg-blue-50 px-2 py-1 text-[10px] font-bold text-blue-700"
                           />
                         </div>
                       </td>
@@ -1194,16 +1212,11 @@ const GroupsPage: React.FC = () => {
           fields={beneficiaryDetailFields(detailBeneficiary)}
           valueClassName="text-gray-700"
           onClose={() => setDetailBeneficiary(null)}
-          footer={(
-            <>
-              <HistoryButton
-                path={`v1/beneficiaries/${detailBeneficiary.id}/audit`}
-                infoHistoryPath={`v1/beneficiaries/${detailBeneficiary.id}/info-history`}
-                entityName={detailBeneficiary.full_name}
-              />
-              <button type="button" onClick={() => setDetailBeneficiary(null)} className="px-4 py-2 font-bold text-gray-400">Zamknij</button>
-            </>
-          )}
+          history={{
+            path: `v1/beneficiaries/${detailBeneficiary.id}/audit`,
+            infoHistoryPath: `v1/beneficiaries/${detailBeneficiary.id}/info-history`,
+            entityName: detailBeneficiary.full_name,
+          }}
         />
       )}
       {detailVolunteer && (
@@ -1212,15 +1225,7 @@ const GroupsPage: React.FC = () => {
           tag={{ text: 'Wolontariusz', className: 'text-emerald-500' }}
           fields={volunteerDetailFields(detailVolunteer)}
           onClose={() => setDetailVolunteer(null)}
-          footer={(
-            <>
-              <HistoryButton
-                path={`v1/volunteers/${detailVolunteer.id}/audit`}
-                entityName={detailVolunteer.full_name}
-              />
-              <button type="button" onClick={() => setDetailVolunteer(null)} className="px-4 py-2 font-bold text-gray-400">Zamknij</button>
-            </>
-          )}
+          history={{ path: `v1/volunteers/${detailVolunteer.id}/audit`, entityName: detailVolunteer.full_name }}
         />
       )}
     </PageShell>

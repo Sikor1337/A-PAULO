@@ -11,7 +11,6 @@ import { buildBeneficiaryColumns } from '@/features/beneficiaries/beneficiaryCol
 import { beneficiaryDetailFields } from '@/features/beneficiaries/beneficiaryDetail';
 import BeneficiaryFormModal from '@/features/beneficiaries/BeneficiaryFormModal';
 import CsvImportModal from '@/features/imports/CsvImportModal';
-import HistoryButton from '@/features/audit/HistoryButton';
 import { exportRowsToCsv } from '@/lib/csv';
 import type { Beneficiary } from '@/types';
 
@@ -152,27 +151,22 @@ const BeneficiariesPage: React.FC = () => {
           fields={beneficiaryDetailFields(details)}
           valueClassName="text-gray-700"
           onClose={() => setDetails(null)}
-          footer={
-            <>
-              <HistoryButton
-                path={`v1/beneficiaries/${details.id}/audit`}
-                infoHistoryPath={`v1/beneficiaries/${details.id}/info-history`}
-                entityName={details.full_name}
-              />
-              {canManage && <button
-                onClick={() => {
-                  setEditing(details);
-                  setDetails(null);
-                }}
-                className="bg-[#6366f1] text-white px-4 py-2 rounded-md font-bold hover:opacity-90"
-              >
-                ✏️ Edytuj
-              </button>}
-              <button onClick={() => setDetails(null)} className="px-4 py-2 text-gray-400 font-bold">
-                Zamknij
-              </button>
-            </>
-          }
+          history={{
+            path: `v1/beneficiaries/${details.id}/audit`,
+            infoHistoryPath: `v1/beneficiaries/${details.id}/info-history`,
+            entityName: details.full_name,
+          }}
+          actions={[
+            {
+              key: 'edit',
+              label: 'Edytuj',
+              hidden: !canManage,
+              onSelect: () => {
+                setEditing(details);
+                setDetails(null);
+              },
+            },
+          ]}
         />
       )}
 

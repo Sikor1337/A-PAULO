@@ -1,3 +1,5 @@
+import GroupColorDot from '@/components/ui/GroupColorDot';
+
 type GroupValue = string | string[] | null | undefined;
 
 interface GroupNameCellProps {
@@ -23,14 +25,7 @@ const GroupNameCell = ({ value, color }: GroupNameCellProps) => {
     <div className="flex flex-col gap-1">
       {groups.map((group) => (
         <span key={group} className="inline-flex items-center justify-center gap-1.5 text-gray-600 text-xs font-medium">
-          {color && (
-            <span
-              data-testid="group-color"
-              aria-hidden="true"
-              className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
-              style={{ backgroundColor: color }}
-            />
-          )}
+          {color && <GroupColorDot color={color} />}
           {group}
         </span>
       ))}

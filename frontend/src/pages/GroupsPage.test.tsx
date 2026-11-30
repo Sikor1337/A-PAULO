@@ -9,6 +9,7 @@ const render = (ui: React.ReactElement) =>
 
 const saveMutate = vi.fn();
 let detail: GroupDetail;
+let groupListColor: string | null = null;
 
 const makeDetail = (overrides: Partial<GroupDetail['beneficiaries'][number]>[] = []): GroupDetail =>
   ({
@@ -40,7 +41,7 @@ const makeDetail = (overrides: Partial<GroupDetail['beneficiaries'][number]>[] =
 vi.mock('@/components/layout/PageShell', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/hooks/useGroups', () => ({
   useGroups: () => ({
-    groups: [{ id: 1, name: 'Grupa A' }],
+    groups: [{ id: 1, name: 'Grupa A', color: groupListColor }],
     saveGroup: { mutate: saveMutate, isPending: false },
     deleteGroup: { mutate: vi.fn(), isPending: false },
   }),
@@ -80,6 +81,26 @@ describe('GroupsPage', () => {
   beforeEach(() => {
     saveMutate.mockClear();
     detail = makeDetail();
+    groupListColor = null;
+  });
+
+  it('GroupsPage shows the group colour in the dropdown and header bar', () => {
+    groupListColor = '#1d4ed8';
+    detail = { ...makeDetail(), color: '#1d4ed8' };
+    render(<GroupsPage />);
+
+    expect(within(screen.getByRole('button', { expanded: false })).getByTestId('group-color')).toHaveStyle({ backgroundColor: '#1d4ed8' });
+    expect(screen.getByTestId('group-color-bar')).toHaveStyle({ backgroundColor: '#1d4ed8' });
+
+    fireEvent.click(screen.getByRole('button', { expanded: false }));
+    expect(within(screen.getByRole('option')).getByTestId('group-color')).toBeInTheDocument();
+  });
+
+  it('GroupsPage marks a group without colour', () => {
+    render(<GroupsPage />);
+
+    expect(screen.queryByTestId('group-color')).not.toBeInTheDocument();
+    expect(screen.getByTestId('group-color-none')).toBeInTheDocument();
   });
 
   it('GroupsPage renders group table headers in required order', () => {
