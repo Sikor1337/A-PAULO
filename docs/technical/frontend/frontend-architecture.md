@@ -77,6 +77,14 @@ Decyzja i reguła doboru okna: [ADR-0007](../../decisions/adr/0007-uklad-ui-shel
   przy wylogowaniu.
 - `Modal` ma focus trap, `aria-labelledby`, powrót fokusu i blokadę przewijania (hook
   `useDialogBehavior`; Esc obsługuje tylko najwyższe okno).
+- Zdjęcie wolontariusza: komponent `Avatar` (`components/ui`) pokazuje zdjęcie albo inicjały
+  (brak zdjęcia, ładowanie, błąd pobrania, np. 403 bez `CAN_VIEW_VOLUNTEERS`). Plik jest serwowany
+  przez backend za uwierzytelnieniem, więc `useVolunteerPhoto` pobiera go blobem przez `apiClient`
+  (Bearer, odświeżanie tokenu) i udostępnia jako object URL (`useObjectUrl` zwalnia go przy zmianie i
+  odmontowaniu); klucz zapytania zawiera `photo_updated_at`, więc zmiana zdjęcia odświeża widok.
+  Zdjęcie jest w szufladzie szczegółów i w formularzu (nie na liście). Formularz zbiera zmianę
+  (wybór pliku, „Usuń zdjęcie”) i wysyła ją dopiero przy „Zapisz zmiany”; zdjęcie dodaje się tylko
+  do istniejącego wolontariusza, a akcje są widoczne z `CAN_MANAGE_VOLUNTEERS`.
 - Grupy: master-detail (`GroupList`, `GroupAssignments`, `GroupBoMatrix`, `GroupEditBar`); zakładka
   Karty BO linkuje do `/bo-cards?group=ID`.
 - Kalendarz: `/calendar` (Miesiąc | Lista | Kalendarz Google); formularz wydarzenia na stronach

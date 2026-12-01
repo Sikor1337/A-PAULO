@@ -3,6 +3,7 @@ import re
 from collections.abc import Generator
 from datetime import datetime
 from io import BytesIO
+from unittest.mock import MagicMock
 from urllib.parse import unquote
 from zipfile import ZipFile
 
@@ -47,7 +48,7 @@ def _seed_scenario(db_session: Session, admin_user: User):
         FunctionCreateRequest(name="Odwiedziny")
     )
     volunteer = VolunteerService(
-        VolunteerRepository(db_session), audit
+        VolunteerRepository(db_session), audit, MagicMock()
     ).create_volunteer(
         actor=admin_user,
         request=VolunteerCreateRequest(

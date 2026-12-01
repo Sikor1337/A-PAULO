@@ -4,7 +4,8 @@ from fastapi import Depends
 from sqlalchemy.orm import Session
 
 from app.core.audit import AuditPort
-from app.core.dependencies import get_db
+from app.core.dependencies import get_attachment_storage, get_db
+from app.infrastructure.storage.attachments import AttachmentStorage
 from app.modules.audit.dependencies import get_audit_service
 from app.modules.pi.repositories import (
     BeneficiaryAssignmentRepository,
@@ -58,9 +59,10 @@ def get_function_repository(
 def get_volunteer_service(
     repo: VolunteerRepository = Depends(get_volunteer_repository),
     audit: AuditPort = Depends(get_audit_service),
+    storage: AttachmentStorage = Depends(get_attachment_storage),
 ) -> VolunteerService:
     """Get volunteer service dependency."""
-    return VolunteerService(repo, audit)
+    return VolunteerService(repo, audit, storage)
 
 
 def get_beneficiary_service(

@@ -1,8 +1,15 @@
 """Volunteers API endpoints for PI domain."""
 
-from fastapi import APIRouter, Depends, Query
+from collections.abc import Iterator
+
+from fastapi import APIRouter, Depends, File, Query, UploadFile
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import StreamingResponse
+from starlette.background import BackgroundTask
 
 from app.core.audit import AuditReaderPort, EntityType
+from app.core.constants import VOLUNTEER_PHOTO_MAX_BYTES
+from app.infrastructure.storage.attachments import StorageStream
 from app.modules.audit.dependencies import get_audit_reader
 from app.modules.audit.schemas import AuditEventResponse
 from app.modules.core_data.models import User
@@ -20,6 +27,15 @@ from app.modules.security.models.constants import (
 )
 
 router = APIRouter(prefix="/volunteers", tags=["volunteers"])
+
+
+def _iter_file(file: StorageStream, chunk_size: int = 64 * 1024) -> Iterator[bytes]:
+    """Stream a file-like object in bounded chunks and close it afterwards."""
+    try:
+        while chunk := file.read(chunk_size):
+            yield chunk
+    finally:
+        file.close()
 
 
 @router.get("", response_model=list[VolunteerResponse])
@@ -83,6 +99,56 @@ def delete_volunteer(
     """Delete volunteer."""
     service.delete_volunteer(volunteer_id, actor=user)
     return {"message": "Volunteer deleted successfully"}
+
+
+@router.put("/{volunteer_id}/photo", response_model=VolunteerResponse)
+async def upload_volunteer_photo(
+    volunteer_id: int,
+    file: UploadFile = File(...),
+    service: VolunteerService = Depends(get_volunteer_service),
+    _user: User = Depends(require_permission(CAN_MANAGE_VOLUNTEERS)),
+):
+    """Set or replace the volunteer's profile photo (multipart `file`)."""
+    # Read one byte over the limit so oversized files are rejected by the service
+    # without ever buffering the whole upload.
+    content = await file.read(VOLUNTEER_PHOTO_MAX_BYTES + 1)
+    await file.close()
+    return await run_in_threadpool(
+        service.set_photo,
+        volunteer_id,
+        file.filename or "",
+        file.content_type or "",
+        content,
+    )
+
+
+@router.get("/{volunteer_id}/photo")
+def get_volunteer_photo(
+    volunteer_id: int,
+    service: VolunteerService = Depends(get_volunteer_service),
+    _user: User = Depends(require_permission(CAN_VIEW_VOLUNTEERS)),
+):
+    """Stream the volunteer's profile photo through the backend (ADR-0009)."""
+    content_type, stream = service.open_photo(volunteer_id)
+    return StreamingResponse(
+        _iter_file(stream),
+        media_type=content_type,
+        headers={
+            "Content-Disposition": "inline",
+            "X-Content-Type-Options": "nosniff",
+        },
+        background=BackgroundTask(stream.close),
+    )
+
+
+@router.delete("/{volunteer_id}/photo", response_model=VolunteerResponse)
+def delete_volunteer_photo(
+    volunteer_id: int,
+    service: VolunteerService = Depends(get_volunteer_service),
+    _user: User = Depends(require_permission(CAN_MANAGE_VOLUNTEERS)),
+):
+    """Remove the volunteer's profile photo (idempotent)."""
+    return service.delete_photo(volunteer_id)
 
 
 @router.get("/{volunteer_id}/audit", response_model=list[AuditEventResponse])

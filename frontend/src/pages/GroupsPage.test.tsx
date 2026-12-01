@@ -58,6 +58,14 @@ vi.mock('@/hooks/useGroups', () => ({
 vi.mock('@/hooks/useVolunteers', () => ({
   useVolunteers: () => ({ data: [{ id: 5, full_name: 'Anna Wolontariusz' }], save: { mutate: vi.fn(), isPending: false } }),
 }));
+vi.mock('@/hooks/useVolunteerPhoto', () => ({
+  useVolunteerPhoto: () => ({
+    url: null,
+    isLoading: false,
+    upload: { mutateAsync: vi.fn(), isPending: false },
+    remove: { mutateAsync: vi.fn(), isPending: false },
+  }),
+}));
 vi.mock('@/hooks/useBeneficiaries', () => ({
   useBeneficiaries: () => ({
     save: { mutate: vi.fn(), isPending: false },

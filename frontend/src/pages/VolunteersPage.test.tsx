@@ -12,6 +12,14 @@ vi.mock('@/components/layout/PageShell', () => ({ default: ({ children }: { chil
 vi.mock('@/hooks/useVolunteers', () => ({
   useVolunteers: () => ({ data: volunteers, isLoading: false, save: { mutate: vi.fn(), isPending: false }, remove: { mutate: vi.fn() } }),
 }));
+vi.mock('@/hooks/useVolunteerPhoto', () => ({
+  useVolunteerPhoto: () => ({
+    url: null,
+    isLoading: false,
+    upload: { mutateAsync: vi.fn(), isPending: false },
+    remove: { mutateAsync: vi.fn(), isPending: false },
+  }),
+}));
 vi.mock('@/hooks/useGroups', () => ({ useGroupList: () => ({ data: [] }) }));
 let mockCanManage = false;
 vi.mock('@/hooks/usePermissions', () => ({ useHasPermission: () => ({ hasPermission: mockCanManage }) }));

@@ -84,7 +84,7 @@ for _neon_name in (
         os.environ[_neon_name] = "test-placeholder"
 
 from app.core.config import get_settings  # noqa: E402
-from app.core.dependencies import get_db  # noqa: E402
+from app.core.dependencies import get_attachment_storage, get_db  # noqa: E402
 from app.core.errors import (  # noqa: E402
     NotFoundError,
     register_error_handlers,
@@ -199,6 +199,7 @@ def admin_user(db_session: Session) -> User:
 def api_client(
     db_session: Session,
     admin_user: User,
+    in_memory_storage: "InMemoryAttachmentStorage",
 ) -> Generator[TestClient, None, None]:
     app = FastAPI()
     register_error_handlers(app)
@@ -220,6 +221,9 @@ def api_client(
         yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
+    # The volunteer service needs storage for profile photos; tests read the same
+    # instance through the `in_memory_storage` fixture.
+    app.dependency_overrides[get_attachment_storage] = lambda: in_memory_storage
     app.dependency_overrides[get_current_user] = lambda: admin_user
     app.dependency_overrides[require_admin] = lambda: admin_user
 

@@ -32,6 +32,29 @@ BUG_REPORT_ALLOWED_EXTENSIONS: Final = ATTACHMENT_ALLOWED_EXTENSIONS | frozenset
 )
 BUG_REPORT_CONTEXT: Final = "bug_reports"
 BO_CARD_CONTEXT: Final = "bo_card"
+VOLUNTEER_PHOTO_CONTEXT: Final = "volunteer_photos"
+VOLUNTEER_PHOTO_MAX_BYTES: Final = 5 * MEGABYTE
+# Closed list: no SVG (scriptable), no HEIC/HEIF (not displayed by most browsers).
+VOLUNTEER_PHOTO_CONTENT_TYPES_BY_EXTENSION: Final = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+}
+VOLUNTEER_PHOTO_ALLOWED_EXTENSIONS: Final = frozenset(
+    VOLUNTEER_PHOTO_CONTENT_TYPES_BY_EXTENSION
+)
+VOLUNTEER_PHOTO_ALLOWED_CONTENT_TYPES: Final = frozenset(
+    VOLUNTEER_PHOTO_CONTENT_TYPES_BY_EXTENSION.values()
+)
+VOLUNTEER_PHOTO_FALLBACK_CONTENT_TYPE: Final = "application/octet-stream"
+VOLUNTEER_PHOTO_SUPPORTED_FILES_MESSAGE: Final = (
+    "Dozwolone formaty zdjęcia: JPG, PNG, WEBP"
+)
+VOLUNTEER_PHOTO_EMPTY_MESSAGE: Final = "Plik zdjęcia jest pusty"
+VOLUNTEER_PHOTO_TOO_LARGE_MESSAGE: Final = (
+    f"Zdjęcie jest zbyt duże (maksymalnie {VOLUNTEER_PHOTO_MAX_BYTES // MEGABYTE} MB)"
+)
 BO_CARD_PERIOD_PATTERN: Final = r"^\d{4}-(0[1-9]|1[0-2])$"
 
 BOCardSortKey = Literal[

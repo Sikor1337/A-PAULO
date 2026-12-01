@@ -1,5 +1,7 @@
 """Volunteer repository for PI domain."""
 
+from datetime import datetime
+
 from sqlalchemy import delete, func, insert
 from sqlalchemy.orm import Session
 
@@ -28,6 +30,15 @@ class VolunteerRepository(SQLRepository):
         """Get volunteer by ID."""
         return (
             self.session.query(Volunteer).filter(Volunteer.id == volunteer_id).first()
+        )
+
+    def get_by_id_for_update(self, volunteer_id: int) -> Volunteer | None:
+        """Get volunteer by ID and lock the row until the transaction ends."""
+        return (
+            self.session.query(Volunteer)
+            .filter(Volunteer.id == volunteer_id)
+            .with_for_update()
+            .first()
         )
 
     def get_by_email(self, email: str) -> Volunteer | None:
@@ -108,6 +119,14 @@ class VolunteerRepository(SQLRepository):
             volunteer.join_date = request.join_date
         if "notes" in fields and request.notes is not None:
             volunteer.notes = request.notes
+        return volunteer
+
+    def set_photo(
+        self, volunteer: Volunteer, photo_key: str | None, updated_at: datetime | None
+    ) -> Volunteer:
+        """Set or clear the profile photo key and its version timestamp."""
+        volunteer.photo_key = photo_key
+        volunteer.photo_updated_at = updated_at
         return volunteer
 
     def delete(self, volunteer: Volunteer) -> None:

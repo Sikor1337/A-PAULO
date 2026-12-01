@@ -1,9 +1,11 @@
+import Avatar from '@/components/ui/Avatar';
 import DetailFieldList from '@/components/ui/DetailFieldList';
 import Drawer from '@/components/ui/Drawer';
 import GroupNameCell from '@/components/ui/GroupNameCell';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { volunteerStatusColor } from '@/lib/statusColors';
 import { volunteerAssignmentFields, volunteerDetailFields, volunteerGroupNames } from '@/features/volunteers/volunteerDetail';
+import { useVolunteerPhoto } from '@/hooks/useVolunteerPhoto';
 import { HistoryPanel } from '@/features/audit/HistoryButton';
 import type { Volunteer } from '@/types';
 
@@ -13,6 +15,15 @@ interface Props {
   /** When provided, an "Edytuj" button is rendered. */
   onEdit?: (volunteer: Volunteer) => void;
 }
+
+const VolunteerPhoto = ({ volunteer }: { volunteer: Volunteer }) => {
+  const { url } = useVolunteerPhoto(volunteer);
+  return (
+    <div className="mb-4">
+      <Avatar name={volunteer.full_name} src={url} size="lg" />
+    </div>
+  );
+};
 
 /** Volunteer details drawer. Shared by VolunteersPage and GroupsPage. */
 const VolunteerDrawer = ({ volunteer, onClose, onEdit }: Props) => (
@@ -29,7 +40,12 @@ const VolunteerDrawer = ({ volunteer, onClose, onEdit }: Props) => (
       {
         key: 'details',
         label: 'Szczegóły',
-        content: <DetailFieldList fields={volunteerDetailFields(volunteer)} />,
+        content: (
+          <>
+            <VolunteerPhoto volunteer={volunteer} />
+            <DetailFieldList fields={volunteerDetailFields(volunteer)} />
+          </>
+        ),
       },
       {
         key: 'assignments',

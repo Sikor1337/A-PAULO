@@ -41,6 +41,12 @@ class Volunteer(Base):
     )
     join_date: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     notes: Mapped[str] = mapped_column(default="")
+    # Storage key of the optional profile photo (never exposed in the API) and
+    # the time of its last change, used by clients as a cache-busting version.
+    photo_key: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    photo_updated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
@@ -52,6 +58,11 @@ class Volunteer(Base):
         server_default=func.now(),
         onupdate=func.now(),
     )
+
+    @property
+    def has_photo(self) -> bool:
+        """Whether a profile photo is stored for this volunteer."""
+        return self.photo_key is not None
 
     @validates("status")
     def _validate_status(self, key: str, value: str) -> str:
