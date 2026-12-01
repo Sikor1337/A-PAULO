@@ -1,4 +1,5 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import PageHeader from '@/components/layout/PageHeader';
 import PageShell from '@/components/layout/PageShell';
 
 const tabClass = ({ isActive }: { isActive: boolean }) =>
@@ -19,11 +20,7 @@ const RecruitmentLayout = () => {
 
   return (
     <PageShell>
-      <header className="mb-5 border-b border-gray-200 pb-5">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-600">Moduł wolontariatu</p>
-        <h1 className="mt-1 text-2xl font-bold text-gray-900 sm:text-3xl">Rekrutacja</h1>
-        <p className="mt-1 text-sm text-gray-500">Ankiety kandydatów, odejścia i proces wdrażania.</p>
-      </header>
+      <PageHeader title="Rekrutacja" description="Ankiety kandydatów, odejścia i proces wdrażania." />
 
       <nav className="mb-4 flex gap-1 overflow-x-auto rounded-xl bg-gray-100 p-1" aria-label="Główne sekcje rekrutacji">
         <NavLink to="/recruitment/surveys/recruitment/editor" className={() => tabClass({ isActive: inSurveys })}>Ankiety</NavLink>

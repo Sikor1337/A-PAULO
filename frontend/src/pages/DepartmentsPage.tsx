@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import PageHeader from '@/components/layout/PageHeader';
+import ListAddButton from '@/components/ui/ListAddButton';
 import PageShell from '@/components/layout/PageShell';
 import DepartmentFormModal from '@/features/departments/DepartmentFormModal';
 import DepartmentIcon from '@/features/departments/DepartmentIcon';
@@ -140,10 +141,7 @@ const DepartmentsPage: React.FC = () => {
 
   return (
     <PageShell>
-      <PageHeader
-        title="Działy"
-        primaryAction={{ label: '+ Dodaj dział', onClick: () => setIsAdding(true), hidden: !canManage }}
-      />
+      <PageHeader title="Działy" />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
         <nav className="space-y-1 lg:border-r lg:pr-4" aria-label="Lista działów">
@@ -181,6 +179,7 @@ const DepartmentsPage: React.FC = () => {
               </button>
             ))
           )}
+          {canManage && <ListAddButton label="Dodaj dział" onClick={() => setIsAdding(true)} />}
         </nav>
 
         <div className="min-w-0">

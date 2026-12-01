@@ -293,9 +293,7 @@ const GroupsPage: React.FC = () => {
 
   return (
     <PageShell>
-      <PageHeader
-        title="Grupy"
-      />
+      <PageHeader title="Grupy" />
 
       <div className="flex flex-col gap-4 lg:flex-row">
         <GroupList
@@ -318,35 +316,62 @@ const GroupsPage: React.FC = () => {
             style={headerColor ? { backgroundColor: headerColor } : undefined}
           />
 
-          <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4 sm:px-6">
-            <div className="min-w-0">
+          {/* One compact row: name + leader on the left, view tabs and the menu on the right. */}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 pt-3 sm:px-6">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
               <button
                 type="button"
                 onClick={showAllGroups}
-                className="mb-2 min-h-10 rounded-lg px-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 lg:hidden"
+                className="min-h-10 rounded-lg px-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 lg:hidden"
               >
                 Wszystkie grupy
               </button>
-              <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
+              <h2 className="flex min-w-0 items-center gap-2 text-lg font-semibold text-slate-900">
                 <GroupColorDot color={headerColor} />
                 <span className="truncate">{isNewGroup ? 'Nowa grupa' : (groupDetail?.name ?? '')}</span>
               </h2>
               {!isNewGroup && groupDetail && (
-                <p className="mt-1 text-sm text-slate-600">
-                  Przewodnik: {groupDetail.leader_name || '—'}
-                </p>
+                <p className="text-sm text-slate-600">Przewodnik: {groupDetail.leader_name || '—'}</p>
               )}
             </div>
-            {!showForm && selectedGroupId !== null && (
-              <RowActionsMenu
-                actions={[
-                  { key: 'edit', label: 'Edytuj grupę', hidden: !canManageGroups, onSelect: enterEditMode },
-                ]}
-                history={{ path: `v1/groups/${selectedGroupId}/audit`, entityName: `Grupa: ${groupDetail?.name ?? ''}` }}
-                label="Więcej o grupie"
-                triggerClassName="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-              />
-            )}
+            <div className="flex items-center gap-2">
+              {!isNewGroup && !isEditing && (
+                <div role="tablist" aria-label="Widok grupy" className="inline-flex gap-1 rounded-xl bg-slate-100 p-1">
+                  {([
+                    ['assignments', 'Przypisania'],
+                    ...(canViewAttachments ? ([['bo', 'Karty BO']] as const) : []),
+                  ] as const).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeTab === key}
+                      onClick={() => setActiveTab(key)}
+                      className={`inline-flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium ${
+                        activeTab === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {label}
+                      {key === 'assignments' && typeof groupDetail?.volunteer_count === 'number' && (
+                        <span className="rounded-full bg-indigo-50 px-2 text-xs font-semibold text-indigo-700">
+                          {groupDetail.volunteer_count}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {!showForm && selectedGroupId !== null && (
+                <RowActionsMenu
+                  actions={[
+                    { key: 'edit', label: 'Edytuj grupę', hidden: !canManageGroups, onSelect: enterEditMode },
+                  ]}
+                  history={{ path: `v1/groups/${selectedGroupId}/audit`, entityName: `Grupa: ${groupDetail?.name ?? ''}` }}
+                  label="Więcej o grupie"
+                  triggerClassName="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                />
+              )}
+            </div>
           </div>
 
           {showForm && (
@@ -359,35 +384,6 @@ const GroupsPage: React.FC = () => {
                 canManage={canManageGroups}
                 onCancel={cancelEdit}
               />
-            </div>
-          )}
-
-          {!isNewGroup && !isEditing && (
-            <div className="px-4 pt-4 sm:px-6">
-              <div role="tablist" aria-label="Widok grupy" className="inline-flex gap-1 rounded-xl bg-slate-100 p-1">
-                {([
-                  ['assignments', 'Przypisania'],
-                  ...(canViewAttachments ? ([['bo', 'Karty BO']] as const) : []),
-                ] as const).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === key}
-                    onClick={() => setActiveTab(key)}
-                    className={`inline-flex min-h-10 items-center gap-2 rounded-lg px-4 text-sm font-medium ${
-                      activeTab === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    {label}
-                    {key === 'assignments' && typeof groupDetail?.volunteer_count === 'number' && (
-                      <span className="rounded-full bg-indigo-50 px-2 text-xs font-semibold text-indigo-700">
-                        {groupDetail.volunteer_count}
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
             </div>
           )}
 

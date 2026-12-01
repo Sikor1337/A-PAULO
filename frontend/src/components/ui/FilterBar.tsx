@@ -25,10 +25,12 @@ interface FilterBarProps {
   onClearAll: () => void;
   /** Optional result counter, announced politely. */
   resultsLabel?: string;
+  /** Page-level actions (e.g. "+ Dodaj"), shown at the end of the same row. */
+  actions?: ReactNode;
 }
 
 /** Search box, segmented status, "Filtry" popover and removable chips of active filters. */
-const FilterBar = ({ search, children, segmented, columns, chips, onClearAll, resultsLabel }: FilterBarProps) => {
+const FilterBar = ({ search, children, segmented, columns, chips, onClearAll, resultsLabel, actions }: FilterBarProps) => {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -109,6 +111,7 @@ const FilterBar = ({ search, children, segmented, columns, chips, onClearAll, re
         )}
 
         {columns && <ColumnsMenu options={columns.options} onToggle={columns.onToggle} />}
+        {actions && <div className="ml-auto">{actions}</div>}
       </div>
 
       {(chips.length > 0 || resultsLabel) && (

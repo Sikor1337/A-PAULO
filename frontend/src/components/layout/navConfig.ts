@@ -56,7 +56,7 @@ export const NAV_SECTIONS: NavSection[] = [
 /** Titles for routes that have no menu entry (reached from the account menu). */
 export const PAGE_TITLES: Record<string, string> = {
   '/profile': 'Moje konto',
-  '/bug-reports': 'Zgłoś błąd',
+  '/bug-reports': 'Zgłoszenia błędów',
   '/departure-survey': 'Ankieta odejścia',
 };
 

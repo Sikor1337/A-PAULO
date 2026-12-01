@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import PageHeader from '@/components/layout/PageHeader';
+import PageHeader, { PageActions } from '@/components/layout/PageHeader';
 import PageShell from '@/components/layout/PageShell';
 import DataTable from '@/components/ui/DataTable';
 import FilterBar from '@/components/ui/FilterBar';
@@ -107,16 +107,18 @@ const BeneficiariesPage: React.FC = () => {
 
   return (
     <PageShell>
-      <PageHeader
-        title="Podopieczni"
-        primaryAction={{ label: '+ Dodaj', onClick: () => setIsAdding(true) }}
-        moreActions={[
-          { key: 'export', label: 'Eksport CSV', onSelect: exportBeneficiaries, hidden: !canManage },
-          { key: 'import', label: 'Import CSV', onSelect: () => setIsImporting(true), hidden: !canManage },
-        ]}
-      />
+      <PageHeader title="Podopieczni" />
 
       <FilterBar
+        actions={
+          <PageActions
+            primaryAction={{ label: '+ Dodaj', onClick: () => setIsAdding(true) }}
+            moreActions={[
+              { key: 'export', label: 'Eksport CSV', onSelect: exportBeneficiaries, hidden: !canManage },
+              { key: 'import', label: 'Import CSV', onSelect: () => setIsImporting(true), hidden: !canManage },
+            ]}
+          />
+        }
         search={{ value: search, onChange: setSearch, placeholder: 'Szukaj po nazwisku, adresie, telefonie...' }}
         columns={{ options: columnOptions, onToggle: toggleColumn }}
         chips={chips}

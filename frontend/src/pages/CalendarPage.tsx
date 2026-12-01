@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import PageHeader from '@/components/layout/PageHeader';
+import PageHeader, { PageActions } from '@/components/layout/PageHeader';
 import PageShell from '@/components/layout/PageShell';
 import FilterBar from '@/components/ui/FilterBar';
 import CalendarSubscriptionModal from '@/features/calendar/CalendarSubscriptionModal';
@@ -145,14 +145,15 @@ const CalendarPage = () => {
 
   return (
     <PageShell>
-      <PageHeader
-        title="Kalendarz"
-        description="Kalendarz całej organizacji"
-        primaryAction={{ label: '+ Nowe wydarzenie', onClick: () => openNew(), hidden: !canManage }}
-        moreActions={[{ key: 'subscribe', label: 'Subskrybuj kalendarz', onSelect: () => setSubscriptionOpen(true) }]}
-      />
+      <PageHeader title="Kalendarz" />
 
       <FilterBar
+        actions={
+          <PageActions
+            primaryAction={{ label: '+ Nowe wydarzenie', onClick: () => openNew(), hidden: !canManage }}
+            moreActions={[{ key: 'subscribe', label: 'Subskrybuj kalendarz', onSelect: () => setSubscriptionOpen(true) }]}
+          />
+        }
         segmented={{ label: 'Widok', value: view, options: VIEW_OPTIONS, onChange: (value) => setValue('view', value) }}
         chips={view === 'google' ? [] : chips}
         onClearAll={() => setValues({ status: '', visibility: '' })}
@@ -197,7 +198,7 @@ const CalendarPage = () => {
           <iframe
             title="Kalendarz PAP"
             src={PAP_GOOGLE_CALENDAR_URL}
-            className="h-[calc(100dvh-15.5rem)] min-h-[420px] w-full"
+            className="h-[calc(100dvh-10rem)] min-h-[420px] w-full"
             style={{ border: 0 }}
             frameBorder="0"
             loading="lazy"
@@ -238,7 +239,7 @@ const CalendarPage = () => {
                 <div className="grid grid-cols-7 border-b bg-gray-50">
                   {weekdays.map((day) => <div key={day} className="px-2 py-2 text-center text-xs font-semibold uppercase text-slate-600">{day}</div>)}
                 </div>
-                <div className="grid auto-rows-[minmax(max(3rem,calc((100dvh-22rem)/6)),auto)] grid-cols-7">
+                <div className="grid auto-rows-[minmax(max(3rem,calc((100dvh-17.5rem)/6)),auto)] grid-cols-7">
                   {days.map((day) => {
                     const key = dateKey(day);
                     const isCurrentMonth = day.getMonth() === month.getMonth();

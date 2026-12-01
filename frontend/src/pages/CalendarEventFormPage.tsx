@@ -57,7 +57,7 @@ const CalendarEventFormPage = () => {
 
   return (
     <PageShell>
-      <PageHeader title={isEdit ? 'Edytuj wydarzenie' : 'Nowe wydarzenie'} primaryAction={backButton} />
+      <PageHeader title={isEdit ? 'Edytuj wydarzenie' : 'Nowe wydarzenie'} showTitle primaryAction={backButton} />
       {renderBody()}
     </PageShell>
   );

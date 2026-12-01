@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { NavIcon } from '@/components/icons/NavIcons';
+import AccountMenu from '@/components/layout/AccountMenu';
 import { NAV_HOME, NAV_SECTIONS, filterNavItems } from '@/components/layout/navConfig';
 import type { NavItem } from '@/components/layout/navConfig';
 import { useMyPermissions } from '@/hooks/usePermissions';
@@ -62,6 +63,10 @@ const Sidebar = ({ isOpen = true, onClose }: SidebarProps) => {
             );
           })}
         </nav>
+      </div>
+
+      <div className="shrink-0 border-t border-white/10 p-3">
+        <AccountMenu onAction={onClose} />
       </div>
     </aside>
   );

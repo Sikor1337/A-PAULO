@@ -17,8 +17,13 @@ interface MenuEntry {
   onSelect: () => void;
 }
 
-/** Account dropdown in the top bar: profile, guide, bug report, departure survey, logout. */
-const AccountMenu = () => {
+interface AccountMenuProps {
+  /** Called when a menu entry is chosen (the phone sidebar closes itself here). */
+  onAction?: () => void;
+}
+
+/** Account menu at the bottom of the sidebar: profile, guide, bug report, departure survey, logout. */
+const AccountMenu = ({ onAction }: AccountMenuProps) => {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
@@ -88,16 +93,16 @@ const AccountMenu = () => {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="flex min-h-10 items-center gap-2 rounded-lg px-2 hover:bg-slate-100"
+        className="flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-white/10"
       >
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-600 text-sm font-bold text-white">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-sm font-bold text-white">
           {initial}
         </span>
-        <span className="hidden max-w-40 truncate text-sm font-medium text-slate-700 sm:block">{displayName}</span>
-        <NavIcon name="chevronDown" size={16} className="text-slate-600" />
+        <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-200">{displayName}</span>
+        <NavIcon name="chevronDown" size={16} className="shrink-0 rotate-180 text-slate-400" />
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 z-40 mt-1 min-w-52 rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+        <div role="menu" className="absolute inset-x-0 bottom-full z-40 mb-1 rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
           {visible.map((entry) => (
             <button
               key={entry.key}
@@ -105,6 +110,7 @@ const AccountMenu = () => {
               role="menuitem"
               onClick={() => {
                 setOpen(false);
+                onAction?.();
                 entry.onSelect();
               }}
               className={`flex min-h-10 w-full items-center gap-2 px-4 py-2 text-left text-sm hover:bg-slate-100 ${

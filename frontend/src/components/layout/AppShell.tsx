@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { NavIcon } from '@/components/icons/NavIcons';
 import Sidebar from '@/components/Sidebar';
-import AccountMenu from '@/components/layout/AccountMenu';
 import BottomNav from '@/components/layout/BottomNav';
 import { resolveBreadcrumb } from '@/components/layout/navConfig';
 
@@ -13,7 +12,7 @@ interface AppShellProps {
   cardClassName?: string;
 }
 
-/** Application chrome: sidebar, top bar with breadcrumb and account menu, content area. */
+/** Application chrome: sidebar, top bar with breadcrumb, content area. */
 const AppShell = ({ children, cardClassName = '' }: AppShellProps) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { pathname } = useLocation();
@@ -45,13 +44,12 @@ const AppShell = ({ children, cardClassName = '' }: AppShellProps) => {
             </button>
             <nav aria-label="Okruszki" className="min-w-0 truncate text-sm text-slate-600">
               {crumb.section && <span className="hidden lg:inline">{crumb.section} › </span>}
-              <span className="font-semibold text-slate-900">{crumb.title}</span>
+              <span className="text-base font-bold text-slate-900">{crumb.title}</span>
             </nav>
           </div>
-          <AccountMenu />
         </header>
 
-        <main className="flex-1 p-4 pb-24 lg:p-6 lg:pb-6">
+        <main className="flex-1 p-4 pb-24 lg:px-6 lg:py-4">
           <div className={cardClassName}>{children}</div>
         </main>
         <BottomNav onMore={() => setSidebarOpen(true)} />

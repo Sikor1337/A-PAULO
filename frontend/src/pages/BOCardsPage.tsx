@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import PageHeader from '@/components/layout/PageHeader';
+import PageHeader, { PageActions } from '@/components/layout/PageHeader';
 import PageShell from '@/components/layout/PageShell';
 import FilterBar from '@/components/ui/FilterBar';
 import { useUrlFilters } from '@/hooks/useUrlFilters';
@@ -237,17 +237,19 @@ const BOCardsPage: React.FC = () => {
 
   return (
     <PageShell>
-      <PageHeader
-        title="Karty BO"
-        description={isFetching ? 'Odświeżanie...' : undefined}
-        primaryAction={{
-          label: downloadArchive.isPending ? 'Pobieranie...' : 'Pobierz ZIP',
-          onClick: () => downloadArchive.mutate(),
-          hidden: total === 0 || downloadArchive.isPending,
-        }}
-      />
+      <PageHeader title="Karty BO" />
 
       <FilterBar
+        resultsLabel={isFetching ? 'Odświeżanie...' : undefined}
+        actions={
+          <PageActions
+            primaryAction={{
+              label: downloadArchive.isPending ? 'Pobieranie...' : 'Pobierz ZIP',
+              onClick: () => downloadArchive.mutate(),
+              hidden: total === 0 || downloadArchive.isPending,
+            }}
+          />
+        }
         search={{ value: searchInput, onChange: setSearchInput, placeholder: 'Szukaj pliku, osoby, grupy, komentarza...' }}
         chips={[
           ...(groupId !== ''
