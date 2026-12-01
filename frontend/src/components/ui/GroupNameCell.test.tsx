@@ -30,6 +30,7 @@ describe('GroupNameCell', () => {
     expect(screen.getByRole('link', { name: 'Grupa B' })).toHaveAttribute('href', '/groups?group=7');
     expect(screen.getByRole('link', { name: 'Grupa C' })).toHaveAttribute('href', '/groups?group=9');
     expect(screen.getAllByTestId('group-color')).toHaveLength(1);
+    expect(screen.getAllByTestId('group-color-none')).toHaveLength(1);
   });
 
   it('renders a dash for an empty value', () => {

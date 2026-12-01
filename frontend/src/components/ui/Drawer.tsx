@@ -1,6 +1,8 @@
 import { useId, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import PanelResizeHandle from '@/components/ui/PanelResizeHandle';
 import { useDialogBehavior } from '@/hooks/useDialogBehavior';
+import { usePanelWidth } from '@/hooks/usePanelWidth';
 
 export interface DrawerTab {
   key: string;
@@ -23,6 +25,7 @@ const Drawer = ({ title, onClose, tabs, actions, meta }: DrawerProps) => {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const [activeKey, setActiveKey] = useState(tabs[0]?.key ?? '');
+  const { width, isDragging, handleProps } = usePanelWidth(400);
 
   useDialogBehavior(panelRef, { onEscape: onClose });
 
@@ -36,7 +39,8 @@ const Drawer = ({ title, onClose, tabs, actions, meta }: DrawerProps) => {
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={(event) => event.stopPropagation()}
-        className="flex h-dvh w-full flex-col bg-white shadow-2xl md:w-[400px] md:rounded-l-2xl"
+        style={{ '--panel-width': `${width}px` } as CSSProperties} // custom property is not in CSSProperties
+        className="relative flex h-dvh w-full max-w-full flex-col bg-white shadow-2xl md:w-[var(--panel-width)] md:rounded-l-2xl"
       >
         <div className="flex items-start justify-between gap-3 border-b border-slate-200 p-4">
           <div className="min-w-0">
@@ -88,6 +92,7 @@ const Drawer = ({ title, onClose, tabs, actions, meta }: DrawerProps) => {
         </div>
 
         {actions && <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 p-4">{actions}</div>}
+        <PanelResizeHandle isDragging={isDragging} {...handleProps} />
       </div>
     </div>
   );

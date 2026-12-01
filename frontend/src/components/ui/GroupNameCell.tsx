@@ -17,7 +17,7 @@ const normalizeGroups = (value: GroupValue) => {
   return raw.map((group) => group.trim()).filter(Boolean);
 };
 
-const LABEL_CLASS = 'inline-flex items-center justify-center gap-1.5 text-xs font-medium';
+const LABEL_CLASS = 'inline-flex items-center justify-start gap-1.5 text-xs font-medium';
 const LINK_CLASS = `${LABEL_CLASS} text-gray-600 hover:text-indigo-700 hover:underline`;
 
 /**
@@ -33,14 +33,14 @@ const GroupNameCell = ({ value, color, groupId }: GroupNameCellProps) => {
   }
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="inline-flex flex-col items-start gap-1">
       {groups.map((name) => {
         const known = allGroups?.find((g) => g.name === name);
         const id = groups.length === 1 ? (groupId ?? known?.id) : known?.id;
         const dotColor = color ?? known?.color;
         const content = (
           <>
-            {dotColor && <GroupColorDot color={dotColor} />}
+            <GroupColorDot color={dotColor} />
             {name}
           </>
         );

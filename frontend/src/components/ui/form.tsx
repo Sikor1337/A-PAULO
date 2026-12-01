@@ -1,9 +1,9 @@
 import { forwardRef, useId, useLayoutEffect, useRef } from 'react';
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 
-const LABEL = 'mb-1.5 flex items-baseline justify-between gap-2 text-sm font-semibold text-slate-700';
+const LABEL = 'mb-1.5 flex items-baseline justify-between gap-2 text-sm font-medium text-slate-700';
 const CONTROL =
-  'w-full min-h-11 rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200';
+  'w-full min-h-11 rounded-lg border border-slate-300 px-3 py-2 text-base outline-none sm:min-h-10 sm:text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200';
 const ERROR_BORDER = 'border-red-500 bg-red-50';
 
 interface FieldMessages {

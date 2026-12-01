@@ -39,7 +39,7 @@ const VolunteerDrawer = ({ volunteer, onClose, onEdit }: Props) => (
       {
         key: 'history',
         label: 'Historia',
-        content: <HistoryPanel path={`v1/volunteers/${volunteer.id}/audit`} isOpen />,
+        content: <HistoryPanel path={`v1/volunteers/${volunteer.id}/audit`} layout="stacked" isOpen />,
       },
     ]}
     actions={

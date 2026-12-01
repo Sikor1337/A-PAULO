@@ -96,8 +96,14 @@ Decyzja i reguła doboru okna: [ADR-0007](../../decisions/adr/0007-uklad-ui-shel
 - Lista podopiecznych sortuje po stronie frontendu (`features/beneficiaries/beneficiarySort.ts`):
   domyślnie OBECNY na górze, potem ostatni wyraz nazwy; kolumna Nr sortuje liczbowo. Lista jest
   pobierana z `limit=1000`, bo sortowanie wymaga pełnego zbioru.
-- Okno „Historia” (`HistoryDialog` na `Modal`, lista w `HistoryPanel`) scala audyt z wpisami historii informacji i toleruje
-  niedostępność jednego źródła.
+- Okno „Historia” (`HistoryDialog` na `Modal`, treść w `HistoryPanel`) jest podzielone na pola (`features/audit`):
+  `historyModel.ts` składa audyt i wpisy historii informacji w listę wersji na pole (audyt ma pierwszeństwo, gdy
+  oba źródła opisują to samo pole), `historyLabels.ts` mapuje klucze na polskie etykiety i grupy, a
+  `HistoryFields.tsx` pokazuje wersje wybranego pola od najnowszej (bez przełącznika kolejności). Lista pól
+  (po lewej, w szufladach `layout="stacked"` jako rząd przycisków) jest zawsze widoczna (także przy jednym polu), bez osobnego nagłówka.
+  Wersja to sama wartość pola i jedna linia: data, autor; pierwsza wersja to wartość sprzed pierwszej zmiany
+  (z poprzedniej wartości audytu). Widok
+  toleruje niedostępność jednego źródła.
 
 ## Moduł ankiet
 

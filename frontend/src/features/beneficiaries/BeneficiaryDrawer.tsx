@@ -45,6 +45,7 @@ const BeneficiaryDrawer = ({ beneficiary, onClose, onEdit }: Props) => (
         label: 'Historia',
         content: (
           <HistoryPanel
+            layout="stacked"
             path={`v1/beneficiaries/${beneficiary.id}/audit`}
             infoHistoryPath={`v1/beneficiaries/${beneficiary.id}/info-history`}
             isOpen

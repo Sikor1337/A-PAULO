@@ -36,8 +36,8 @@ wartości. Koordynatorzy potrzebują prostej listy: poprzednia wartość, data, 
   `*_audit_state`; w przeciwnym razie zmiana byłaby no-op bez audytu.
 - Odczyt: `GET /beneficiaries/{id}/info-history` (`CAN_VIEW_BENEFICIARIES`) i
   `GET /assignments/info-history?beneficiary=&volunteer=` (`CAN_VIEW_PI_GROUPS`). Bez nowych
-  permissions ([ADR-0002](./0002-autoryzacja-grupy-i-katalog-permissions.md)). Modal „Historia”
-  scala wpisy historii z audytem po stronie frontendu.
+  permissions ([ADR-0002](./0002-autoryzacja-grupy-i-katalog-permissions.md)). Frontend scala wpisy
+  historii z audytem i pokazuje je pogrupowane według pola (wersje pola, nie jeden strumień zdarzeń).
 - `current_info` w widoku grupy: odpowiedź API ma `null` bez `CAN_VIEW_BENEFICIARIES`, a wartość z
   zapisu grupy jest ignorowana bez `CAN_MANAGE_BENEFICIARIES`. Maskowanie dotyczy tylko odpowiedzi;
   serwis pracuje na danych pełnych, żeby audyt i historia były kompletne. `GET /groups/{id}/audit`

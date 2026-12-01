@@ -43,6 +43,25 @@ const headerLabel = <T,>(column: Column<T>) => {
   return '';
 };
 
+const ACTIONS_COLUMN_ID = 'actions';
+const ACTIONS_WIDTH = '3rem';
+const PERCENT_WIDTH = /w-\[(\d+(?:\.\d+)?)%\]/;
+
+const percentOf = <T,>(column: Column<T>) => Number(PERCENT_WIDTH.exec(column.widthClass ?? '')?.[1] ?? 0);
+
+/**
+ * The trailing actions column keeps a constant width; the remaining percentage widths are rescaled
+ * so they share the rest of the table, instead of leaving the spare room to the actions column
+ * when other columns are hidden.
+ */
+const columnWidthStyle = <T,>(column: Column<T>, columns: Column<T>[]) => {
+  if (column.id === ACTIONS_COLUMN_ID) return { width: ACTIONS_WIDTH, minWidth: ACTIONS_WIDTH, maxWidth: ACTIONS_WIDTH };
+  const percent = percentOf(column);
+  const total = columns.filter((c) => c.id !== ACTIONS_COLUMN_ID).reduce((sum, c) => sum + percentOf(c), 0);
+  if (!percent || !total || !columns.some((c) => c.id === ACTIONS_COLUMN_ID)) return undefined;
+  return { width: `calc((100% - ${ACTIONS_WIDTH}) * ${percent / total})` };
+};
+
 /** Generic sortable table. On phones, rows are rendered as labeled cards instead of a squeezed table. */
 function DataTable<T>({
   columns,
@@ -160,6 +179,7 @@ function DataTable<T>({
                 return (
                   <th
                     key={col.id}
+                    style={columnWidthStyle(col, columns)}
                     className={`px-3 py-2 ${col.widthClass ?? ''} ${borderR} ${alignCls} ${sortable}`}
                     onClick={col.sortKey ? () => toggleSort(col.sortKey as keyof T) : undefined}
                   >

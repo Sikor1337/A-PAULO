@@ -1,6 +1,8 @@
 import { useId, useRef } from 'react';
-import type { FormEventHandler, ReactNode } from 'react';
+import type { CSSProperties, FormEventHandler, ReactNode } from 'react';
+import PanelResizeHandle from '@/components/ui/PanelResizeHandle';
 import { useDialogBehavior } from '@/hooks/useDialogBehavior';
+import { usePanelWidth } from '@/hooks/usePanelWidth';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { formTabId, formTabPanelId } from './formTabIds';
 
@@ -53,7 +55,8 @@ const FormPanel = ({
 }: FormPanelProps) => {
   const panelRef = useRef<HTMLFormElement>(null);
   const titleId = useId();
-  const confirmDiscard = useUnsavedChanges(isDirty && !isPending);
+  const { width, isDragging, handleProps } = usePanelWidth(480);
+  const confirmDiscard =useUnsavedChanges(isDirty && !isPending);
   const close = async () => {
     if (await confirmDiscard()) onClose();
   };
@@ -72,7 +75,8 @@ const FormPanel = ({
         onSubmit={onSubmit}
         onClick={(event) => event.stopPropagation()}
         noValidate
-        className="flex h-dvh w-full flex-col bg-white shadow-2xl md:w-[480px] md:rounded-l-2xl"
+        style={{ '--panel-width': `${width}px` } as CSSProperties} // custom property is not in CSSProperties
+        className="relative flex h-dvh w-full max-w-full flex-col bg-white shadow-2xl md:w-[var(--panel-width)] md:rounded-l-2xl"
       >
         <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3">
           <div className="min-w-0">
@@ -82,7 +86,7 @@ const FormPanel = ({
                 {meta}
               </div>
             )}
-            <h2 id={titleId} className="break-words text-lg font-bold text-slate-900">
+            <h2 id={titleId} className="break-words text-lg font-semibold text-slate-900">
               {title}
             </h2>
           </div>
@@ -142,18 +146,19 @@ const FormPanel = ({
           <button
             type="button"
             onClick={() => void close()}
-            className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            className="min-h-11 sm:min-h-10 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           >
             Anuluj
           </button>
           <button
             type="submit"
             disabled={isPending || (requireChanges && !isDirty)}
-            className="min-h-11 rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 sm:min-h-10 rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitLabel}
           </button>
         </div>
+        <PanelResizeHandle isDragging={isDragging} {...handleProps} />
       </form>
     </div>
   );

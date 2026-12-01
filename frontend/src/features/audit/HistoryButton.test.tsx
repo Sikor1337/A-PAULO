@@ -8,7 +8,7 @@ vi.mock('@/services/auditService', () => ({
   auditService: { listHistory: vi.fn(), listInfoHistory: vi.fn() },
 }));
 
-const auditEvent = (id: number, created_at: string) => ({
+const auditEvent = (id: number, created_at: string, changes: Record<string, unknown> = {}) => ({
   id,
   entity_type: 'PI_BENEFICIARY',
   entity_id: '1',
@@ -17,7 +17,7 @@ const auditEvent = (id: number, created_at: string) => ({
   actor_display_name: 'admin@x.pl',
   context_type: null,
   context_id: null,
-  changes: {},
+  changes,
   created_at,
 });
 
@@ -42,32 +42,92 @@ const renderButton = (props: { path?: string; infoHistoryPath?: string }) => {
 describe('HistoryButton', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('merges info history and audit events newest first', async () => {
-    vi.mocked(auditService.listHistory).mockResolvedValue([auditEvent(1, '2026-01-02T10:00:00Z')]);
+  it('lists fields with version counts and shows the newest version first', async () => {
+    vi.mocked(auditService.listHistory).mockResolvedValue([
+      auditEvent(2, '2026-01-02T10:00:00Z', { current_info: { old: 'Pierwsza', new: 'Druga' }, phone: { old: '1', new: '2' } }),
+      auditEvent(1, '2026-01-01T10:00:00Z', { current_info: { old: '', new: 'Pierwsza' } }),
+    ]);
+
+    renderButton({ path: 'v1/beneficiaries/1/audit' });
+
+    const picker = await screen.findByRole('button', { name: /Bieżące informacje/ });
+    expect(picker).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('button', { name: /Telefon/ })).toBeInTheDocument();
+    const versions = screen.getAllByTestId('history-version');
+    expect(versions[0]).toHaveTextContent('Druga');
+    expect(versions[0]).toHaveTextContent('Obecna');
+    expect(versions[1]).toHaveTextContent('Pierwsza');
+  });
+
+  it('switches fields; every field shows only its values, newest first', async () => {
+    vi.mocked(auditService.listHistory).mockResolvedValue([
+      auditEvent(2, '2026-01-02T10:00:00Z', { current_info: { old: 'A', new: 'B' }, phone: { old: '111', new: '222' } }),
+      auditEvent(1, '2026-01-01T10:00:00Z', { current_info: { old: '', new: 'A' } }),
+    ]);
+
+    renderButton({ path: 'v1/beneficiaries/1/audit' });
+    await screen.findByRole('button', { name: /Bieżące informacje/ });
+
+    expect(screen.getAllByTestId('history-version')[0]).toHaveTextContent('B');
+    expect(screen.queryByRole('button', { name: 'Od najstarszej' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /Telefon/ }));
+    const phone = screen.getAllByTestId('history-version');
+    expect(phone).toHaveLength(2);
+    expect(phone[0]).toHaveTextContent('222');
+    expect(phone[1]).toHaveTextContent('111');
+    expect(phone[1]).toHaveTextContent('Przed pierwszą zmianą');
+  });
+
+  it('shows the value from before the first recorded change as the first version', async () => {
+    vi.mocked(auditService.listHistory).mockResolvedValue([
+      auditEvent(1, '2026-01-02T10:00:00Z', { full_name: { old: 'Teresa Zielińska', new: 'Teresa Zielińskaxxxx' } }),
+    ]);
+
+    renderButton({ path: 'v1/beneficiaries/1/audit' });
+
+    await waitFor(() => expect(screen.getAllByTestId('history-version')).toHaveLength(2));
+    const versions = screen.getAllByTestId('history-version');
+    expect(versions[0]).toHaveTextContent('Teresa Zielińskaxxxx');
+    expect(versions[1]).toHaveTextContent('Teresa Zielińska');
+    expect(versions[1]).toHaveTextContent('Przed pierwszą zmianą');
+  });
+
+  it('uses information history as versions when there is no audit for the field', async () => {
     vi.mocked(auditService.listInfoHistory).mockResolvedValue([
       infoEntry(5, '2026-01-03T10:00:00Z', 'nowsza'),
       infoEntry(4, '2026-01-01T10:00:00Z', 'starsza'),
     ]);
 
-    renderButton({ path: 'v1/beneficiaries/1/audit', infoHistoryPath: 'v1/beneficiaries/1/info-history' });
-
-    await waitFor(() => expect(screen.getAllByTestId('history-item')).toHaveLength(3));
-    const text = screen.getAllByTestId('history-item').map((node) => node.textContent ?? '');
-    expect(text[0]).toContain('nowsza');
-    expect(text[1]).toContain('Zaktualizowano');
-    expect(text[2]).toContain('starsza');
-  });
-
-  it('puts the higher id first when dates are equal', async () => {
-    vi.mocked(auditService.listInfoHistory).mockResolvedValue([
-      infoEntry(1, '2026-01-01T10:00:00Z', 'pierwsza'),
-      infoEntry(2, '2026-01-01T10:00:00Z', 'druga'),
-    ]);
-
     renderButton({ infoHistoryPath: 'v1/beneficiaries/1/info-history' });
 
-    await waitFor(() => expect(screen.getAllByTestId('history-item')).toHaveLength(2));
-    expect(screen.getAllByTestId('history-item')[0].textContent).toContain('druga');
+    await waitFor(() => expect(screen.getAllByTestId('history-version')).toHaveLength(2));
+    const versions = screen.getAllByTestId('history-version');
+    expect(versions[0]).toHaveTextContent('nowsza');
+    expect(versions[1]).toHaveTextContent('starsza');
+    expect(screen.queryByText('Obecna')).toBeNull();
+  });
+
+  it('does not show the same note twice when audit and information history both have it', async () => {
+    vi.mocked(auditService.listHistory).mockResolvedValue([
+      auditEvent(1, '2026-01-02T10:00:00Z', { current_info: { old: 'stara', new: 'nowa' } }),
+    ]);
+    vi.mocked(auditService.listInfoHistory).mockResolvedValue([infoEntry(1, '2026-01-02T10:00:00Z', 'stara')]);
+
+    renderButton({ path: 'v1/beneficiaries/1/audit', infoHistoryPath: 'v1/beneficiaries/1/info-history' });
+
+    await waitFor(() => expect(screen.getAllByTestId('history-version')).toHaveLength(2));
+    expect(screen.getAllByTestId('history-version')[0]).toHaveTextContent('nowa');
+    expect(screen.getAllByTestId('history-version')[1]).toHaveTextContent('stara');
+  });
+
+  it('shows events without field changes under "Inne zdarzenia"', async () => {
+    vi.mocked(auditService.listHistory).mockResolvedValue([auditEvent(1, '2026-01-02T10:00:00Z')]);
+
+    renderButton({ path: 'v1/beneficiaries/1/audit' });
+
+    await screen.findByRole('button', { name: /Inne zdarzenia/ });
+    expect(screen.getByTestId('history-version')).toHaveTextContent('Zaktualizowano');
   });
 
   it('shows available entries when one source fails', async () => {

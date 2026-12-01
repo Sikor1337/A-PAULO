@@ -1,5 +1,5 @@
 interface GroupColorDotProps {
-  /** Hex colour of the group; null/undefined renders a neutral dashed marker. */
+  /** Hex colour of the group; null/undefined renders the default white marker. */
   color?: string | null;
   className?: string;
 }
@@ -17,7 +17,7 @@ const GroupColorDot = ({ color, className = '' }: GroupColorDotProps) =>
     <span
       data-testid="group-color-none"
       aria-hidden="true"
-      className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-dashed border-gray-400 ${className}`}
+      className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-gray-300 bg-white ${className}`}
     />
   );
 
