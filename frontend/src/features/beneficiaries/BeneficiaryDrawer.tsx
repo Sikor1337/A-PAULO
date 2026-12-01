@@ -25,7 +25,9 @@ const BeneficiaryDrawer = ({ beneficiary, onClose, onEdit }: Props) => (
     meta={
       <>
         <StatusBadge status={beneficiary.status} colorClass={beneficiaryStatusColor(beneficiary.status)} />
-        {beneficiary.group_name && <GroupNameCell value={beneficiary.group_name} color={beneficiary.group_color} />}
+        {beneficiary.group_name && (
+          <GroupNameCell value={beneficiary.group_name} color={beneficiary.group_color} groupId={beneficiary.group} />
+        )}
       </>
     }
     tabs={[

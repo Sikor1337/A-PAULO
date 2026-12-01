@@ -19,13 +19,21 @@ export function volunteerDetailFields(v: Volunteer): DetailField[] {
   ];
 }
 
-/** Functions, groups and beneficiaries ("Funkcje i grupy" tab). */
+/** Names of all groups the volunteer leads or belongs to, without duplicates. */
+export const volunteerGroupNames = (v: Volunteer): string[] =>
+  Array.from(
+    new Set(
+      [...(typeof v.assigned_groups === 'string' ? v.assigned_groups.split(',') : []), v.led_group]
+        .map((group) => group?.trim())
+        .filter((group): group is string => Boolean(group)),
+    ),
+  );
+
+/** Functions, readiness and beneficiaries ("Funkcje" tab). */
 export function volunteerAssignmentFields(v: Volunteer): DetailField[] {
   return [
     { label: 'Funkcje', value: v.functions?.join(', ') },
     { label: 'Gotowość na podopiecznego', value: READINESS_LABELS[v.readiness] ?? '—' },
-    { label: 'Przewodnik grupy', value: v.led_group },
-    { label: 'Członek grup', value: v.assigned_groups },
     { label: 'Podopieczni', value: v.assigned_beneficiaries?.join(', ') },
     { label: 'Główny wolontariusz dla', value: v.main_for_beneficiaries?.join(', ') },
   ];

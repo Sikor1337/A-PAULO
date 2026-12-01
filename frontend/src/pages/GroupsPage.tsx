@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import PageHeader from '@/components/layout/PageHeader';
 import PageShell from '@/components/layout/PageShell';
 import { useGroups, useGroupDetail } from '@/hooks/useGroups';
@@ -29,7 +30,10 @@ const GroupsPage: React.FC = () => {
   const { hasPermission: canManageBeneficiaries } = useHasPermission('CAN_MANAGE_BENEFICIARIES');
   const { hasPermission: canManageVolunteers } = useHasPermission('CAN_MANAGE_VOLUNTEERS');
   const { hasPermission: canViewAttachments } = useHasPermission('CAN_VIEW_ATTACHMENTS');
-  const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null);
+  const [searchParams] = useSearchParams();
+  const groupParam = Number(searchParams.get('group')) || null;
+  const [selectedGroupId, setSelectedGroupId] = useState<number | null>(groupParam);
+  const [prevGroupParam, setPrevGroupParam] = useState(groupParam);
   const [previousGroupId, setPreviousGroupId] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<GroupTab>('assignments');
   const [isEditing, setIsEditing] = useState(false);
@@ -63,6 +67,17 @@ const GroupsPage: React.FC = () => {
   const confirmDiscard = useUnsavedChanges(formDirty && !saveGroup.isPending);
 
   const isNewGroup = selectedGroupId === null;
+
+  // Follow ?group=<id> when a group link is clicked while already on this page (e.g. from a drawer)
+  if (groupParam !== prevGroupParam) {
+    setPrevGroupParam(groupParam);
+    if (groupParam !== null && groupParam !== selectedGroupId) {
+      setSelectedGroupId(groupParam);
+      setDetailBeneficiary(null);
+      setDetailVolunteer(null);
+      setShowListOnMobile(false);
+    }
+  }
 
   // Auto-select first group on initial load (the condition turns false once set)
   if (groups?.length && selectedGroupId === null && previousGroupId === null) {

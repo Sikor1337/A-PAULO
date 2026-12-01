@@ -22,6 +22,8 @@ const renderPage = (path: string) => render(
 
 const submitForm = () => {
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'nowy@example.com' } });
+  fireEvent.change(screen.getByLabelText('Imię'), { target: { value: 'Jan' } });
+  fireEvent.change(screen.getByLabelText('Nazwisko'), { target: { value: 'Kowalski' } });
   fireEvent.change(screen.getByLabelText('Hasło'), { target: { value: 'StrongPass123' } });
   fireEvent.change(screen.getByLabelText('Potwierdź hasło'), { target: { value: 'StrongPass123' } });
   fireEvent.click(screen.getByRole('button', { name: 'Utwórz konto' }));
@@ -48,6 +50,18 @@ describe('RegisterPage', () => {
 
     await waitFor(() => expect(authService.register).toHaveBeenCalled());
     expect(vi.mocked(authService.register).mock.calls[0]?.[0]).not.toHaveProperty('username');
+  });
+
+  it('requires first and last name', async () => {
+    renderPage('/register');
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'nowy@example.com' } });
+    fireEvent.change(screen.getByLabelText('Hasło'), { target: { value: 'StrongPass123' } });
+    fireEvent.change(screen.getByLabelText('Potwierdź hasło'), { target: { value: 'StrongPass123' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Utwórz konto' }));
+
+    expect(await screen.findByText('Imię jest wymagane')).toBeInTheDocument();
+    expect(screen.getByText('Nazwisko jest wymagane')).toBeInTheDocument();
+    expect(authService.register).not.toHaveBeenCalled();
   });
 
   it('does not attach a stale recruitment token to normal registration', async () => {

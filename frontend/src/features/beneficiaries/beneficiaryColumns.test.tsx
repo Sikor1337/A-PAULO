@@ -1,7 +1,10 @@
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { buildBeneficiaryColumns } from './beneficiaryColumns';
 import type { Beneficiary } from '@/types';
+
+vi.mock('@/hooks/useGroups', () => ({ useGroupList: () => ({ data: [] }) }));
 
 const handlers = { onEdit: vi.fn(), onDelete: vi.fn() };
 
@@ -36,10 +39,10 @@ describe('buildBeneficiaryColumns', () => {
     const group = columns.find((column) => column.id === 'group_name');
 
     render(
-      <>
+      <MemoryRouter>
         {status?.render(beneficiary)}
         {group?.render(beneficiary)}
-      </>,
+      </MemoryRouter>,
     );
 
     expect(screen.getByText('OBECNY')).toBeInTheDocument();

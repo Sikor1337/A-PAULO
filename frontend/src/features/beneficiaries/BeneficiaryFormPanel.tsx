@@ -72,8 +72,8 @@ const BeneficiaryFormPanel = ({ beneficiary, onClose, onSave, isPending }: Props
   });
 
   /** Registers a phone field that normalises a bare 9-digit number to "123 456 789" on blur. */
-  const phoneField = (name: 'phone' | 'family_phone', requiredMessage?: string) => {
-    const field = register(name, rules.requiredPhone(requiredMessage));
+  const phoneField = (name: 'phone' | 'family_phone') => {
+    const field = register(name, name === 'phone' ? rules.requiredPhone() : rules.optionalPhone());
     return {
       ...field,
       onBlur: (event: FocusEvent<HTMLInputElement>) => {
@@ -87,7 +87,7 @@ const BeneficiaryFormPanel = ({ beneficiary, onClose, onSave, isPending }: Props
   const groupChip = beneficiary ? (
     <span title={GROUP_HINT}>
       {beneficiary.group_name ? (
-        <GroupNameCell value={beneficiary.group_name} color={beneficiary.group_color} />
+        <GroupNameCell value={beneficiary.group_name} color={beneficiary.group_color} groupId={beneficiary.group} />
       ) : (
         <span className="inline-flex items-center rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-600">
           Grupa: brak
@@ -132,14 +132,13 @@ const BeneficiaryFormPanel = ({ beneficiary, onClose, onSave, isPending }: Props
             {...phoneField('phone')}
           />
           <TextInput
-            label="Telefon rodziny"
-            required
+            label="Telefon do rodziny"
             type="tel"
             inputMode="tel"
             autoComplete="off"
             error={errors.family_phone?.message}
             onInput={phoneSanitizer}
-            {...phoneField('family_phone', 'Telefon rodziny jest wymagany')}
+            {...phoneField('family_phone')}
           />
         </div>
         <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2">

@@ -23,6 +23,11 @@ export const rules = {
     pattern: { value: POLISH_PHONE_REGEX, message: 'Podaj prawidłowy polski numer (np. +48 123 456 789)' },
   }),
 
+  /** Phone that may be left empty; when filled it must match the Polish format. */
+  optionalPhone: (): FieldRule => ({
+    pattern: { value: /^$|^(?:\+48)?[ -]?\d{3}[ -]?\d{3}[ -]?\d{3}$/, message: 'Podaj prawidłowy polski numer (np. +48 123 456 789)' },
+  }),
+
   requiredEmail: (message = 'Email jest wymagany'): FieldRule => ({
     required: message,
     pattern: { value: EMAIL_REGEX, message: 'Niepoprawny format email' },

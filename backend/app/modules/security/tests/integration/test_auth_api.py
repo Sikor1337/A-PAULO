@@ -103,6 +103,8 @@ def test_register_from_recruitment_link_creates_candidate(
         json={
             "email": "candidate@example.com",
             "password": "StrongPass123",
+            "first_name": "Jan",
+            "last_name": "Kowalski",
             "recruitment_token": get_recruitment_access_token(),
         },
     )
@@ -120,6 +122,8 @@ def test_register_rejects_invalid_recruitment_link(auth_client: TestClient) -> N
         json={
             "email": "candidate@example.com",
             "password": "StrongPass123",
+            "first_name": "Jan",
+            "last_name": "Kowalski",
             "recruitment_token": "a" * 64,
         },
     )
@@ -127,8 +131,26 @@ def test_register_rejects_invalid_recruitment_link(auth_client: TestClient) -> N
     assert response.status_code == 422
 
 
+def test_register_requires_first_and_last_name(auth_client: TestClient) -> None:
+    for payload in (
+        {"email": "a@example.com", "password": "StrongPass123"},
+        {
+            "email": "a@example.com",
+            "password": "StrongPass123",
+            "first_name": "  ",
+            "last_name": "Kowalski",
+        },
+    ):
+        assert auth_client.post("/auth/register", json=payload).status_code == 422
+
+
 def test_register_rejects_duplicate_email(auth_client: TestClient) -> None:
-    payload = {"email": "first@example.com", "password": "StrongPass123"}
+    payload = {
+        "email": "first@example.com",
+        "password": "StrongPass123",
+        "first_name": "Jan",
+        "last_name": "Kowalski",
+    }
     assert auth_client.post("/auth/register", json=payload).status_code == 200
 
     response = auth_client.post("/auth/register", json=payload)
@@ -142,6 +164,8 @@ def test_login_rejects_wrong_password(auth_client: TestClient) -> None:
         json={
             "email": "login@example.com",
             "password": "StrongPass123",
+            "first_name": "Jan",
+            "last_name": "Kowalski",
         },
     )
 
@@ -157,7 +181,12 @@ def test_login_rejects_wrong_password(auth_client: TestClient) -> None:
 def _register_login_user(auth_client: TestClient) -> None:
     response = auth_client.post(
         "/auth/register",
-        json={"email": "anna@example.com", "password": "StrongPass123"},
+        json={
+            "email": "anna@example.com",
+            "password": "StrongPass123",
+            "first_name": "Anna",
+            "last_name": "Nowak",
+        },
     )
     assert response.status_code == 200
 

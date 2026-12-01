@@ -80,6 +80,8 @@ więc poniższe zmiany łamiące nie wprowadzają nowej wersji ([BDR-0005](../..
 - `POST /auth/token` przyjmuje JSON `LoginRequest`; pole `username` zawiera e-mail (uwierzytelnienie
   wyłącznie po e-mailu, błąd `Invalid credentials` jednakowy dla złego e-maila i hasła).
 - `POST /auth/register`, `/users` (tworzenie, edycja) i odpowiedzi użytkownika nie mają pola `username`.
+- `POST /auth/register` wymaga niepustych `first_name` i `last_name` (po obcięciu spacji); brak → 422.
+- `family_phone` podopiecznego jest opcjonalny (UI: „Telefon do rodziny”).
 - `AttachmentResponse` nie ma pól `created_by_username` i `updated_by_username`.
 - `join_date` wolontariusza jest opcjonalne w tworzeniu i odpowiedzi; w edycji jawne `null` czyści datę,
   brak klucza zostawia ją bez zmian.

@@ -6,10 +6,12 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field
 class RegisterRequest(BaseModel):
     """User registration request."""
 
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     email: EmailStr
     password: str = Field(..., min_length=6)
-    first_name: str = Field(default="", max_length=150)
-    last_name: str = Field(default="", max_length=150)
+    first_name: str = Field(..., min_length=1, max_length=150)
+    last_name: str = Field(..., min_length=1, max_length=150)
     recruitment_token: str | None = Field(default=None, min_length=32, max_length=128)
 
 

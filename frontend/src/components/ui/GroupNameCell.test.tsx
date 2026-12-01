@@ -1,24 +1,39 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { describe, expect, it, vi } from 'vitest';
 import GroupNameCell from './GroupNameCell';
 
-describe('GroupNameCell', () => {
-  it('renders group colour', () => {
-    render(<GroupNameCell value="Grupa A" color="#1d4ed8" />);
+vi.mock('@/hooks/useGroups', () => ({
+  useGroupList: () => ({
+    data: [
+      { id: 7, name: 'Grupa B', color: '#0f766e' },
+      { id: 9, name: 'Grupa C', color: null },
+    ],
+  }),
+}));
 
-    expect(screen.getByText('Grupa A')).toBeInTheDocument();
+const renderCell = (ui: ReactElement) =>
+  render(<MemoryRouter>{ui}</MemoryRouter>);
+
+describe('GroupNameCell', () => {
+  it('renders group colour and links to the group by known id', () => {
+    renderCell(<GroupNameCell value="Grupa A" color="#1d4ed8" groupId={3} />);
+
+    expect(screen.getByText('Grupa A').closest('a')).toHaveAttribute('href', '/groups?group=3');
     expect(screen.getByTestId('group-color')).toHaveStyle({ backgroundColor: '#1d4ed8' });
   });
 
-  it('renders no marker without a colour and handles several groups', () => {
-    render(<GroupNameCell value="Grupa A, Grupa B" />);
+  it('resolves id and colour by name and handles several groups', () => {
+    renderCell(<GroupNameCell value="Grupa B, Grupa C" />);
 
-    expect(screen.queryByTestId('group-color')).not.toBeInTheDocument();
-    expect(screen.getByText('Grupa B')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Grupa B' })).toHaveAttribute('href', '/groups?group=7');
+    expect(screen.getByRole('link', { name: 'Grupa C' })).toHaveAttribute('href', '/groups?group=9');
+    expect(screen.getAllByTestId('group-color')).toHaveLength(1);
   });
 
   it('renders a dash for an empty value', () => {
-    render(<GroupNameCell value={null} />);
+    renderCell(<GroupNameCell value={null} />);
 
     expect(screen.getByText('—')).toBeInTheDocument();
   });

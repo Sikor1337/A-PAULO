@@ -1,8 +1,9 @@
 import DetailFieldList from '@/components/ui/DetailFieldList';
 import Drawer from '@/components/ui/Drawer';
+import GroupNameCell from '@/components/ui/GroupNameCell';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { volunteerStatusColor } from '@/lib/statusColors';
-import { volunteerAssignmentFields, volunteerDetailFields } from '@/features/volunteers/volunteerDetail';
+import { volunteerAssignmentFields, volunteerDetailFields, volunteerGroupNames } from '@/features/volunteers/volunteerDetail';
 import { HistoryPanel } from '@/features/audit/HistoryButton';
 import type { Volunteer } from '@/types';
 
@@ -18,7 +19,12 @@ const VolunteerDrawer = ({ volunteer, onClose, onEdit }: Props) => (
   <Drawer
     title={volunteer.full_name}
     onClose={onClose}
-    meta={<StatusBadge status={volunteer.status} colorClass={volunteerStatusColor(volunteer.status)} />}
+    meta={
+      <>
+        <StatusBadge status={volunteer.status} colorClass={volunteerStatusColor(volunteer.status)} />
+        {volunteerGroupNames(volunteer).length > 0 && <GroupNameCell value={volunteerGroupNames(volunteer)} />}
+      </>
+    }
     tabs={[
       {
         key: 'details',
@@ -27,7 +33,7 @@ const VolunteerDrawer = ({ volunteer, onClose, onEdit }: Props) => (
       },
       {
         key: 'assignments',
-        label: 'Funkcje i grupy',
+        label: 'Funkcje',
         content: <DetailFieldList fields={volunteerAssignmentFields(volunteer)} />,
       },
       {

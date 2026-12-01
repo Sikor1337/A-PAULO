@@ -7,7 +7,8 @@ import type { Beneficiary, BeneficiaryInput } from '@/types';
 export function useBeneficiaries(options?: { onSaved?: () => void }) {
   return useCrudResource<Beneficiary, BeneficiaryInput>('beneficiaries', beneficiaryService, {
     onSaved: options?.onSaved,
-    invalidateKeys: ['groups', 'group-detail'],
+    // History views cache their own queries; refresh them so the new entry shows up at once.
+    invalidateKeys: ['groups', 'group-detail', 'audit-history', 'info-history'],
   });
 }
 

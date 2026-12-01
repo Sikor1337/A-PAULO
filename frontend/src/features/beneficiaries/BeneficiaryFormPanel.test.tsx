@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import BeneficiaryFormPanel from './BeneficiaryFormPanel';
 import type { Beneficiary } from '@/types';
@@ -23,10 +24,16 @@ const beneficiary: Beneficiary = {
   updated_at: '2026-01-01T00:00:00Z',
 };
 
+vi.mock('@/hooks/useGroups', () => ({ useGroupList: () => ({ data: [] }) }));
+
 const renderPanel = (b: Beneficiary | null = beneficiary) => {
   const onSave = vi.fn();
   const onClose = vi.fn();
-  render(<BeneficiaryFormPanel beneficiary={b} onClose={onClose} onSave={onSave} isPending={false} />);
+  render(
+    <MemoryRouter>
+      <BeneficiaryFormPanel beneficiary={b} onClose={onClose} onSave={onSave} isPending={false} />
+    </MemoryRouter>,
+  );
   return { onSave, onClose };
 };
 
@@ -64,6 +71,23 @@ describe('BeneficiaryFormPanel', () => {
     expect(data).not.toHaveProperty('group');
     expect(data.phone).toBe('123 456 999');
     expect(data.address).toBe('Nowa 1');
+  });
+
+  it('does not require the family phone but still validates it when filled', async () => {
+    const { onSave } = renderPanel();
+    const family = screen.getByLabelText('Telefon do rodziny');
+    expect(family).not.toBeRequired();
+
+    fireEvent.change(family, { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Adres'), { target: { value: 'Nowa 1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Zapisz zmiany' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0][0].data.family_phone).toBe('');
+
+    fireEvent.change(family, { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Zapisz zmiany' }));
+    expect(await screen.findByText(/Podaj prawidłowy polski numer/)).toBeInTheDocument();
+    expect(onSave).toHaveBeenCalledTimes(1);
   });
 
   it('changes the status with the dropdown', async () => {

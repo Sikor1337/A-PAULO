@@ -78,7 +78,7 @@ const BeneficiariesPage: React.FC = () => {
         { header: 'Imię i nazwisko', value: (b) => b.full_name },
         { header: 'Adres', value: (b) => b.address },
         { header: 'Telefon', value: (b) => b.phone },
-        { header: 'Telefon rodziny', value: (b) => b.family_phone },
+        { header: 'Telefon do rodziny', value: (b) => b.family_phone },
         { header: 'Grupa', value: (b) => b.group_name },
         { header: 'BO', value: (b) => (b.bo_enrolled ? 'TAK' : 'NIE') },
         { header: 'Status', value: (b) => b.status },

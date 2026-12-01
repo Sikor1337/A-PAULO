@@ -2,6 +2,7 @@ import type { Column } from '@/components/ui/DataTable';
 import RowActionsMenu from '@/components/ui/RowActionsMenu';
 import GroupNameCell from '@/components/ui/GroupNameCell';
 import StatusBadge from '@/components/ui/StatusBadge';
+import { volunteerGroupNames } from '@/features/volunteers/volunteerDetail';
 import { appDialog } from '@/lib/appDialog';
 import { volunteerStatusColor } from '@/lib/statusColors';
 import type { Volunteer } from '@/types';
@@ -11,15 +12,6 @@ interface Handlers {
   onDelete: (id: number) => void;
   canManage: boolean;
 }
-
-const splitGroups = (groups: unknown) =>
-  (typeof groups === 'string' ? groups : '')
-    .split(',')
-    .map((group) => group.trim())
-    .filter(Boolean);
-
-const uniqueGroups = (v: Volunteer) =>
-  Array.from(new Set([...splitGroups(v.assigned_groups), v.led_group].filter((group): group is string => Boolean(group))));
 
 const renderFunctionList = (functions: string[]) => {
   if (functions.length === 0) return <span className="text-slate-600">—</span>;
@@ -97,7 +89,7 @@ export function buildVolunteerColumns({ onEdit, onDelete, canManage }: Handlers)
       widthClass: 'w-[12%]',
       align: 'center',
       sortKey: 'assigned_groups',
-      render: (v) => <GroupNameCell value={uniqueGroups(v)} />,
+      render: (v) => <GroupNameCell value={volunteerGroupNames(v)} />,
     },
     {
       id: 'beneficiaries',

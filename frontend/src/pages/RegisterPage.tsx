@@ -49,8 +49,8 @@ const RegisterPage = () => {
       await authService.register({
         email: data.email,
         password: data.password,
-        first_name: data.first_name,
-        last_name: data.last_name,
+        first_name: data.first_name.trim(),
+        last_name: data.last_name.trim(),
         recruitment_token: searchParams.get('recruitment') === '1'
           ? getStoredRecruitmentAccessToken()
           : undefined,
@@ -106,30 +106,38 @@ const RegisterPage = () => {
 
           <div>
             <label htmlFor="first_name" className="block text-sm font-medium text-gray-700 mb-1">
-              Imię (opcjonalne)
+              Imię
             </label>
             <input
               id="first_name"
               type="text"
-              {...register('first_name')}
+              autoComplete="given-name"
+              {...register('first_name', { validate: (v) => v.trim().length > 0 || 'Imię jest wymagane' })}
               className="min-h-10 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
               placeholder="Jan"
               disabled={isLoading}
             />
+            {errors.first_name && (
+              <p className="mt-1 text-sm text-red-600">{errors.first_name.message}</p>
+            )}
           </div>
 
           <div>
             <label htmlFor="last_name" className="block text-sm font-medium text-gray-700 mb-1">
-              Nazwisko (opcjonalne)
+              Nazwisko
             </label>
             <input
               id="last_name"
               type="text"
-              {...register('last_name')}
+              autoComplete="family-name"
+              {...register('last_name', { validate: (v) => v.trim().length > 0 || 'Nazwisko jest wymagane' })}
               className="min-h-10 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
               placeholder="Kowalski"
               disabled={isLoading}
             />
+            {errors.last_name && (
+              <p className="mt-1 text-sm text-red-600">{errors.last_name.message}</p>
+            )}
           </div>
 
           <div>
