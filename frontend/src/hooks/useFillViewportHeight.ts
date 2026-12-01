@@ -27,7 +27,13 @@ export const useFillViewportHeight = <T extends HTMLElement>() => {
 
   useLayoutEffect(() => {
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    // Layout above the container can shift without this component re-rendering (data loads, banners).
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(document.body);
+    return () => {
+      window.removeEventListener('resize', measure);
+      observer?.disconnect();
+    };
   }, [measure]);
 
   const style: CSSProperties | undefined = maxHeight === null ? undefined : { maxHeight };

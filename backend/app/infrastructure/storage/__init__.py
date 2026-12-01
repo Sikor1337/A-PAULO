@@ -2,14 +2,16 @@
 
 from app.infrastructure.storage.attachments import (
     AttachmentStorage,
-    LocalAttachmentStorage,
+    StorageStream,
     StoredFile,
 )
 from app.infrastructure.storage.factory import AttachmentStorageFactory
+from app.infrastructure.storage.neon import NeonAttachmentStorage
 
 __all__ = [
     "AttachmentStorage",
     "AttachmentStorageFactory",
-    "LocalAttachmentStorage",
+    "NeonAttachmentStorage",
+    "StorageStream",
     "StoredFile",
 ]

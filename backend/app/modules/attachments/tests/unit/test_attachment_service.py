@@ -1,12 +1,24 @@
+import io
+import logging
+from tempfile import SpooledTemporaryFile
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 from zipfile import ZipFile
 
 import pytest
 
-from app.core.errors import NotFoundError, ValidationException
+from app.core.errors import (
+    NotFoundError,
+    StorageUnavailableError,
+    ValidationException,
+)
 from app.infrastructure.storage import StoredFile
+from app.modules.attachments.services import attachments as service_module
 from app.modules.attachments.services.attachments import AttachmentService
+
+
+class TrackedStream(io.BytesIO):
+    """In-memory object body that remembers whether it was closed."""
 
 
 class FakeStorage:
@@ -14,11 +26,12 @@ class FakeStorage:
         self.saved: list[tuple[bytes, str, str]] = []
         self.deleted: list[str] = []
         self.files: dict[str, bytes] = {}
+        self.opened: list[TrackedStream] = []
 
     def save(self, content: bytes, filename: str, context: str) -> StoredFile:
         self.saved.append((content, filename, context))
         self.files["fake/key.pdf"] = content
-        return StoredFile(storage_backend="fake", storage_key="fake/key.pdf")
+        return StoredFile(storage_backend="neon", storage_key="fake/key.pdf")
 
     def delete(self, storage_key: str) -> None:
         self.deleted.append(storage_key)
@@ -30,11 +43,13 @@ class FakeStorage:
         except KeyError as exc:
             raise NotFoundError("Attachment file not found") from exc
 
+    def open(self, storage_key: str) -> TrackedStream:
+        stream = TrackedStream(self.read(storage_key))
+        self.opened.append(stream)
+        return stream
+
     def restore(self, storage_key: str, content: bytes) -> None:
         self.files[storage_key] = content
-
-    def get_path(self, storage_key: str):
-        raise NotImplementedError
 
 
 def build_service(repo: MagicMock, storage: FakeStorage) -> AttachmentService:
@@ -198,29 +213,24 @@ def test_delete_attachment_removes_metadata_when_file_is_already_missing() -> No
     service.session.commit.assert_called_once()
 
 
-def test_archive_skips_missing_files_and_returns_seeked_stream(tmp_path) -> None:
-    existing_path = tmp_path / "existing.pdf"
-    existing_path.write_bytes(b"pdf")
-    missing = SimpleNamespace(storage_key="missing.pdf", size_bytes=3)
-    existing = SimpleNamespace(
-        storage_key="existing.pdf",
-        size_bytes=3,
+def _archive_row(key: str, name: str = "Karta.pdf", size: int = 3):
+    attachment = SimpleNamespace(
+        storage_key=key,
+        size_bytes=size,
         period="2026-06",
-        display_name="Karta.pdf",
-        original_filename="Karta.pdf",
+        display_name=name,
+        original_filename=name,
     )
-    storage = MagicMock()
-    storage.get_path.side_effect = [
-        NotFoundError("Attachment file not found"),
-        existing_path,
-    ]
+    return (attachment, "Grupa", "Jan", "Anna")
+
+
+def test_archive_skips_missing_files_and_returns_seeked_stream() -> None:
+    storage = FakeStorage()
+    storage.files["existing.pdf"] = b"pdf"
     service = build_service(MagicMock(), storage)
 
     archive_file, included_count = service._create_bo_cards_archive(
-        [
-            (missing, "Grupa", "Jan", "Anna"),
-            (existing, "Grupa", "Jan", "Anna"),
-        ]
+        [_archive_row("missing.pdf"), _archive_row("existing.pdf")]
     )
     try:
         assert included_count == 1
@@ -230,3 +240,200 @@ def test_archive_skips_missing_files_and_returns_seeked_stream(tmp_path) -> None
             assert archive.read(archive.namelist()[0]) == b"pdf"
     finally:
         archive_file.close()
+    assert all(stream.closed for stream in storage.opened)
+
+
+def test_archive_missing_file_does_not_count_towards_file_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(service_module, "BO_CARD_ARCHIVE_MAX_FILES", 1)
+    storage = FakeStorage()
+    storage.files["a.pdf"] = b"pdf"
+    service = build_service(MagicMock(), storage)
+
+    archive_file, included_count = service._create_bo_cards_archive(
+        [_archive_row("a.pdf", "A.pdf"), _archive_row("missing.pdf", "B.pdf")]
+    )
+    archive_file.close()
+
+    assert included_count == 1
+
+
+def test_archive_rejects_selection_over_file_limit_and_closes_stream(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(service_module, "BO_CARD_ARCHIVE_MAX_FILES", 1)
+    storage = FakeStorage()
+    storage.files["a.pdf"] = b"pdf"
+    storage.files["b.pdf"] = b"pdf"
+    service = build_service(MagicMock(), storage)
+
+    with pytest.raises(ValidationException):
+        service._create_bo_cards_archive(
+            [_archive_row("a.pdf", "A.pdf"), _archive_row("b.pdf", "B.pdf")]
+        )
+
+    assert all(stream.closed for stream in storage.opened)
+
+
+def test_archive_contains_all_selected_files_with_unique_names() -> None:
+    storage = FakeStorage()
+    storage.files["a.pdf"] = b"first"
+    storage.files["b.pdf"] = b"second"
+    service = build_service(MagicMock(), storage)
+
+    archive_file, included_count = service._create_bo_cards_archive(
+        [_archive_row("a.pdf"), _archive_row("b.pdf")]
+    )
+    with ZipFile(archive_file) as archive:
+        contents = {name: archive.read(name) for name in archive.namelist()}
+    archive_file.close()
+
+    assert included_count == 2
+    assert sorted(contents.values()) == [b"first", b"second"]
+    assert len(contents) == 2
+
+
+def test_archive_time_budget_raises_storage_unavailable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    created: list[SpooledTemporaryFile] = []
+
+    class RecordingSpooledFile(SpooledTemporaryFile):
+        def __init__(self, *args, **kwargs) -> None:
+            super().__init__(*args, **kwargs)
+            created.append(self)
+
+    clock = iter([0.0, 121.0, 122.0])
+    monkeypatch.setattr(service_module, "monotonic", lambda: next(clock))
+    monkeypatch.setattr(service_module, "SpooledTemporaryFile", RecordingSpooledFile)
+    storage = FakeStorage()
+    storage.files["a.pdf"] = b"pdf"
+    service = build_service(MagicMock(), storage)
+
+    with pytest.raises(StorageUnavailableError) as error:
+        service._create_bo_cards_archive([_archive_row("a.pdf")])
+
+    assert error.value.status_code == 503
+    assert created and created[0].closed
+    assert storage.opened == []
+
+
+def test_open_content_returns_metadata_and_stream() -> None:
+    repo = MagicMock()
+    storage = FakeStorage()
+    storage.files["fake/key.pdf"] = b"pdf"
+    attachment = SimpleNamespace(storage_key="fake/key.pdf")
+    repo.get_by_id.return_value = attachment
+    service = build_service(repo, storage)
+
+    result, stream = service.open_content(1)
+
+    assert result is attachment
+    assert stream.read() == b"pdf"
+
+
+def test_open_content_missing_attachment_raises_not_found() -> None:
+    repo = MagicMock()
+    repo.get_by_id.return_value = None
+    service = build_service(repo, FakeStorage())
+
+    with pytest.raises(NotFoundError):
+        service.open_content(1)
+
+
+def test_open_content_missing_object_raises_not_found() -> None:
+    repo = MagicMock()
+    repo.get_by_id.return_value = SimpleNamespace(storage_key="gone/key.pdf")
+    service = build_service(repo, FakeStorage())
+
+    with pytest.raises(NotFoundError, match="Attachment file not found"):
+        service.open_content(1)
+
+
+def test_create_bo_card_deletes_object_when_metadata_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    repo = MagicMock()
+    repo.create.side_effect = RuntimeError("database unavailable")
+    storage = FakeStorage()
+    service = build_service(repo, storage)
+    monkeypatch.setattr(service, "_validate_bo_card_scope", MagicMock())
+
+    with pytest.raises(RuntimeError, match="database unavailable"):
+        service.create_bo_card(
+            group_id=1,
+            beneficiary_id=2,
+            volunteer_id=3,
+            period="2026-06",
+            filename="karta.pdf",
+            content_type="application/pdf",
+            content=b"%PDF-1.4",
+            actor=SimpleNamespace(id=7),
+        )
+
+    service.session.rollback.assert_called_once()
+    assert storage.deleted == ["fake/key.pdf"]
+    assert storage.files == {}
+
+
+def test_create_bo_card_keeps_original_error_when_cleanup_fails(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    repo = MagicMock()
+    repo.create.side_effect = RuntimeError("database unavailable")
+    storage = FakeStorage()
+    storage.delete = MagicMock(side_effect=StorageUnavailableError())  # type: ignore[method-assign]
+    service = build_service(repo, storage)
+    monkeypatch.setattr(service, "_validate_bo_card_scope", MagicMock())
+
+    with (
+        caplog.at_level(logging.ERROR),
+        pytest.raises(RuntimeError, match="database unavailable"),
+    ):
+        service.create_bo_card(
+            group_id=1,
+            beneficiary_id=2,
+            volunteer_id=3,
+            period="2026-06",
+            filename="karta.pdf",
+            content_type="application/pdf",
+            content=b"%PDF-1.4",
+            actor=SimpleNamespace(id=7),
+        )
+
+    assert "Failed to clean up attachment" in caplog.text
+
+
+def test_delete_attachment_keeps_original_error_when_restore_fails(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    repo = MagicMock()
+    storage = FakeStorage()
+    storage.files["fake/key.pdf"] = b"pdf"
+    storage.restore = MagicMock(side_effect=StorageUnavailableError())  # type: ignore[method-assign]
+    repo.get_by_id.return_value = SimpleNamespace(storage_key="fake/key.pdf")
+    service = build_service(repo, storage)
+    service.session.commit.side_effect = RuntimeError("database unavailable")
+
+    with (
+        caplog.at_level(logging.ERROR),
+        pytest.raises(RuntimeError, match="database unavailable"),
+    ):
+        service.delete_attachment(1)
+
+    assert "Failed to restore attachment" in caplog.text
+
+
+def test_iter_file_closes_stream_when_exhausted_and_when_abandoned() -> None:
+    from app.modules.attachments.api.attachments import _iter_file
+
+    exhausted = TrackedStream(b"abcdef")
+    assert b"".join(_iter_file(exhausted, chunk_size=4)) == b"abcdef"
+    assert exhausted.closed
+
+    abandoned = TrackedStream(b"abcdef")
+    generator = _iter_file(abandoned, chunk_size=2)
+    next(generator)
+    generator.close()
+    assert abandoned.closed

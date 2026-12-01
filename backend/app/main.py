@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
+from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.infrastructure.sql import models_registry  # noqa: F401 - Register all models
 from app.modules.attachments.api import router as attachments_router
@@ -25,6 +26,8 @@ from app.modules.tasks.api import router as tasks_router
 @asynccontextmanager
 async def lifespan(application: FastAPI):
     # Tables are managed by Alembic migrations.
+    # Fail fast when the file storage is not configured.
+    get_settings().require_neon_storage()
     yield
 
 

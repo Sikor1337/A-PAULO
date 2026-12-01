@@ -1,7 +1,12 @@
+import asyncio
+import re
 from collections.abc import Generator
 from datetime import datetime
 from io import BytesIO
+from urllib.parse import unquote
 from zipfile import ZipFile
+
+import pytest
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -9,9 +14,9 @@ from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_db
 from app.core.errors import register_error_handlers
-from app.infrastructure.storage import LocalAttachmentStorage
 from app.modules.attachments.api import router as attachments_router
 from app.modules.attachments.dependencies import get_attachment_service
+from app.modules.attachments.models import Attachment
 from app.modules.attachments.repositories import AttachmentRepository
 from app.modules.attachments.services import AttachmentService
 from app.modules.audit.repositories import AuditRepository
@@ -35,11 +40,8 @@ from app.modules.pi.services.volunteers import VolunteerService
 from app.modules.security.dependencies import get_current_user
 
 
-def test_bo_card_created_for_beneficiary_without_bo_flag(
-    db_session: Session,
-    admin_user: User,
-    tmp_path,
-) -> None:
+def _seed_scenario(db_session: Session, admin_user: User):
+    """Group with one beneficiary assigned to one volunteer."""
     audit = SqlAuditService(AuditRepository(db_session))
     function = FunctionService(FunctionRepository(db_session)).create_function(
         FunctionCreateRequest(name="Odwiedziny")
@@ -85,6 +87,14 @@ def test_bo_card_created_for_beneficiary_without_bo_flag(
         ],
     )
 
+    return group, group_service, beneficiary, volunteer
+
+
+def _build_app(
+    db_session: Session,
+    user: User,
+    storage,
+) -> FastAPI:
     app = FastAPI()
     register_error_handlers(app)
     app.include_router(attachments_router, prefix="/api/v1")
@@ -99,13 +109,47 @@ def test_bo_card_created_for_beneficiary_without_bo_flag(
             beneficiary_repo=BeneficiaryRepository(db_session),
             volunteer_repo=VolunteerRepository(db_session),
             assignment_repo=BeneficiaryAssignmentRepository(db_session),
-            storage=LocalAttachmentStorage(tmp_path),
+            storage=storage,
             max_size_bytes=10 * 1024,
         )
 
     app.dependency_overrides[get_db] = override_get_db
-    app.dependency_overrides[get_current_user] = lambda: admin_user
+    app.dependency_overrides[get_current_user] = lambda: user
     app.dependency_overrides[get_attachment_service] = override_service
+    return app
+
+
+def _filename_from_disposition(value: str) -> str:
+    extended = re.search(r"filename\*=utf-8''(\S+?)(?:;|$)", value)
+    if extended:
+        return unquote(extended.group(1))
+    return re.search(r'filename="([^"]*)"', value).group(1)  # type: ignore[union-attr]
+
+
+def _upload_card(client: TestClient, group, beneficiary, volunteer) -> dict:
+    response = client.post(
+        "/api/v1/attachments/bo-cards",
+        data={
+            "group_id": group["id"],
+            "beneficiary_id": beneficiary.id,
+            "volunteer_id": volunteer.id,
+            "period": "2026-06",
+        },
+        files={"content": ("karta.pdf", b"%PDF-1.4", "application/pdf")},
+    )
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def test_bo_card_created_for_beneficiary_without_bo_flag(
+    db_session: Session,
+    admin_user: User,
+    in_memory_storage,
+) -> None:
+    group, group_service, beneficiary, volunteer = _seed_scenario(
+        db_session, admin_user
+    )
+    app = _build_app(db_session, admin_user, in_memory_storage)
 
     with TestClient(app) as client:
         upload_response = client.post(
@@ -124,6 +168,11 @@ def test_bo_card_created_for_beneficiary_without_bo_flag(
         assert "created_by_username" not in uploaded
         assert "updated_by_username" not in uploaded
         assert uploaded["size_bytes"] == 8
+        assert uploaded["storage_backend"] == "neon"
+        assert len(in_memory_storage.objects) == 1
+        (stored_key,) = in_memory_storage.objects
+        assert re.fullmatch(r"bo_card/[0-9a-f]{32}\.pdf", stored_key)
+        assert in_memory_storage.objects[stored_key] == b"%PDF-1.4"
 
         list_response = client.get(
             "/api/v1/attachments/bo-cards",
@@ -186,6 +235,11 @@ def test_bo_card_created_for_beneficiary_without_bo_flag(
         assert content_response.status_code == 200
         assert content_response.content == b"%PDF-1.4"
         assert content_response.headers["content-type"] == "application/pdf"
+        disposition = content_response.headers["content-disposition"]
+        assert disposition.startswith("inline;")
+        assert _filename_from_disposition(disposition) == "Karta czerwiec.pdf"
+        assert content_response.headers["content-length"] == "8"
+        assert content_response.headers["x-content-type-options"] == "nosniff"
 
         archive_response = client.get(
             "/api/v1/attachments/bo-cards/download",
@@ -213,6 +267,7 @@ def test_bo_card_created_for_beneficiary_without_bo_flag(
 
         delete_response = client.delete(f"/api/v1/attachments/{uploaded['id']}")
         assert delete_response.status_code == 200
+        assert in_memory_storage.objects == {}
 
         empty_list_response = client.get(
             "/api/v1/attachments/bo-cards",
@@ -241,3 +296,104 @@ def test_bo_card_created_for_beneficiary_without_bo_flag(
         assert invalid_upload_response.status_code == 422
 
     app.dependency_overrides.clear()
+
+
+def test_content_without_view_permission_returns_403(
+    db_session: Session,
+    admin_user: User,
+    in_memory_storage,
+) -> None:
+    group, _, beneficiary, volunteer = _seed_scenario(db_session, admin_user)
+    with TestClient(_build_app(db_session, admin_user, in_memory_storage)) as client:
+        uploaded = _upload_card(client, group, beneficiary, volunteer)
+
+    outsider = User(
+        id=1001,
+        email="outsider@example.com",
+        first_name="Out",
+        last_name="Sider",
+        hashed_password="not-used",
+        status="regular",
+        is_active=True,
+    )
+    db_session.add(outsider)
+    db_session.flush()
+    reads: list[str] = []
+    original_open = in_memory_storage.open
+    in_memory_storage.open = lambda key: reads.append(key) or original_open(key)
+
+    with TestClient(_build_app(db_session, outsider, in_memory_storage)) as client:
+        response = client.get(f"/api/v1/attachments/{uploaded['id']}/content")
+
+    assert response.status_code == 403
+    assert reads == []
+
+
+def test_content_for_legacy_local_record_returns_404(
+    db_session: Session,
+    admin_user: User,
+    in_memory_storage,
+) -> None:
+    group, _, beneficiary, volunteer = _seed_scenario(db_session, admin_user)
+    with TestClient(_build_app(db_session, admin_user, in_memory_storage)) as client:
+        uploaded = _upload_card(client, group, beneficiary, volunteer)
+        record = db_session.get(Attachment, uploaded["id"])
+        record.storage_backend = "local"
+        record.storage_key = "bo_card/" + "0" * 32 + ".pdf"
+        db_session.flush()
+
+        content = client.get(f"/api/v1/attachments/{uploaded['id']}/content")
+        archive = client.get("/api/v1/attachments/bo-cards/download")
+
+    assert content.status_code == 404
+    assert content.json() == {"detail": "Attachment file not found"}
+    assert archive.status_code == 200
+    assert archive.headers["x-bo-cards-included"] == "0"
+
+
+@pytest.mark.parametrize("name", ["zażółć gęślą.pdf", 'a"b\r\nc.pdf'])
+def test_content_disposition_survives_unusual_display_names(
+    db_session: Session,
+    admin_user: User,
+    in_memory_storage,
+    name: str,
+) -> None:
+    group, _, beneficiary, volunteer = _seed_scenario(db_session, admin_user)
+    with TestClient(_build_app(db_session, admin_user, in_memory_storage)) as client:
+        uploaded = _upload_card(client, group, beneficiary, volunteer)
+        record = db_session.get(Attachment, uploaded["id"])
+        record.display_name = name
+        db_session.flush()
+
+        response = client.get(f"/api/v1/attachments/{uploaded['id']}/content")
+
+    assert response.status_code == 200
+    value = response.headers["content-disposition"]
+    assert "\r" not in value and "\n" not in value
+    assert response.content == b"%PDF-1.4"
+    if name.startswith("za"):
+        assert _filename_from_disposition(value) == name
+
+
+def test_upload_storage_call_does_not_block_the_event_loop(
+    db_session: Session,
+    admin_user: User,
+    in_memory_storage,
+) -> None:
+    group, _, beneficiary, volunteer = _seed_scenario(db_session, admin_user)
+    ran_off_loop: list[bool] = []
+    original_save = in_memory_storage.save
+
+    def save(content: bytes, filename: str, context: str):
+        try:
+            asyncio.get_running_loop()
+            ran_off_loop.append(False)
+        except RuntimeError:
+            ran_off_loop.append(True)
+        return original_save(content, filename, context)
+
+    in_memory_storage.save = save
+    with TestClient(_build_app(db_session, admin_user, in_memory_storage)) as client:
+        _upload_card(client, group, beneficiary, volunteer)
+
+    assert ran_off_loop == [True]

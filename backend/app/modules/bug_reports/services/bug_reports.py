@@ -1,5 +1,6 @@
 """Bug report business logic."""
 
+import logging
 from pathlib import Path
 
 from app.core.constants import (
@@ -17,6 +18,8 @@ from app.modules.bug_reports.schemas.bug_reports import (
     BugReportUpdateRequest,
 )
 from app.modules.core_data.models import User
+
+logger = logging.getLogger(__name__)
 
 
 class BugReportService:
@@ -81,7 +84,7 @@ class BugReportService:
         except Exception:
             self.repo.rollback()
             if stored:
-                self.storage.delete(stored.storage_key)
+                self._remove_file(stored.storage_key)
             raise
 
     def update_report(
@@ -123,7 +126,14 @@ class BugReportService:
         # Remove the file only after the DB delete committed, so a failed
         # transaction never leaves a report pointing at a missing file.
         if storage_key:
+            self._remove_file(storage_key)
+
+    def _remove_file(self, storage_key: str) -> None:
+        """Best-effort removal; an orphaned object is logged, never raised."""
+        try:
             self.storage.delete(storage_key)
+        except Exception:
+            logger.exception("Failed to remove bug report file: %s", storage_key)
 
     def read_file(self, report_id: int) -> tuple[BugReport, bytes]:
         report = self.get_report(report_id)

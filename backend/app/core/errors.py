@@ -53,6 +53,24 @@ class ValidationException(APIError):  # noqa: N818
         super().__init__(message, status.HTTP_422_UNPROCESSABLE_CONTENT)
 
 
+class StorageError(APIError):
+    """File storage failure."""
+
+
+class StorageUnavailableError(StorageError):
+    """File storage is temporarily unreachable or overloaded."""
+
+    def __init__(self, message: str = "File storage is temporarily unavailable"):
+        super().__init__(message, status.HTTP_503_SERVICE_UNAVAILABLE)
+
+
+class StorageAccessError(StorageError):
+    """File storage rejected the configured credentials."""
+
+    def __init__(self, message: str = "File storage access error"):
+        super().__init__(message, status.HTTP_502_BAD_GATEWAY)
+
+
 def register_error_handlers(app: FastAPI) -> None:
     """Register global error handlers."""
 

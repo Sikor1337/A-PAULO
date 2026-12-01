@@ -43,7 +43,5 @@ get_db = get_sql_session
 
 def get_attachment_storage() -> AttachmentStorage:
     """Return the configured attachment storage backend."""
-    settings = get_settings()
-    return attachment_storage_factory.get_or_create_local_storage(
-        settings.attachment_storage_path
-    )
+    config = get_settings().require_neon_storage()
+    return attachment_storage_factory.get_or_create_neon_storage(config)

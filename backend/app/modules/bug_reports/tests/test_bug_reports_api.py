@@ -1,14 +1,17 @@
 """Integration tests for the bug reports module (PAP-83)."""
 
+import asyncio
 import io
+import logging
 import zipfile
-from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
 
 from app.core.dependencies import get_attachment_storage
-from app.core.errors import NotFoundError
+from app.core.errors import NotFoundError, StorageUnavailableError
 from app.infrastructure.storage.attachments import StoredFile
+from app.modules.bug_reports.services.bug_reports import BugReportService
 from app.modules.core_data.models import User
 from app.modules.security.dependencies import get_current_user
 from app.modules.security.models import Permission, UserGroup, security_user_groups
@@ -20,7 +23,7 @@ PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"fake-png-payload"
 class FakeStorage:
     """In-memory storage adapter for tests."""
 
-    backend_name = "fake"
+    backend_name = "neon"
 
     def __init__(self) -> None:
         self.files: dict[str, bytes] = {}
@@ -41,8 +44,8 @@ class FakeStorage:
     def restore(self, storage_key: str, content: bytes) -> None:
         self.files[storage_key] = content
 
-    def get_path(self, storage_key: str) -> Path:
-        raise NotFoundError("Attachment file not found")
+    def open(self, storage_key: str) -> io.BytesIO:
+        return io.BytesIO(self.read(storage_key))
 
 
 @pytest.fixture
@@ -280,3 +283,99 @@ def test_rejects_bad_file_type_size_and_status(api_client, storage) -> None:
         f"/api/v1/bug-reports/{submitted['id']}", json={"status": "ZAMKNIĘTY"}
     )
     assert bad_status.status_code == 422
+
+
+def _service(repo: MagicMock, storage: FakeStorage) -> BugReportService:
+    return BugReportService(repo, storage)
+
+
+def test_create_report_deletes_object_when_db_fails() -> None:
+    storage = FakeStorage()
+    repo = MagicMock()
+    repo.flush.side_effect = RuntimeError("database unavailable")
+    request = MagicMock()
+    request.file.filename = "zrzut.png"
+    request.file.content_type = "image/png"
+
+    with pytest.raises(RuntimeError, match="database unavailable"):
+        _service(repo, storage).create_report(
+            MagicMock(id=1, email="a@example.com"), request, PNG_BYTES
+        )
+
+    repo.rollback.assert_called_once()
+    assert storage.files == {}
+
+
+def test_create_report_keeps_original_error_when_cleanup_fails(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    storage = FakeStorage()
+    storage.delete = MagicMock(side_effect=StorageUnavailableError())  # type: ignore[method-assign]
+    repo = MagicMock()
+    repo.flush.side_effect = RuntimeError("database unavailable")
+    request = MagicMock()
+    request.file.filename = "zrzut.png"
+    request.file.content_type = "image/png"
+
+    with (
+        caplog.at_level(logging.ERROR),
+        pytest.raises(RuntimeError, match="database unavailable"),
+    ):
+        _service(repo, storage).create_report(
+            MagicMock(id=1, email="a@example.com"), request, PNG_BYTES
+        )
+
+    assert "Failed to remove bug report file" in caplog.text
+
+
+def test_delete_report_ignores_storage_delete_failure(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    storage = FakeStorage()
+    storage.delete = MagicMock(side_effect=StorageUnavailableError())  # type: ignore[method-assign]
+    repo = MagicMock()
+    repo.get_by_id.return_value = MagicMock(id=5, reporter_id=1, storage_key="k/1.png")
+    actor = MagicMock(id=1)
+
+    with caplog.at_level(logging.ERROR):
+        _service(repo, storage).delete_report(5, actor, can_manage=False)
+
+    repo.delete.assert_called_once()
+    repo.commit.assert_called_once()
+    assert "Failed to remove bug report file" in caplog.text
+    assert "k/1.png" in caplog.text
+
+
+def test_delete_report_without_file_does_not_touch_storage() -> None:
+    storage = FakeStorage()
+    storage.delete = MagicMock()  # type: ignore[method-assign]
+    repo = MagicMock()
+    repo.get_by_id.return_value = MagicMock(id=5, reporter_id=1, storage_key=None)
+
+    _service(repo, storage).delete_report(5, MagicMock(id=1), can_manage=False)
+
+    storage.delete.assert_not_called()
+
+
+def test_submit_with_file_does_not_block_the_event_loop(api_client, storage) -> None:
+    ran_off_loop: list[bool] = []
+    original_save = storage.save
+
+    def save(content: bytes, filename: str, context: str):
+        try:
+            asyncio.get_running_loop()
+            ran_off_loop.append(False)
+        except RuntimeError:
+            ran_off_loop.append(True)
+        return original_save(content, filename, context)
+
+    storage.save = save  # type: ignore[method-assign]
+
+    response = api_client.post(
+        "/api/v1/bug-reports",
+        data={"title": "Zapis poza pętlą zdarzeń"},
+        files={"file": ("zrzut.png", io.BytesIO(PNG_BYTES), "image/png")},
+    )
+
+    assert response.status_code == 200
+    assert ran_off_loop == [True]

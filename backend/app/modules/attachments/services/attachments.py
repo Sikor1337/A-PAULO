@@ -3,10 +3,13 @@
 import hashlib
 import logging
 import re
+import shutil
 from collections.abc import Iterable
+from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 from tempfile import SpooledTemporaryFile
+from time import monotonic
 from typing import BinaryIO, cast
 from urllib.parse import unquote
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -19,14 +22,22 @@ from app.core.constants import (
     BO_CARD_ARCHIVE_MAX_FILES,
     BO_CARD_ARCHIVE_MAX_UNCOMPRESSED_BYTES,
     BO_CARD_ARCHIVE_MEMORY_THRESHOLD_BYTES,
+    BO_CARD_ARCHIVE_TIME_BUDGET_SECONDS,
     BO_CARD_CONTEXT,
     BO_CARD_SORT_KEYS,
     BOCardSortKey,
     SortDirection,
 )
-from app.core.errors import NotFoundError, ValidationException
+from app.core.errors import (
+    NotFoundError,
+    StorageUnavailableError,
+    ValidationException,
+)
 from app.core.filetypes import content_matches_extension
-from app.infrastructure.storage.attachments import AttachmentStorage
+from app.infrastructure.storage.attachments import (
+    AttachmentStorage,
+    StorageStream,
+)
 from app.modules.attachments.models import Attachment
 from app.modules.attachments.repositories import (
     AttachmentRepository,
@@ -133,12 +144,18 @@ class AttachmentService:
         used_names: set[str] = set()
         included_count = 0
         total_size = 0
+        started = monotonic()
         try:
             with ZipFile(archive_file, "w", ZIP_DEFLATED) as archive:
                 for row in rows:
+                    if monotonic() - started > BO_CARD_ARCHIVE_TIME_BUDGET_SECONDS:
+                        raise StorageUnavailableError(
+                            "Building the BO-card archive took too long; "
+                            "narrow the selection and try again"
+                        )
                     attachment, group_name, beneficiary_name, volunteer_name = row
                     try:
-                        path = self.storage.get_path(attachment.storage_key)
+                        stream = self.storage.open(attachment.storage_key)
                     except NotFoundError:
                         logger.warning(
                             "Skipping missing attachment in BO-card archive: %s",
@@ -146,25 +163,27 @@ class AttachmentService:
                         )
                         continue
 
-                    if included_count >= BO_CARD_ARCHIVE_MAX_FILES:
-                        raise ValidationException(
-                            "Too many files selected for one BO-card archive"
-                        )
-                    total_size += attachment.size_bytes
-                    if total_size > BO_CARD_ARCHIVE_MAX_UNCOMPRESSED_BYTES:
-                        raise ValidationException(
-                            "BO-card archive selection is too large"
-                        )
+                    with closing(stream):
+                        if included_count >= BO_CARD_ARCHIVE_MAX_FILES:
+                            raise ValidationException(
+                                "Too many files selected for one BO-card archive"
+                            )
+                        total_size += attachment.size_bytes
+                        if total_size > BO_CARD_ARCHIVE_MAX_UNCOMPRESSED_BYTES:
+                            raise ValidationException(
+                                "BO-card archive selection is too large"
+                            )
 
-                    archive_name = self._build_archive_name(
-                        attachment=attachment,
-                        group_name=group_name,
-                        beneficiary_name=beneficiary_name,
-                        volunteer_name=volunteer_name,
-                        used_names=used_names,
-                    )
-                    archive.write(path, archive_name)
-                    included_count += 1
+                        archive_name = self._build_archive_name(
+                            attachment=attachment,
+                            group_name=group_name,
+                            beneficiary_name=beneficiary_name,
+                            volunteer_name=volunteer_name,
+                            used_names=used_names,
+                        )
+                        with archive.open(archive_name, "w", force_zip64=True) as entry:
+                            shutil.copyfileobj(stream, entry)
+                        included_count += 1
 
             archive_file.seek(0)
             return archive_file, included_count
@@ -236,10 +255,10 @@ class AttachmentService:
             raise NotFoundError(f"Attachment with ID {attachment_id} not found")
         return attachment
 
-    def get_file_path(self, attachment_id: int) -> tuple[Attachment, Path]:
-        """Return metadata and local path for downloading/viewing."""
+    def open_content(self, attachment_id: int) -> tuple[Attachment, StorageStream]:
+        """Return metadata and an open stream; the caller closes the stream."""
         attachment = self.get_attachment_by_id(attachment_id)
-        return attachment, self.storage.get_path(attachment.storage_key)
+        return attachment, self.storage.open(attachment.storage_key)
 
     def update_attachment(
         self,

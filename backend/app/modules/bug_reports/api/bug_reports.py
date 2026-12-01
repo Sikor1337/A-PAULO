@@ -7,6 +7,7 @@ Browsing and resolving is gated by the bug-report permissions.
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, Query, Response, status
+from fastapi.concurrency import run_in_threadpool
 
 from app.modules.bug_reports.dependencies import get_bug_report_service
 from app.modules.bug_reports.models.bug_reports import BugReportStatus
@@ -40,7 +41,7 @@ async def submit_bug_report(
 ):
     """Submit a bug report with an optional file (needs submit permission)."""
     content = await request.file.read() if request.file is not None else None
-    return service.create_report(user, request, content)
+    return await run_in_threadpool(service.create_report, user, request, content)
 
 
 @router.get("/my", response_model=list[BugReportResponse])

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import ExpandableText from '@/components/ui/ExpandableText';
 import HistoryButton from '@/features/audit/HistoryButton';
 import { GROUP_TABLE_HEADERS } from '@/features/groups/groupTableColumns';
 import {
@@ -9,6 +10,9 @@ import {
 } from '@/features/groups/groupFormTypes';
 import type { BeneficiaryRow, VolunteerEntry } from '@/features/groups/groupFormTypes';
 import type { AssignmentVolunteer, Beneficiary, GroupBeneficiary, GroupDetail, Volunteer } from '@/types';
+
+/** Fixed column widths so long free text wraps inside its cell instead of widening the table. */
+const READ_COLUMN_WIDTHS = ['w-[18%]', 'w-[32%]', 'w-[18%]', 'w-[32%]'] as const;
 
 interface GroupAssignmentsProps {
   isEditing: boolean;
@@ -71,8 +75,8 @@ const GroupAssignments = ({
                     {b.full_name}
                   </button>
                   <p className="mb-1 text-xs font-bold uppercase text-slate-600">{GROUP_TABLE_HEADERS[1]}</p>
-                  <div className="mb-3 flex items-center justify-between gap-2 text-sm text-gray-600">
-                    <span>{b.current_info || '—'}</span>
+                  <div className="mb-3 flex items-start justify-between gap-2 text-sm text-gray-600">
+                    <ExpandableText text={b.current_info ?? ''} />
                     <HistoryButton infoHistoryPath={beneficiaryHistoryPath(b.id)} entityName={b.full_name} />
                   </div>
 
@@ -91,7 +95,7 @@ const GroupAssignments = ({
                             {v.full_name}
                           </button>
                           <p className="mt-2 text-xs font-bold uppercase text-slate-600">{GROUP_TABLE_HEADERS[3]}</p>
-                          <p className="text-sm text-gray-600">{v.volunteer_info || '-'}</p>
+                          <div className="text-sm text-gray-600"><ExpandableText text={v.volunteer_info ?? ''} emptyLabel="-" /></div>
                           <HistoryButton
                             infoHistoryPath={assignmentHistoryPath(b.id, v.id)}
                             entityName={`${b.full_name} / ${v.full_name}`}
@@ -106,11 +110,11 @@ const GroupAssignments = ({
           </div>
 
           <div className="hidden overflow-x-auto rounded-xl border border-slate-300 shadow-sm md:block">
-            <table className="w-full min-w-[720px] text-sm border-collapse">
+            <table className="w-full min-w-[720px] table-fixed text-sm border-collapse">
               <thead className="[&_th]:border-b [&_th]:border-slate-300">
                 <tr className="border-b border-slate-200 bg-slate-100 text-xs uppercase tracking-wide text-slate-700">
                   {GROUP_TABLE_HEADERS.map((header, index) => (
-                    <th key={header} className={`px-3 py-2 text-left font-semibold ${index < GROUP_TABLE_HEADERS.length - 1 ? 'border-r border-slate-200' : ''}`}>
+                    <th key={header} className={`px-3 py-2 text-left font-semibold ${READ_COLUMN_WIDTHS[index]} ${index < GROUP_TABLE_HEADERS.length - 1 ? 'border-r border-slate-200' : ''}`}>
                       {header}
                     </th>
                   ))}
@@ -137,8 +141,8 @@ const GroupAssignments = ({
                           </button>
                         </td>
                         <td className="px-4 py-2.5 border-r border-gray-100 text-gray-600">
-                          <div className="flex items-center justify-between gap-2">
-                            <span>{b.current_info || '—'}</span>
+                          <div className="flex items-start justify-between gap-2">
+                            <ExpandableText text={b.current_info ?? ''} />
                             <HistoryButton infoHistoryPath={beneficiaryHistoryPath(b.id)} entityName={b.full_name} />
                           </div>
                         </td>
@@ -161,8 +165,8 @@ const GroupAssignments = ({
                       )}
                       {vi === 0 && (
                         <td rowSpan={vols.length} className="px-4 py-2.5 border-r border-gray-200 align-middle text-gray-600">
-                          <div className="flex items-center justify-between gap-2">
-                            <span>{b.current_info || '—'}</span>
+                          <div className="flex items-start justify-between gap-2">
+                            <ExpandableText text={b.current_info ?? ''} />
                             <HistoryButton infoHistoryPath={beneficiaryHistoryPath(b.id)} entityName={b.full_name} />
                           </div>
                         </td>
@@ -178,8 +182,8 @@ const GroupAssignments = ({
                         </button>
                       </td>
                       <td className="px-4 py-2.5 text-gray-600">
-                        <div className="flex items-center justify-between gap-2">
-                          <span>{v.volunteer_info || '—'}</span>
+                        <div className="flex items-start justify-between gap-2">
+                          <ExpandableText text={v.volunteer_info ?? ''} />
                           <HistoryButton
                             infoHistoryPath={assignmentHistoryPath(b.id, v.id)}
                             entityName={`${b.full_name} / ${v.full_name}`}

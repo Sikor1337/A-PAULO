@@ -4,7 +4,7 @@ title: Mapa wiedzy — punkt wejścia do dokumentacji
 status: current
 type: reference
 scope: docs/knowledge-map
-last_reviewed: 2026-11-30
+last_reviewed: 2026-12-01
 ---
 
 # Mapa wiedzy — A-PAULO
@@ -55,7 +55,7 @@ w dokumentach technicznych.
 
 | Zakres | Wpisy |
 |---|---|
-| ADR (techniczne) | [decisions/adr/](./decisions/adr/) — 0001–0008: architektura i stos backendu, autoryzacja, audyt, feed iCalendar, formularze rekrutacji, wersjonowana historia informacji, układ UI frontendu, osadzony Kalendarz Google |
+| ADR (techniczne) | [decisions/adr/](./decisions/adr/) — 0001–0009: architektura i stos backendu, autoryzacja, audyt, feed iCalendar, formularze rekrutacji, wersjonowana historia informacji, układ UI frontendu, osadzony Kalendarz Google, Neon Object Storage dla załączników |
 | BDR (biznesowe) | [decisions/bdr/](./decisions/bdr/) — 0001–0005: grupy zamiast ról, obieg kart BO, edycja in-place i need-to-know, decyzje z review (w tym użytkownicy i kalendarz) |
 
 ## Archiwum (`archive/`)

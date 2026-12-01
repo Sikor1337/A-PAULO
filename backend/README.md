@@ -47,8 +47,13 @@ SECRET_KEY=your-super-secret-key-here-at-least-32-chars
 ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=120
 
-# Attachments
-ATTACHMENT_STORAGE_PATH=storage/attachments
+# File storage (Neon Object Storage, S3-compatible)
+AWS_ENDPOINT_URL_S3=<endpoint>
+AWS_REGION=<region>
+AWS_ACCESS_KEY_ID=<access key id>
+AWS_SECRET_ACCESS_KEY=<secret access key>
+# Optional; defaults to a-paulo-attachments and is created on first upload
+# AWS_S3_BUCKET=<bucket>
 ```
 
 ### 4. Migracje (Alembic)
@@ -115,7 +120,6 @@ backend/
 │       │   ├── services/
 │       │   ├── repositories/
 │       │   ├── models/
-│       │   ├── storage.py     # Adapter lokalnego przechowywania
 │       │   └── tests/
 │       ├── security/          # Uwierzytelnianie & tokeny
 │       │   ├── api/
@@ -211,13 +215,14 @@ Moduł `app/modules/attachments` obsługuje metadane i pliki załączników.
 - Podgląd/treść pliku: `GET /api/v1/attachments/{attachment_id}/content`.
 - Edycja nazwy/opisu: `PATCH /api/v1/attachments/{attachment_id}`.
 - Usuwanie: `DELETE /api/v1/attachments/{attachment_id}`.
-- Lokalny storage: `storage/attachments` względem folderu `backend/`.
+- Magazyn plików: Neon Object Storage (S3); konfiguracja zmiennymi `AWS_*` (patrz Setup),
+  decyzja w [ADR-0009](../docs/decisions/adr/0009-neon-object-storage-dla-zalacznikow.md).
 - Obsługiwane pliki: PDF, JPG, PNG, WEBP, HEIC/HEIF do 10 MB.
 
 Pliki są przechowywane poza bazą, a tabela `attachments` trzyma metadane:
 kontekst, grupa, podopieczny, wolontariusz, okres, nazwa, typ MIME, rozmiar,
-checksum oraz informacje kto i kiedy dodał lub zmienił plik. Dzięki temu podmiana
-lokalnego storage na usługę chmurową wymaga głównie nowego adaptera storage.
+checksum oraz informacje kto i kiedy dodał lub zmienił plik. Adapter magazynu leży w
+`app/infrastructure/storage/`.
 
 
 ```bash

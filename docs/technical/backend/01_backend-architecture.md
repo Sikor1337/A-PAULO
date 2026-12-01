@@ -1,7 +1,7 @@
 ---
 id: backend-architecture
 status: current
-last_reviewed: 2026-11-29
+last_reviewed: 2026-12-01
 type: reference
 scope: backend/app
 ---
@@ -85,7 +85,7 @@ backend/app/
 ├─ core/                   # config, errors, dependencies (get_db), audit (porty), uploads, walidacja
 ├─ infrastructure/
 │  ├─ sql/                 # fabryka sesji, SQLRepository, models_registry.py
-│  └─ storage/             # magazyn załączników
+│  └─ storage/             # magazyn załączników: kontrakt + adapter Neon Object Storage (S3, [ADR-0009](../../decisions/adr/0009-neon-object-storage-dla-zalacznikow.md))
 └─ modules/<moduł>/{api,services,repositories,models,schemas,tests}/ + dependencies.py
 ```
 

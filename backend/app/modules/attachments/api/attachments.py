@@ -1,13 +1,17 @@
 """Attachment API endpoints."""
 
+import re
 from collections.abc import Iterator
-from typing import Annotated, BinaryIO
+from typing import Annotated
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Form, Query, status
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import StreamingResponse
 from starlette.background import BackgroundTask
 
 from app.core.constants import ATTACHMENT_MAX_SIZE_BYTES
+from app.infrastructure.storage.attachments import StorageStream
 from app.modules.attachments.dependencies import get_attachment_service
 from app.modules.attachments.schemas import (
     AttachmentResponse,
@@ -28,10 +32,24 @@ from app.modules.security.models.constants import (
 router = APIRouter(prefix="/attachments", tags=["attachments"])
 
 
-def _iter_file(file: BinaryIO, chunk_size: int = 64 * 1024) -> Iterator[bytes]:
-    """Stream a binary file-like object in bounded chunks."""
-    while chunk := file.read(chunk_size):
-        yield chunk
+def _iter_file(file: StorageStream, chunk_size: int = 64 * 1024) -> Iterator[bytes]:
+    """Stream a file-like object in bounded chunks and close it afterwards."""
+    try:
+        while chunk := file.read(chunk_size):
+            yield chunk
+    finally:
+        file.close()
+
+
+def _content_disposition(display_name: str) -> str:
+    """Build an inline Content-Disposition value that is safe for any name."""
+    cleaned = re.sub(r"[\x00-\x1f\x7f]", "", display_name)
+    cleaned = cleaned.replace('"', "'").replace("\\", "_").strip() or "file"
+    ascii_name = cleaned.encode("ascii", "replace").decode("ascii").replace("?", "_")
+    value = f'inline; filename="{ascii_name}"'
+    if cleaned != ascii_name:
+        value += f"; filename*=utf-8''{quote(cleaned, safe='')}"
+    return value
 
 
 @router.get("/bo-cards", response_model=BOCardAttachmentListResponse)
@@ -84,7 +102,8 @@ async def create_bo_card_attachment(
     content = await request.content.read(ATTACHMENT_MAX_SIZE_BYTES + 1)
     await request.content.close()
     payload = request.model_dump(exclude={"content"})
-    return service.create_bo_card(
+    return await run_in_threadpool(
+        service.create_bo_card,
         actor=user,
         content=content,
         filename=request.filename,
@@ -110,12 +129,16 @@ def get_attachment_content(
     _user: User = Depends(require_permission(CAN_VIEW_ATTACHMENTS)),
 ):
     """View or download attachment content."""
-    attachment, path = service.get_file_path(attachment_id)
-    return FileResponse(
-        path,
+    attachment, stream = service.open_content(attachment_id)
+    return StreamingResponse(
+        _iter_file(stream),
         media_type=attachment.content_type,
-        filename=attachment.display_name,
-        content_disposition_type="inline",
+        headers={
+            "Content-Disposition": _content_disposition(attachment.display_name),
+            "Content-Length": str(attachment.size_bytes),
+            "X-Content-Type-Options": "nosniff",
+        },
+        background=BackgroundTask(stream.close),
     )
 
 

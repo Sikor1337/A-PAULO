@@ -1,31 +1,27 @@
 """Storage backend factory helpers."""
 
-from pathlib import Path
-
-from app.infrastructure.storage.attachments import (
-    AttachmentStorage,
-    LocalAttachmentStorage,
-)
+from app.core.config import NeonStorageConfig
+from app.infrastructure.storage.attachments import AttachmentStorage
+from app.infrastructure.storage.neon import NeonAttachmentStorage
 
 
 class AttachmentStorageFactory:
     """Create and cache attachment storage backend instances."""
 
     def __init__(self) -> None:
-        self._local_storages: dict[Path, AttachmentStorage] = {}
+        self._neon_storages: dict[NeonStorageConfig, AttachmentStorage] = {}
 
-    def get_or_create_local_storage(
+    def get_or_create_neon_storage(
         self,
-        base_path: str | Path,
+        config: NeonStorageConfig,
     ) -> AttachmentStorage:
-        """Return one local storage instance per normalized base path."""
-        normalized_path = Path(base_path).resolve()
-        storage = self._local_storages.get(normalized_path)
+        """Return one Neon storage (and client) per distinct configuration."""
+        storage = self._neon_storages.get(config)
         if storage is None:
-            storage = LocalAttachmentStorage(normalized_path)
-            self._local_storages[normalized_path] = storage
+            storage = NeonAttachmentStorage(config)
+            self._neon_storages[config] = storage
         return storage
 
     def clear(self) -> None:
         """Clear cached storage instances, primarily for test isolation."""
-        self._local_storages.clear()
+        self._neon_storages.clear()

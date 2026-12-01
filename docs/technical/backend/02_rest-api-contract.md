@@ -1,7 +1,7 @@
 ---
 id: backend-rest-api-contract
 status: current
-last_reviewed: 2026-11-30
+last_reviewed: 2026-12-01
 type: reference
 scope: backend/api
 ---
@@ -39,6 +39,10 @@ Zmiana konwencji poniżej = aktualizacja tego pliku.
 
 - Pojedynczy zasób: płaski obiekt. Kolekcja: **goła tablica**. Wyjątek:
   `GET /attachments/bo-cards` zwraca `{items, total, skip, limit}`.
+- Pliki: `GET /attachments/{id}/content` i `GET /attachments/bo-cards/download` (ZIP) strumieniują
+  zawartość z magazynu obiektów przez backend (`CAN_VIEW_ATTACHMENTS`); treść jest `inline`,
+  z `X-Content-Type-Options: nosniff`, bez `Range`/`ETag`. Nagłówek ZIP `X-BO-Cards-Included`
+  podaje liczbę dołączonych plików; brakujące obiekty są pomijane.
 - Paginacja: `skip` (≥ 0) + `limit` (domyślnie 100, maks. 1000). Endpointy `/…/audit`:
   `limit` (maks. 200) + `offset`. Wartość spoza zakresu → `422`.
 - Filtry jako parametry zapytania; nazwy zależą od zasobu.
@@ -58,6 +62,8 @@ Każdy błąd ma ciało `{"detail": ...}`:
 | 409 | konflikt (np. duplikat) | tekst |
 | 422 | walidacja Pydantic/FastAPI | lista błędów pól |
 | 429 | limit żądań (publiczne formularze rekrutacji), nagłówek `Retry-After` | tekst |
+| 502 | magazyn plików odrzucił poświadczenia backendu | tekst |
+| 503 | magazyn plików chwilowo niedostępny lub przeciążony | tekst |
 | 500 | nieobsłużony wyjątek | `"Internal server error"` |
 
 ## Autoryzacja

@@ -11,10 +11,13 @@ behind. Prepare a test schema once:
 `alembic -x db_schema=<TEST_SCHEMA> upgrade head`.
 """
 
+import io
 import os
 import re
 from collections.abc import Generator
 from datetime import datetime
+from pathlib import Path
+from uuid import uuid4
 
 import pytest
 from dotenv import load_dotenv
@@ -70,11 +73,26 @@ if _TEST_SCHEMA:
     os.environ["DATABASE_SCHEMA"] = _TEST_SCHEMA
 os.environ.setdefault("SECRET_KEY", "test-secret-key")
 os.environ.setdefault("ALGORITHM", "HS256")
+# Placeholders for the startup storage check; never used to reach a real bucket.
+for _neon_name in (
+    "AWS_ENDPOINT_URL_S3",
+    "AWS_REGION",
+    "AWS_ACCESS_KEY_ID",
+    "AWS_SECRET_ACCESS_KEY",
+):
+    if not os.environ.get(_neon_name, "").strip():
+        os.environ[_neon_name] = "test-placeholder"
 
 from app.core.config import get_settings  # noqa: E402
 from app.core.dependencies import get_db  # noqa: E402
-from app.core.errors import register_error_handlers  # noqa: E402
+from app.core.errors import (  # noqa: E402
+    NotFoundError,
+    register_error_handlers,
+)
 from app.infrastructure.sql import models_registry  # noqa: F401, E402
+from app.infrastructure.storage import factory as storage_factory  # noqa: E402
+from app.infrastructure.storage.attachments import StoredFile  # noqa: E402
+from app.infrastructure.storage.neon import validate_storage_key  # noqa: E402
 from app.modules.attachments.api import router as attachments_router  # noqa: E402
 from app.modules.bug_reports.api.bug_reports import (  # noqa: E402
     router as bug_reports_router,
@@ -209,3 +227,58 @@ def api_client(
         yield client
 
     app.dependency_overrides.clear()
+
+
+class InMemoryAttachmentStorage:
+    """Dictionary-backed storage with the adapter's key rules, for tests."""
+
+    backend_name = "neon"
+
+    def __init__(self) -> None:
+        self.objects: dict[str, bytes] = {}
+
+    def save(self, content: bytes, filename: str, context: str) -> StoredFile:
+        suffix = Path(filename).suffix.lower()
+        safe_context = re.sub(r"[^A-Za-z0-9_-]+", "_", context).strip("_")
+        storage_key = f"{safe_context or 'attachments'}/{uuid4().hex}{suffix}"
+        self.objects[validate_storage_key(storage_key)] = content
+        return StoredFile(storage_backend=self.backend_name, storage_key=storage_key)
+
+    def open(self, storage_key: str) -> io.BytesIO:
+        return io.BytesIO(self.read(storage_key))
+
+    def read(self, storage_key: str) -> bytes:
+        validate_storage_key(storage_key)
+        try:
+            return self.objects[storage_key]
+        except KeyError:
+            raise NotFoundError("Attachment file not found") from None
+
+    def delete(self, storage_key: str) -> None:
+        validate_storage_key(storage_key)
+        self.objects.pop(storage_key, None)
+
+    def restore(self, storage_key: str, content: bytes) -> None:
+        self.objects[validate_storage_key(storage_key)] = content
+
+
+@pytest.fixture
+def in_memory_storage() -> InMemoryAttachmentStorage:
+    return InMemoryAttachmentStorage()
+
+
+@pytest.fixture(autouse=True)
+def _block_real_storage(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests must never build a client for a real bucket."""
+
+    def refuse(*args: object, **kwargs: object) -> None:
+        raise AssertionError(
+            "Tests must use in_memory_storage or dependency_overrides, "
+            "not a real storage backend"
+        )
+
+    monkeypatch.setattr(
+        storage_factory.AttachmentStorageFactory,
+        "get_or_create_neon_storage",
+        refuse,
+    )
