@@ -70,7 +70,7 @@ const GroupAssignments = ({
                   >
                     {b.full_name}
                   </button>
-                  <p className="mb-1 text-xs font-black uppercase text-slate-600">{GROUP_TABLE_HEADERS[1]}</p>
+                  <p className="mb-1 text-xs font-bold uppercase text-slate-600">{GROUP_TABLE_HEADERS[1]}</p>
                   <div className="mb-3 flex items-center justify-between gap-2 text-sm text-gray-600">
                     <span>{b.current_info || '—'}</span>
                     <HistoryButton infoHistoryPath={beneficiaryHistoryPath(b.id)} entityName={b.full_name} />
@@ -90,7 +90,7 @@ const GroupAssignments = ({
                             {v.is_main ? 'Główny: ' : ''}
                             {v.full_name}
                           </button>
-                          <p className="mt-2 text-xs font-black uppercase text-slate-600">{GROUP_TABLE_HEADERS[3]}</p>
+                          <p className="mt-2 text-xs font-bold uppercase text-slate-600">{GROUP_TABLE_HEADERS[3]}</p>
                           <p className="text-sm text-gray-600">{v.volunteer_info || '-'}</p>
                           <HistoryButton
                             infoHistoryPath={assignmentHistoryPath(b.id, v.id)}
@@ -234,7 +234,7 @@ const GroupAssignments = ({
                       </div>
 
                       <label className="mb-3 block">
-                        <span className="mb-1 block text-xs font-black uppercase text-slate-600">{GROUP_TABLE_HEADERS[1]}</span>
+                        <span className="mb-1 block text-xs font-bold uppercase text-slate-600">{GROUP_TABLE_HEADERS[1]}</span>
                         <input
                           type="text"
                           value={benRow.currentInfo}

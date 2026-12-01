@@ -160,7 +160,7 @@ const DepartmentsPage: React.FC = () => {
                   setSelectedId(department.id);
                   setInventoryModalItem(undefined);
                 }}
-                className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-all ${
+                className={`flex min-h-11 sm:min-h-10 w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-all ${
                   activeSelectedId === department.id
                     ? 'bg-indigo-50 font-semibold text-indigo-700'
                     : 'text-gray-600 hover:bg-gray-50'
@@ -205,7 +205,7 @@ const DepartmentsPage: React.FC = () => {
             <>
               <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                  <h2 className="flex items-center gap-2 text-lg font-bold text-gray-900">
+                  <h2 className="flex items-center gap-2 text-base font-semibold text-gray-900">
                     <DepartmentIcon name={detail.icon} />
                     {detail.name}
                     {detail.is_archived && (

@@ -34,7 +34,7 @@ const UserGroupsModal = ({ user, groups, onClose }: Props) => {
 
   return (
     <Modal onClose={onClose}>
-      <h2 className="mb-4 text-xl font-bold text-gray-900">Grupy użytkownika: {user.email}</h2>
+      <h2 className="mb-4 text-lg font-semibold text-gray-900">Grupy użytkownika: {user.email}</h2>
       <div className="space-y-2">
         {groups.map((group) => (
           <label key={group.id} className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 hover:bg-gray-50">

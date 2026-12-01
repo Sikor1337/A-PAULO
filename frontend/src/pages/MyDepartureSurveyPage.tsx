@@ -1,3 +1,4 @@
+import { PLAIN_INPUT_CLASS } from '@/components/ui/form';
 import { useState } from 'react';
 import PageHeader from '@/components/layout/PageHeader';
 import PageShell from '@/components/layout/PageShell';
@@ -8,7 +9,7 @@ import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { appDialog } from '@/lib/appDialog';
 import type { DepartureAnswer, DepartureField } from '@/types';
 
-const inputClass = 'mt-1 min-h-11 w-full rounded-lg border border-gray-200 px-3 outline-none focus:border-indigo-500';
+const inputClass = PLAIN_INPUT_CLASS;
 
 const today = () => {
   const now = new Date();
@@ -36,7 +37,7 @@ const FieldControl = ({ field, value, onChange }: FieldControlProps) => {
   }
   if (field.field_type === 'checkbox') {
     return (
-      <label className="mt-2 flex min-h-11 items-center gap-3 rounded-lg border px-3 font-normal">
+      <label className="mt-2 flex min-h-11 sm:min-h-10 items-center gap-3 rounded-lg border px-3 font-normal">
         <input
           type="checkbox"
           checked={Boolean(value)}
@@ -178,7 +179,7 @@ const MyDepartureSurveyPage = () => {
               <button
                 type="submit"
                 disabled={survey.save.isPending}
-                className="min-h-11 rounded-lg bg-indigo-600 px-6 py-2 font-bold text-white disabled:opacity-50"
+                className="min-h-11 sm:min-h-10 rounded-lg bg-indigo-600 px-6 py-2 font-bold text-white disabled:opacity-50"
               >
                 {survey.save.isPending
                   ? 'Zapisywanie…'

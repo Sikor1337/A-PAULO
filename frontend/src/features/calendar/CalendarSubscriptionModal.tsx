@@ -19,7 +19,7 @@ const CalendarSubscriptionModal = ({ onClose }: { onClose: () => void }) => {
 
   return (
     <Modal onClose={onClose} maxWidth="max-w-2xl">
-      <h2 className="text-xl font-bold text-gray-900">Subskrypcja w Google Calendar</h2>
+      <h2 className="text-lg font-semibold text-gray-900">Subskrypcja w Google Calendar</h2>
       <p className="mt-2 text-sm leading-6 text-gray-600">
         Dzięki subskrypcji wydarzenia z A-PAULO same pojawiają się i aktualizują w Twoim kalendarzu
         (Google, Outlook lub w telefonie).

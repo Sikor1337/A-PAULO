@@ -76,7 +76,7 @@ const SurveyResponses = <T,>({ title, description, records, isLoading, emptyText
   return (
     <section>
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div><h2 className="text-xl font-bold text-gray-900">{title}</h2><p className="text-sm text-gray-500">{description}</p></div>
+        <div><h2 className="text-lg font-semibold text-gray-900">{title}</h2><p className="text-sm text-gray-500">{description}</p></div>
         <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Szukaj osoby…" className="min-h-10 rounded-lg border border-gray-200 bg-gray-50 px-4 text-sm outline-none focus:border-indigo-500 sm:w-72" />
       </div>
       {isLoading ? <p className="p-10 text-center text-gray-400">Ładowanie…</p> : visible.length === 0 ? (

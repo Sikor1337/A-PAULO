@@ -41,7 +41,7 @@ const DepartmentToolsField = ({ value, onChange }: DepartmentToolsFieldProps) =>
 
   return (
     <div ref={rootRef}>
-      <span className="mb-1 block text-xs font-black uppercase text-gray-400">Narzędzia</span>
+      <span className="mb-1 block text-xs font-bold uppercase text-gray-400">Narzędzia</span>
       <button
         type="button"
         aria-haspopup="listbox"

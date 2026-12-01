@@ -129,15 +129,15 @@ const ProfilePage = () => {
       {!isEditing ? (
         <div className="grid grid-cols-1 gap-5 text-sm sm:grid-cols-2">
           <div>
-            <p className="text-xs font-black uppercase text-gray-400 mb-1">Imię</p>
+            <p className="text-xs font-bold uppercase text-gray-400 mb-1">Imię</p>
             <p className="text-gray-800 font-medium">{displayValue(profile?.first_name)}</p>
           </div>
           <div>
-            <p className="text-xs font-black uppercase text-gray-400 mb-1">Nazwisko</p>
+            <p className="text-xs font-bold uppercase text-gray-400 mb-1">Nazwisko</p>
             <p className="text-gray-800 font-medium">{displayValue(profile?.last_name)}</p>
           </div>
           <div className="sm:col-span-2">
-            <p className="text-xs font-black uppercase text-gray-400 mb-1">Email</p>
+            <p className="text-xs font-bold uppercase text-gray-400 mb-1">Email</p>
             <p className="text-gray-800 font-medium">{displayValue(profile?.email)}</p>
           </div>
         </div>

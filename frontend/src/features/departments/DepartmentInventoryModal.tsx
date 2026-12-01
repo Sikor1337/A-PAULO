@@ -62,7 +62,7 @@ const DepartmentInventoryModal = ({
           maxLength={200}
           value={name}
           onChange={(event) => setName(event.target.value)}
-          className="mt-1 min-h-11 w-full rounded-lg border px-3 font-normal"
+          className="mt-1 min-h-11 sm:min-h-10 w-full rounded-lg border px-3 font-normal"
         />
       </label>
       <label className="block text-sm font-bold text-gray-700">
@@ -73,7 +73,7 @@ const DepartmentInventoryModal = ({
           value={location}
           onChange={(event) => setLocation(event.target.value)}
           placeholder="np. szafa w sali nr 2"
-          className="mt-1 min-h-11 w-full rounded-lg border px-3 font-normal"
+          className="mt-1 min-h-11 sm:min-h-10 w-full rounded-lg border px-3 font-normal"
         />
       </label>
       <label className="block text-sm font-bold text-gray-700">
@@ -85,7 +85,7 @@ const DepartmentInventoryModal = ({
             setVolunteerId(value);
             setBorrowedAt(value ? borrowedAt || today() : '');
           }}
-          className="mt-1 min-h-11 w-full rounded-lg border px-3 font-normal"
+          className="mt-1 min-h-11 sm:min-h-10 w-full rounded-lg border px-3 font-normal"
         >
           <option value="">Przedmiot jest w magazynie</option>
           {volunteers.map((volunteer) => (
@@ -103,7 +103,7 @@ const DepartmentInventoryModal = ({
           disabled={volunteerId === ''}
           value={borrowedAt}
           onChange={(event) => setBorrowedAt(event.target.value)}
-          className="mt-1 min-h-11 w-full rounded-lg border px-3 font-normal disabled:bg-gray-100"
+          className="mt-1 min-h-11 sm:min-h-10 w-full rounded-lg border px-3 font-normal disabled:bg-gray-100"
         />
       </label>
     </FormModal>

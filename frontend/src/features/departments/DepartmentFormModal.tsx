@@ -40,7 +40,7 @@ const DepartmentFormModal = ({ department, onClose, onSave, isPending }: Departm
   return (
     <Modal onClose={onClose}>
       <div className="mb-6 flex items-start justify-between gap-4">
-        <h2 className="text-xl font-bold text-gray-900">
+        <h2 className="text-lg font-semibold text-gray-900">
           {department ? 'Edytuj dział' : 'Nowy dział'}
         </h2>
         <button onClick={onClose} className="text-2xl leading-none text-gray-400 hover:text-gray-600">
@@ -50,7 +50,7 @@ const DepartmentFormModal = ({ department, onClose, onSave, isPending }: Departm
 
       <form onSubmit={submit} className="space-y-4">
         <div>
-          <label htmlFor="department-name" className="mb-1 block text-xs font-black uppercase text-gray-400">
+          <label htmlFor="department-name" className="mb-1 block text-xs font-bold uppercase text-gray-400">
             Nazwa *
           </label>
           <input
@@ -64,12 +64,12 @@ const DepartmentFormModal = ({ department, onClose, onSave, isPending }: Departm
           />
         </div>
         <div>
-          <span className="mb-1 block text-xs font-black uppercase text-gray-400">Ikona</span>
+          <span className="mb-1 block text-xs font-bold uppercase text-gray-400">Ikona</span>
           <DepartmentIconPicker value={icon} onChange={setIcon} />
         </div>
         <DepartmentToolsField value={tools} onChange={setTools} />
         <div>
-          <label htmlFor="department-description" className="mb-1 block text-xs font-black uppercase text-gray-400">
+          <label htmlFor="department-description" className="mb-1 block text-xs font-bold uppercase text-gray-400">
             Opis
           </label>
           <textarea

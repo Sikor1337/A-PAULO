@@ -32,7 +32,7 @@ const Notification = ({ item, onClose }: { item: NotificationRequest; onClose: (
       className={`pointer-events-auto flex w-full items-start gap-3 rounded-xl border p-4 shadow-xl ${style.card}`}
       role={item.tone === 'error' ? 'alert' : 'status'}
     >
-      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-black text-white ${style.icon}`} aria-hidden="true">
+      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-bold text-white ${style.icon}`} aria-hidden="true">
         {style.symbol}
       </span>
       <p className="min-w-0 flex-1 whitespace-pre-line text-sm font-semibold leading-6">{item.message}</p>
@@ -128,11 +128,11 @@ const AppDialogProvider = ({ children }: AppDialogProviderProps) => {
             }}
           >
             <div className="mb-5 flex items-start gap-4">
-              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl font-black text-white ${destructive ? 'bg-rose-600' : 'bg-indigo-600'}`} aria-hidden="true">
+              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl font-bold text-white ${destructive ? 'bg-rose-600' : 'bg-indigo-600'}`} aria-hidden="true">
                 {active.kind === 'prompt' ? '✎' : destructive ? '!' : '?'}
               </span>
               <div>
-                <h2 className="text-xl font-black text-slate-950">{labels.title}</h2>
+                <h2 className="text-lg font-semibold text-slate-950">{labels.title}</h2>
                 <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-600">{active.message}</p>
               </div>
             </div>

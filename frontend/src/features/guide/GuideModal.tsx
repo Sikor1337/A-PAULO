@@ -25,7 +25,7 @@ const GuideModal = ({ onClose }: { onClose: () => void }) => {
     <Modal onClose={onClose} maxWidth="max-w-4xl">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-gray-900">Przewodnik po platformie</h2>
+          <h2 className="text-lg font-semibold text-gray-900">Przewodnik po platformie</h2>
           <p className="mt-1 text-sm text-gray-500">Krótki opis modułów i najważniejszych akcji.</p>
         </div>
         <button
@@ -60,7 +60,7 @@ const GuideModal = ({ onClose }: { onClose: () => void }) => {
         <section className="sm:max-h-[60vh] sm:overflow-y-auto sm:pr-1">
           {active && (
             <>
-              <h3 className="flex items-center gap-2 text-lg font-bold text-gray-900">
+              <h3 className="flex items-center gap-2 text-base font-semibold text-gray-900">
                 <span>{active.icon}</span>
                 {active.title}
               </h3>

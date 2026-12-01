@@ -67,7 +67,7 @@ const SurveyFieldBuilder = ({
     <section>
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-xl font-bold text-gray-900">{title}</h2>
+          <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
           <p className="text-sm text-gray-500">{draft ? 'Zmiany są robocze i będą widoczne dopiero po zapisaniu.' : description}</p>
         </div>
         {draft ? (
@@ -86,7 +86,7 @@ const SurveyFieldBuilder = ({
           {fields.map((field, index) => (
             <article key={field.id ?? `new-${index}`} className={`rounded-xl border p-4 ${field.is_active ? 'border-gray-200 bg-white' : 'border-dashed border-gray-300 bg-gray-50 opacity-70'}`}>
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-sm font-black text-gray-500">{index + 1}</span>
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-sm font-bold text-gray-500">{index + 1}</span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-bold text-gray-900">{field.label}</h3>

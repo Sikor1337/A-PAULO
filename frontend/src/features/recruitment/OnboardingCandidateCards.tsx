@@ -46,7 +46,7 @@ const OnboardingCandidateCards = ({
             <div className="border-b border-gray-100 p-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
-                  <button type="button" onClick={() => onDetails(submission)} className="text-left text-lg font-black text-gray-900 hover:text-indigo-600">{submission.full_name}</button>
+                  <button type="button" onClick={() => onDetails(submission)} className="text-left text-base font-semibold text-gray-900 hover:text-indigo-600">{submission.full_name}</button>
                   <p className="mt-1 truncate text-sm text-gray-600">{submission.email}</p>
                   <p className="text-sm text-gray-500">{submission.phone}</p>
                 </div>
@@ -60,7 +60,7 @@ const OnboardingCandidateCards = ({
             </div>
 
             <fieldset className="space-y-2 p-5">
-              <legend className="mb-3 text-sm font-black text-gray-900">Obecność na spotkaniach wdrożeniowych</legend>
+              <legend className="mb-3 text-sm font-bold text-gray-900">Obecność na spotkaniach wdrożeniowych</legend>
               {onboardingMeetings.map(({ type, label }) => {
                 const attendance = (submission.onboarding_meetings ?? []).find((meeting) => meeting.meeting_type === type);
                 const attended = attendance?.attended_at != null;

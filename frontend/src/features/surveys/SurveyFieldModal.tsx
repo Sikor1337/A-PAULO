@@ -1,3 +1,4 @@
+import { PLAIN_INPUT_CLASS } from '@/components/ui/form';
 import { useState } from 'react';
 import Modal from '@/components/ui/Modal';
 import type { RecruitmentFieldDraft, RecruitmentFieldType } from '@/types';
@@ -62,7 +63,7 @@ const SurveyFieldModal = ({
     });
   };
 
-  const inputClass = 'mt-1 min-h-11 w-full rounded-lg border border-gray-200 px-3 outline-none focus:border-indigo-500';
+  const inputClass = PLAIN_INPUT_CLASS;
   return (
     <Modal onClose={close} maxWidth="max-w-xl">
       <form onSubmit={submit} className="space-y-5">

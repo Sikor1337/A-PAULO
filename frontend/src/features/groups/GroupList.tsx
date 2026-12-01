@@ -25,7 +25,7 @@ const GroupList = ({ groups, selectedId, onSelect, onNew, hiddenOnMobile = false
           type="button"
           onClick={() => onSelect(group.id)}
           aria-current={isSelected ? 'true' : undefined}
-          className={`flex min-h-11 w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
+          className={`flex min-h-11 sm:min-h-10 w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
             isSelected ? 'border-indigo-200 bg-indigo-50' : 'border-slate-200 bg-white hover:bg-slate-50'
           }`}
         >

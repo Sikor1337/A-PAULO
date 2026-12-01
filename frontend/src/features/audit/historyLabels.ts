@@ -12,15 +12,14 @@ export const GROUP_LABELS: Record<FieldGroup, string> = {
 interface FieldMeta {
   label: string;
   group: FieldGroup;
-  isText?: boolean;
 }
 
 /** Audit/info-history keys mapped to what the user sees. Unknown keys fall back to the key itself. */
 const KNOWN_FIELDS: Record<string, FieldMeta> = {
-  current_info: { label: 'Bieżące informacje', group: 'notes', isText: true },
-  volunteer_info: { label: 'Informacje o wolontariuszu', group: 'notes', isText: true },
-  notes: { label: 'Notatki', group: 'notes', isText: true },
-  description: { label: 'Opis', group: 'notes', isText: true },
+  current_info: { label: 'Bieżące informacje', group: 'notes' },
+  volunteer_info: { label: 'Informacje o wolontariuszu', group: 'notes' },
+  notes: { label: 'Notatki', group: 'notes' },
+  description: { label: 'Opis', group: 'notes' },
   full_name: { label: 'Imię i nazwisko', group: 'data' },
   first_name: { label: 'Imię', group: 'data' },
   last_name: { label: 'Nazwisko', group: 'data' },
@@ -61,7 +60,7 @@ export const fieldMeta = (key: string): FieldMeta => {
   // Group audit already uses readable Polish keys, e.g. "informacje (Jan / Anna)".
   const label = key.charAt(0).toUpperCase() + key.slice(1);
   return key.startsWith(INFO_KEY_PREFIX)
-    ? { label, group: 'notes', isText: true }
+    ? { label, group: 'notes' }
     : { label, group: 'other' };
 };
 

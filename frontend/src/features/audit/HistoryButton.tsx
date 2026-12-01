@@ -70,7 +70,7 @@ export const HistoryDialog = ({ path, infoHistoryPath, entityName, isOpen, onClo
   return (
     <Modal onClose={onClose} maxWidth="max-w-4xl">
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-xl font-bold">Historia: {entityName}</h2>
+        <h2 className="text-lg font-semibold">Historia: {entityName}</h2>
         <button
           type="button"
           onClick={onClose}

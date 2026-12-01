@@ -403,11 +403,11 @@ const BOCardsPage: React.FC = () => {
               </div>
 
               <dl className="grid grid-cols-[100px_1fr] gap-x-3 gap-y-2 text-sm">
-                <dt className="text-xs font-black uppercase text-slate-600">Podopieczny</dt>
+                <dt className="text-xs font-bold uppercase text-slate-600">Podopieczny</dt>
                 <dd className="min-w-0 font-semibold text-gray-700">{displayValue(attachment.beneficiary_name)}</dd>
-                <dt className="text-xs font-black uppercase text-slate-600">Wolontariusz</dt>
+                <dt className="text-xs font-bold uppercase text-slate-600">Wolontariusz</dt>
                 <dd className="min-w-0 font-semibold text-gray-700">{displayValue(attachment.volunteer_name)}</dd>
-                <dt className="text-xs font-black uppercase text-slate-600">Dodano</dt>
+                <dt className="text-xs font-bold uppercase text-slate-600">Dodano</dt>
                 <dd className="font-semibold text-gray-500">{formatDate(attachment.created_at)}</dd>
               </dl>
 

@@ -117,7 +117,7 @@ function DataTable<T>({
               {compact ? (
                 <>
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 text-base font-bold leading-snug text-slate-900">{titleColumn!.render(row)}</div>
+                    <div className="min-w-0 text-base font-semibold leading-snug text-slate-900">{titleColumn!.render(row)}</div>
                     <div className="flex shrink-0 flex-col items-end gap-1">{badgeColumns.map((col) => <span key={col.id}>{col.render(row)}</span>)}</div>
                   </div>
                   <div className="mt-2 space-y-0.5 text-sm leading-snug text-slate-600">
@@ -151,7 +151,7 @@ function DataTable<T>({
 
                 return (
                   <div key={col.id} className="grid grid-cols-[minmax(92px,38%)_1fr] gap-3 border-b border-gray-100 py-2 last:border-b-0">
-                    <dt className="text-xs font-black uppercase text-slate-600">{label}</dt>
+                    <dt className="text-xs font-semibold uppercase text-slate-600">{label}</dt>
                     <dd
                       className={`min-w-0 text-sm leading-snug ${col.align === 'center' ? 'text-left' : ''} ${
                         col.cellClassName ?? ''

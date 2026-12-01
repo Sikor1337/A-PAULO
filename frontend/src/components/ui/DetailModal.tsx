@@ -36,7 +36,7 @@ const DetailModal = ({
     <div className="mb-6 flex items-start justify-between gap-4">
       <div>
         {tag && <p className={`text-xs font-bold uppercase tracking-wider mb-1 ${tag.className}`}>{tag.text}</p>}
-        <h2 className="break-words text-xl font-bold text-gray-900">{title}</h2>
+        <h2 className="break-words text-lg font-semibold text-gray-900">{title}</h2>
       </div>
       <div className="flex shrink-0 items-center gap-1">
         <RowActionsMenu actions={actions} history={history} />
@@ -47,9 +47,9 @@ const DetailModal = ({
     </div>
     <dl className="space-y-3 text-sm">
       {fields.map(({ label, value }) => (
-        <div key={label}>
-          <dt className="text-xs font-black uppercase text-slate-600">{label}</dt>
-          <dd className={valueClassName}>{value || '—'}</dd>
+        <div key={label} className="min-w-0">
+          <dt className="text-xs font-bold uppercase text-slate-600">{label}</dt>
+          <dd className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${valueClassName}`}>{value || '—'}</dd>
         </div>
       ))}
     </dl>

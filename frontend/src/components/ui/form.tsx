@@ -4,6 +4,9 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTML
 const LABEL = 'mb-1.5 flex items-baseline justify-between gap-2 text-sm font-medium text-slate-700';
 const CONTROL =
   'w-full min-h-11 rounded-lg border border-slate-300 px-3 py-2 text-base outline-none sm:min-h-10 sm:text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200';
+/** Plain bordered control for hand-built forms that do not use TextInput. */
+export const PLAIN_INPUT_CLASS =
+  'mt-1 min-h-11 sm:min-h-10 w-full rounded-lg border border-gray-200 px-3 outline-none focus:border-indigo-500';
 const ERROR_BORDER = 'border-red-500 bg-red-50';
 
 interface FieldMessages {

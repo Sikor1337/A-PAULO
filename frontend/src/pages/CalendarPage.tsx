@@ -212,7 +212,7 @@ const CalendarPage = () => {
                 <button type="button" onClick={() => moveMonth(-1)} className="size-10 rounded-lg border text-lg text-slate-700" aria-label="Poprzedni miesiąc">‹</button>
                 <button type="button" onClick={() => setMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1))} className="min-h-10 rounded-lg border px-3 text-sm font-semibold text-slate-700">Dzisiaj</button>
                 <button type="button" onClick={() => moveMonth(1)} className="size-10 rounded-lg border text-lg text-slate-700" aria-label="Następny miesiąc">›</button>
-                <h2 className="ml-2 min-w-48 text-lg font-bold capitalize text-slate-900">{monthLabel}</h2>
+                <h2 className="ml-2 min-w-48 text-base font-semibold capitalize text-slate-900">{monthLabel}</h2>
               </div>
             ) : (
               <div className="flex flex-wrap items-center gap-2">

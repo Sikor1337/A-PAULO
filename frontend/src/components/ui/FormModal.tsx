@@ -22,7 +22,7 @@ const FormModal = ({ title, onClose, onSubmit, isPending, children, submitLabel 
 
   return (
     <Modal onClose={close}>
-      <h2 className="text-xl font-bold mb-6 text-gray-900">{title}</h2>
+      <h2 className="text-lg font-semibold mb-6 text-gray-900">{title}</h2>
       <form
         onSubmit={onSubmit}
         onChange={() => setIsDirty(true)}

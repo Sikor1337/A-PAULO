@@ -25,12 +25,9 @@ export interface HistoryField {
   key: string;
   label: string;
   group: FieldGroup;
-  isText: boolean;
   /** Oldest first. */
   versions: HistoryVersion[];
 }
-
-const LONG_TEXT_LENGTH = 80;
 
 const byTime = <T extends { created_at: string; id: number }>(a: T, b: T) => {
   const byDate = Date.parse(a.created_at) - Date.parse(b.created_at);
@@ -39,9 +36,6 @@ const byTime = <T extends { created_at: string; id: number }>(a: T, b: T) => {
 
 const isChange = (change: unknown): change is { old: unknown; new: unknown } =>
   typeof change === 'object' && change !== null && 'old' in change && 'new' in change;
-
-const looksLong = (value: unknown) =>
-  typeof value === 'string' && (value.length > LONG_TEXT_LENGTH || value.includes('\n'));
 
 /**
  * Regroups audit events and information history into one version list per field.
@@ -58,7 +52,7 @@ export const buildHistoryFields = (
     let field = fields.get(key);
     if (!field) {
       const meta = fieldMeta(key);
-      field = { key, label: meta.label, group: meta.group, isText: Boolean(meta.isText), versions: [] };
+      field = { key, label: meta.label, group: meta.group, versions: [] };
       fields.set(key, field);
     }
     field.versions.push(version);
@@ -114,11 +108,7 @@ export const buildHistoryFields = (
     });
   });
 
-  const result = [...fields.values()];
-  result.forEach((field) => {
-    field.isText = field.isText || field.versions.some((version) => looksLong(version.value));
-  });
-  return result.sort(
+  return [...fields.values()].sort(
     (a, b) =>
       GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group) || a.label.localeCompare(b.label, 'pl'),
   );

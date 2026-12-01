@@ -84,9 +84,9 @@ const BugReportsPage: React.FC = () => {
 
       {/* ── Submit form: every logged-in user ── */}
       <form onSubmit={submitReport} className="mb-8 max-w-2xl space-y-4">
-        <h2 className="text-sm font-black uppercase text-gray-400">Zgłoś błąd</h2>
+        <h2 className="text-sm font-bold uppercase text-gray-400">Zgłoś błąd</h2>
         <div>
-          <label htmlFor="bug-title" className="mb-1 block text-xs font-black uppercase text-gray-400">
+          <label htmlFor="bug-title" className="mb-1 block text-xs font-bold uppercase text-gray-400">
             Tytuł *
           </label>
           <input
@@ -101,7 +101,7 @@ const BugReportsPage: React.FC = () => {
           />
         </div>
         <div>
-          <label htmlFor="bug-description" className="mb-1 block text-xs font-black uppercase text-gray-400">
+          <label htmlFor="bug-description" className="mb-1 block text-xs font-bold uppercase text-gray-400">
             Opis
           </label>
           <textarea
@@ -114,7 +114,7 @@ const BugReportsPage: React.FC = () => {
           />
         </div>
         <div>
-          <label htmlFor="bug-file" className="mb-1 block text-xs font-black uppercase text-gray-400">
+          <label htmlFor="bug-file" className="mb-1 block text-xs font-bold uppercase text-gray-400">
             Załącznik (zrzut ekranu, log — do 10 MB)
           </label>
           <input
@@ -143,7 +143,7 @@ const BugReportsPage: React.FC = () => {
       {/* ── My reports ── */}
       {!!myReports?.length && (
         <div className="mb-8">
-          <h2 className="mb-3 text-sm font-black uppercase text-gray-400">Moje zgłoszenia</h2>
+          <h2 className="mb-3 text-sm font-bold uppercase text-gray-400">Moje zgłoszenia</h2>
           <div className="space-y-2">
             {myReports.map((report) => (
               <div key={report.id} className="rounded-lg border border-gray-200 p-3">
@@ -177,7 +177,7 @@ const BugReportsPage: React.FC = () => {
       {canView && (
         <div>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-black uppercase text-gray-400">Wszystkie zgłoszenia</h2>
+            <h2 className="text-sm font-bold uppercase text-gray-400">Wszystkie zgłoszenia</h2>
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}

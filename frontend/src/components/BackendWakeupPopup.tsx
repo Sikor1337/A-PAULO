@@ -26,7 +26,7 @@ const BackendWakeupPopup = () => {
             className="mt-1 size-10 shrink-0 animate-spin rounded-full border-4 border-amber-100 border-t-amber-500"
           />
           <div>
-            <h2 className="text-xl font-bold text-slate-900">
+            <h2 className="text-lg font-semibold text-slate-900">
               Trwa uruchamianie serwera…
             </h2>
             <p className="mt-3 text-sm leading-6 text-slate-600 sm:text-base">

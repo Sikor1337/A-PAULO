@@ -146,7 +146,7 @@ const GroupBoMatrix = ({
           present ? 'jest' : 'brak'
         }`}
         title={present ? 'Karta dodana' : 'Dodaj kartę'}
-        className={`min-h-11 w-full rounded-lg border px-2 text-sm font-bold ${
+        className={`min-h-11 sm:min-h-10 w-full rounded-lg border px-2 text-sm font-bold ${
           present
             ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
             : 'border-dashed border-slate-300 bg-white text-slate-400 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-600'
@@ -195,7 +195,7 @@ const GroupBoMatrix = ({
       handleBOCardSelected(files, beneficiary, volunteer, month.key);
       setActiveCell(null);
     };
-    const pickerClass = `flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-4 text-sm font-bold ${
+    const pickerClass = `flex min-h-11 sm:min-h-10 cursor-pointer items-center justify-center rounded-lg px-4 text-sm font-bold ${
       uploadBOCard.isPending ? 'bg-gray-100 text-gray-400' : ''
     }`;
     const closeDialog = () => {
@@ -212,7 +212,7 @@ const GroupBoMatrix = ({
             <p className="text-xs font-semibold text-slate-600">
               {month.label} · {groupDetail?.name ?? 'Grupa'}
             </p>
-            <h3 className="text-lg font-bold text-slate-900">{beneficiary.full_name}</h3>
+            <h3 className="text-base font-semibold text-slate-900">{beneficiary.full_name}</h3>
             <p className="text-sm text-slate-600">Wolontariusz: {volunteer.full_name}</p>
           </div>
           <button
@@ -233,7 +233,7 @@ const GroupBoMatrix = ({
                   type="button"
                   onClick={() => handleViewAttachment(attachment)}
                   title={`Podgląd: ${attachment.display_name}`}
-                  className="min-h-11 min-w-0 flex-1 text-left"
+                  className="min-h-11 sm:min-h-10 min-w-0 flex-1 text-left"
                 >
                   <span className="block truncate text-sm font-semibold text-slate-800">
                     {attachment.display_name}
@@ -250,7 +250,7 @@ const GroupBoMatrix = ({
                   onClick={() =>
                     setMenuAttachmentId(menuAttachmentId === attachment.id ? null : attachment.id)
                   }
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xl font-black leading-none text-slate-500 hover:bg-slate-100"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xl font-bold leading-none text-slate-500 hover:bg-slate-100"
                 >
                   &#8943;
                 </button>
@@ -360,7 +360,7 @@ const GroupBoMatrix = ({
       {boEligibleRows.length === 0 ? (
         <div className="text-center py-16 text-gray-300">
           <div className="text-5xl mb-4">💳</div>
-          <p className="font-bold text-lg">Brak podopiecznych z przypisanym wolontariuszem</p>
+          <p className="text-base font-semibold">Brak podopiecznych z przypisanym wolontariuszem</p>
           <p className="text-sm mt-2">Przypisz wolontariuszy do podopiecznych tej grupy.</p>
         </div>
       ) : (

@@ -68,7 +68,7 @@ const CsvImportModal = ({ entity, entityLabel, onClose }: CsvImportModalProps) =
   return (
     <Modal onClose={onClose}>
       <div className="mb-6 flex items-start justify-between gap-4">
-        <h2 className="text-xl font-bold text-gray-900">Import {entityLabel} z CSV</h2>
+        <h2 className="text-lg font-semibold text-gray-900">Import {entityLabel} z CSV</h2>
         <button onClick={onClose} className="text-2xl leading-none text-gray-400 hover:text-gray-600">
           &times;
         </button>

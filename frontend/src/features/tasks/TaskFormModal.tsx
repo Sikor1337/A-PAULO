@@ -90,7 +90,7 @@ const TaskFormModal = ({
   return (
     <Modal onClose={onClose} maxWidth="max-w-2xl">
       <div className="mb-5 flex items-start justify-between gap-4">
-        <h2 className="text-xl font-bold text-gray-900">{task ? 'Edytuj zadanie' : 'Nowe zadanie'}</h2>
+        <h2 className="text-lg font-semibold text-gray-900">{task ? 'Edytuj zadanie' : 'Nowe zadanie'}</h2>
         <button
           type="button"
           onClick={onClose}
@@ -115,7 +115,7 @@ const TaskFormModal = ({
             maxLength={200}
             placeholder="Np. Przygotować paczki na weekend"
             onChange={(e) => setTitle(e.target.value)}
-            className={`h-11 ${INPUT_CLASS}`}
+            className={`h-11 sm:h-10 ${INPUT_CLASS}`}
           />
         </div>
 
@@ -143,7 +143,7 @@ const TaskFormModal = ({
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
-              className={`h-11 ${INPUT_CLASS}`}
+              className={`h-11 sm:h-10 ${INPUT_CLASS}`}
             />
             {dueDate && (
               <button
