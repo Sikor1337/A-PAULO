@@ -92,7 +92,6 @@ class BeneficiaryRepository(SQLRepository):
             group_id=request.group_id,
             status=request.status,
             bo_enrolled=request.bo_enrolled,
-            last_priest_visit=request.last_priest_visit,
             last_volunteer_meeting=request.last_volunteer_meeting,
             current_info=request.current_info,
         )
@@ -120,8 +119,6 @@ class BeneficiaryRepository(SQLRepository):
             beneficiary.status = request.status
         if "bo_enrolled" in fields and request.bo_enrolled is not None:
             beneficiary.bo_enrolled = request.bo_enrolled
-        if "last_priest_visit" in fields:
-            beneficiary.last_priest_visit = request.last_priest_visit
         if "last_volunteer_meeting" in fields:
             beneficiary.last_volunteer_meeting = request.last_volunteer_meeting
         if "current_info" in fields and request.current_info is not None:

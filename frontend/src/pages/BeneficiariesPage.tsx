@@ -2,11 +2,6 @@ import { useState } from 'react';
 import PageHeader from '@/components/layout/PageHeader';
 import PageShell from '@/components/layout/PageShell';
 import DataTable from '@/components/ui/DataTable';
-import DetailFieldList from '@/components/ui/DetailFieldList';
-import Drawer from '@/components/ui/Drawer';
-import GroupNameCell from '@/components/ui/GroupNameCell';
-import StatusBadge from '@/components/ui/StatusBadge';
-import { beneficiaryStatusColor } from '@/lib/statusColors';
 import FilterBar from '@/components/ui/FilterBar';
 import { useBeneficiaries } from '@/hooks/useBeneficiaries';
 import { useGroupList } from '@/hooks/useGroups';
@@ -16,9 +11,8 @@ import { useHasPermission } from '@/hooks/usePermissions';
 import { useUrlFilters } from '@/hooks/useUrlFilters';
 import { compareById, compareByStatusThenName } from '@/features/beneficiaries/beneficiarySort';
 import { buildBeneficiaryColumns } from '@/features/beneficiaries/beneficiaryColumns';
-import { beneficiaryDetailFields } from '@/features/beneficiaries/beneficiaryDetail';
+import BeneficiaryDrawer from '@/features/beneficiaries/BeneficiaryDrawer';
 import BeneficiaryFormModal from '@/features/beneficiaries/BeneficiaryFormModal';
-import { HistoryPanel } from '@/features/audit/HistoryButton';
 import CsvImportModal from '@/features/imports/CsvImportModal';
 import { exportRowsToCsv } from '@/lib/csv';
 import type { Beneficiary } from '@/types';
@@ -28,8 +22,6 @@ const FILTER_OPTIONS = {
   allowed: { bo: ['yes', 'no'], status: ['obecni', 'pozostali', 'wszyscy'] },
   validate: { group: (value: string) => /^\d+$/.test(value) },
 } as const;
-/** Shown in the drawer header instead of the field list. */
-const DRAWER_HIDDEN_FIELDS = ['Nr', 'Grupa', 'Status'];
 
 const STATUS_SEGMENTS = [
   { value: 'wszyscy', label: 'Wszyscy' },
@@ -90,7 +82,6 @@ const BeneficiariesPage: React.FC = () => {
         { header: 'Grupa', value: (b) => b.group_name },
         { header: 'BO', value: (b) => (b.bo_enrolled ? 'TAK' : 'NIE') },
         { header: 'Status', value: (b) => b.status },
-        { header: 'Ostatnia wizyta księdza', value: (b) => b.last_priest_visit },
         { header: 'Ostatnie spotkanie z wolontariuszem', value: (b) => b.last_volunteer_meeting },
       ],
       rows,
@@ -174,48 +165,10 @@ const BeneficiariesPage: React.FC = () => {
       />
 
       {details && (
-        <Drawer
-          title={details.full_name}
+        <BeneficiaryDrawer
+          beneficiary={details}
           onClose={() => setDetailsId(null)}
-          meta={
-            <>
-              <StatusBadge status={details.status} colorClass={beneficiaryStatusColor(details.status)} />
-              {details.group_name && <GroupNameCell value={details.group_name} color={details.group_color} />}
-            </>
-          }
-          tabs={[
-            {
-              key: 'details',
-              label: 'Szczegóły',
-              content: (
-                <DetailFieldList
-                  fields={beneficiaryDetailFields(details).filter((f) => !DRAWER_HIDDEN_FIELDS.includes(f.label))}
-                />
-              ),
-            },
-            {
-              key: 'history',
-              label: 'Historia',
-              content: (
-                <HistoryPanel
-                  path={`v1/beneficiaries/${details.id}/audit`}
-                  infoHistoryPath={`v1/beneficiaries/${details.id}/info-history`}
-                  isOpen
-                />
-              ),
-            },
-          ]}
-          actions={
-            canManage && (
-              <button
-                type="button"
-                onClick={() => setEditing(details)}
-                className="min-h-10 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700"
-              >
-                Edytuj
-              </button>
-            )
-          }
+          onEdit={canManage ? setEditing : undefined}
         />
       )}
 

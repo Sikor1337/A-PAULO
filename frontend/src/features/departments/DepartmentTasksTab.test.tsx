@@ -23,8 +23,8 @@ vi.mock('@/hooks/useTasks', () => ({
   }),
 }));
 vi.mock('@/features/tasks/TaskFormModal', () => ({
-  default: (props: { lockedDepartmentId?: number | null }) => (
-    <p>{`Formularz zadania dział ${props.lockedDepartmentId}`}</p>
+  default: (props: { departmentId?: number | null }) => (
+    <p>{`Formularz zadania dział ${props.departmentId}`}</p>
   ),
 }));
 

@@ -1,0 +1,48 @@
+import DetailFieldList from '@/components/ui/DetailFieldList';
+import Drawer from '@/components/ui/Drawer';
+import StatusBadge from '@/components/ui/StatusBadge';
+import { volunteerStatusColor } from '@/lib/statusColors';
+import { volunteerDetailFields } from '@/features/volunteers/volunteerDetail';
+import { HistoryPanel } from '@/features/audit/HistoryButton';
+import type { Volunteer } from '@/types';
+
+interface Props {
+  volunteer: Volunteer;
+  onClose: () => void;
+  /** When provided, an "Edytuj" button is rendered. */
+  onEdit?: (volunteer: Volunteer) => void;
+}
+
+/** Volunteer details drawer. Shared by VolunteersPage and GroupsPage. */
+const VolunteerDrawer = ({ volunteer, onClose, onEdit }: Props) => (
+  <Drawer
+    title={volunteer.full_name}
+    onClose={onClose}
+    meta={<StatusBadge status={volunteer.status} colorClass={volunteerStatusColor(volunteer.status)} />}
+    tabs={[
+      {
+        key: 'details',
+        label: 'Szczegóły',
+        content: <DetailFieldList fields={volunteerDetailFields(volunteer).filter((f) => f.label !== 'Status')} />,
+      },
+      {
+        key: 'history',
+        label: 'Historia',
+        content: <HistoryPanel path={`v1/volunteers/${volunteer.id}/audit`} isOpen />,
+      },
+    ]}
+    actions={
+      onEdit && (
+        <button
+          type="button"
+          onClick={() => onEdit(volunteer)}
+          className="min-h-10 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700"
+        >
+          Edytuj
+        </button>
+      )
+    }
+  />
+);
+
+export default VolunteerDrawer;

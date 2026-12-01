@@ -169,7 +169,6 @@ def test_beneficiary_create_commits_and_enriches(
         group_id=None,
         status="OBECNY",
         bo_enrolled=False,
-        last_priest_visit=None,
         last_volunteer_meeting=None,
         current_info="",
         group_name=None,

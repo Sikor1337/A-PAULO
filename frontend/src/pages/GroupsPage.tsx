@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import PageHeader from '@/components/layout/PageHeader';
 import PageShell from '@/components/layout/PageShell';
-import DetailModal from '@/components/ui/DetailModal';
 import { useGroups, useGroupDetail } from '@/hooks/useGroups';
-import { useVolunteerList } from '@/hooks/useVolunteers';
-import { useBeneficiaryList } from '@/hooks/useBeneficiaries';
+import { useVolunteers } from '@/hooks/useVolunteers';
+import { useBeneficiaries } from '@/hooks/useBeneficiaries';
 import { useHasPermission } from '@/hooks/usePermissions';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
-import { volunteerDetailFields } from '@/features/volunteers/volunteerDetail';
-import { beneficiaryDetailFields } from '@/features/beneficiaries/beneficiaryDetail';
+import VolunteerDrawer from '@/features/volunteers/VolunteerDrawer';
+import VolunteerFormModal from '@/features/volunteers/VolunteerFormModal';
+import BeneficiaryDrawer from '@/features/beneficiaries/BeneficiaryDrawer';
+import BeneficiaryFormModal from '@/features/beneficiaries/BeneficiaryFormModal';
 import GroupColorDot from '@/components/ui/GroupColorDot';
 import RowActionsMenu from '@/components/ui/RowActionsMenu';
 import { appDialog } from '@/lib/appDialog';
@@ -25,6 +26,8 @@ type GroupTab = 'assignments' | 'bo';
 
 const GroupsPage: React.FC = () => {
   const { hasPermission: canManageGroups } = useHasPermission('CAN_MANAGE_PI_GROUPS');
+  const { hasPermission: canManageBeneficiaries } = useHasPermission('CAN_MANAGE_BENEFICIARIES');
+  const { hasPermission: canManageVolunteers } = useHasPermission('CAN_MANAGE_VOLUNTEERS');
   const { hasPermission: canViewAttachments } = useHasPermission('CAN_VIEW_ATTACHMENTS');
   const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null);
   const [previousGroupId, setPreviousGroupId] = useState<number | null>(null);
@@ -35,6 +38,8 @@ const GroupsPage: React.FC = () => {
 
   const [detailBeneficiary, setDetailBeneficiary] = useState<Beneficiary | null>(null);
   const [detailVolunteer, setDetailVolunteer] = useState<Volunteer | null>(null);
+  const [editingBeneficiary, setEditingBeneficiary] = useState<Beneficiary | null>(null);
+  const [editingVolunteer, setEditingVolunteer] = useState<Volunteer | null>(null);
 
   const [benRows, setBenRows] = useState<BeneficiaryRow[]>([]);
   const [formName, setFormName] = useState('');
@@ -42,8 +47,18 @@ const GroupsPage: React.FC = () => {
   const [formColor, setFormColor] = useState('');
 
   const { groups, saveGroup, deleteGroup } = useGroups();
-  const { data: volunteers } = useVolunteerList();
-  const { data: beneficiaries } = useBeneficiaryList();
+  const { data: volunteers, save: saveVolunteer } = useVolunteers({
+    onSaved: () => {
+      setEditingVolunteer(null);
+      setDetailVolunteer(null);
+    },
+  });
+  const { data: beneficiaries, save: saveBeneficiary } = useBeneficiaries({
+    onSaved: () => {
+      setEditingBeneficiary(null);
+      setDetailBeneficiary(null);
+    },
+  });
   const { data: groupDetail } = useGroupDetail(selectedGroupId);
   const confirmDiscard = useUnsavedChanges(formDirty && !saveGroup.isPending);
 
@@ -457,26 +472,33 @@ const GroupsPage: React.FC = () => {
       </div>
 
       {detailBeneficiary && (
-        <DetailModal
-          title={detailBeneficiary.full_name}
-          tag={{ text: 'Podopieczny', className: 'text-indigo-700' }}
-          fields={beneficiaryDetailFields(detailBeneficiary)}
-          valueClassName="text-gray-700"
+        <BeneficiaryDrawer
+          beneficiary={detailBeneficiary}
           onClose={() => setDetailBeneficiary(null)}
-          history={{
-            path: `v1/beneficiaries/${detailBeneficiary.id}/audit`,
-            infoHistoryPath: `v1/beneficiaries/${detailBeneficiary.id}/info-history`,
-            entityName: detailBeneficiary.full_name,
-          }}
+          onEdit={canManageBeneficiaries ? setEditingBeneficiary : undefined}
         />
       )}
       {detailVolunteer && (
-        <DetailModal
-          title={detailVolunteer.full_name}
-          tag={{ text: 'Wolontariusz', className: 'text-emerald-700' }}
-          fields={volunteerDetailFields(detailVolunteer)}
+        <VolunteerDrawer
+          volunteer={detailVolunteer}
           onClose={() => setDetailVolunteer(null)}
-          history={{ path: `v1/volunteers/${detailVolunteer.id}/audit`, entityName: detailVolunteer.full_name }}
+          onEdit={canManageVolunteers ? setEditingVolunteer : undefined}
+        />
+      )}
+      {canManageBeneficiaries && editingBeneficiary && (
+        <BeneficiaryFormModal
+          beneficiary={editingBeneficiary}
+          onClose={() => setEditingBeneficiary(null)}
+          onSave={saveBeneficiary.mutate}
+          isPending={saveBeneficiary.isPending}
+        />
+      )}
+      {canManageVolunteers && editingVolunteer && (
+        <VolunteerFormModal
+          volunteer={editingVolunteer}
+          onClose={() => setEditingVolunteer(null)}
+          onSave={saveVolunteer.mutate}
+          isPending={saveVolunteer.isPending}
         />
       )}
     </PageShell>

@@ -209,7 +209,6 @@ BENEFICIARY_COLUMNS: tuple[ColumnSpec, ...] = (
         lambda r, h: r.choice(h, BeneficiaryStatus, BeneficiaryStatus.OBECNY),
     ),
     ColumnSpec("BO", "bo_enrolled", lambda r, h: r.flag(h)),
-    ColumnSpec("Ostatnia wizyta księdza", "last_priest_visit", lambda r, h: r.date(h)),
     ColumnSpec(
         "Ostatnie spotkanie wolontariusza",
         "last_volunteer_meeting",

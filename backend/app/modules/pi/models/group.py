@@ -3,12 +3,9 @@
 from datetime import datetime
 
 from sqlalchemy import (
-    Column,
     DateTime,
     ForeignKey,
-    Integer,
     String,
-    Table,
     UniqueConstraint,
     func,
     text,
@@ -16,25 +13,6 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.infrastructure.sql.base import Base
-
-# Many-to-many table for Group-Volunteer relationship
-group_volunteer = Table(
-    "group_volunteer",
-    Base.metadata,
-    Column(
-        "group_id",
-        Integer,
-        ForeignKey("groups.id", ondelete="CASCADE"),
-        primary_key=True,
-    ),
-    Column(
-        "volunteer_id",
-        Integer,
-        ForeignKey("volunteers.id", ondelete="CASCADE"),
-        primary_key=True,
-    ),
-)
-
 
 class Group(Base):
     """Group model."""

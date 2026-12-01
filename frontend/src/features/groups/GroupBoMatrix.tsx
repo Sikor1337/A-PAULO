@@ -45,6 +45,7 @@ const GroupBoMatrix = ({
     volunteer: AssignmentVolunteer;
     month: { key: string; label: string };
   } | null>(null);
+  const [menuAttachmentId, setMenuAttachmentId] = useState<number | null>(null);
 
   const months = useMemo(() => {
     const now = new Date();
@@ -128,7 +129,7 @@ const GroupBoMatrix = ({
     deleteAttachment.mutate(attachment.id);
   };
 
-  /** Compact cell: just "Jest" / "Brak"; clicking opens the upload / file dialog. */
+  /** Compact icon cell (check = card present, plus = missing); clicking opens the upload / file dialog. */
   const renderBOCardCell = (
     beneficiary: GroupBeneficiary,
     volunteer: AssignmentVolunteer,
@@ -144,13 +145,39 @@ const GroupBoMatrix = ({
         aria-label={`${beneficiary.full_name}, ${volunteer.full_name}, ${month.label}: ${
           present ? 'jest' : 'brak'
         }`}
+        title={present ? 'Karta dodana' : 'Dodaj kartę'}
         className={`min-h-11 w-full rounded-lg border px-2 text-sm font-bold ${
           present
             ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-            : 'border-dashed border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
+            : 'border-dashed border-slate-300 bg-white text-slate-400 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-600'
         }`}
       >
-        {present ? 'Jest' : 'Brak'}
+        {present ? (
+          <span className="inline-flex items-center justify-center gap-1.5">
+            <svg viewBox="0 0 20 20" className="h-6 w-6" aria-hidden="true">
+              <circle cx="10" cy="10" r="10" className="fill-emerald-500" />
+              <path
+                d="M5.5 10.5l3 3 6-6.5"
+                fill="none"
+                stroke="white"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            {attachments.length > 1 && <span className="text-xs">{attachments.length}</span>}
+          </span>
+        ) : (
+          <svg viewBox="0 0 20 20" className="mx-auto h-5 w-5" aria-hidden="true">
+            <path
+              d="M10 4v12M4 10h12"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </svg>
+        )}
       </button>
     );
   };
@@ -164,7 +191,6 @@ const GroupBoMatrix = ({
   const renderCellDialog = () => {
     if (!activeCell) return null;
     const { beneficiary, volunteer, month } = activeCell;
-    const present = activeAttachments.length > 0;
     const onPicked = (files: FileList | null) => {
       handleBOCardSelected(files, beneficiary, volunteer, month.key);
       setActiveCell(null);
@@ -172,45 +198,133 @@ const GroupBoMatrix = ({
     const pickerClass = `flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-4 text-sm font-bold ${
       uploadBOCard.isPending ? 'bg-gray-100 text-gray-400' : ''
     }`;
+    const closeDialog = () => {
+      setMenuAttachmentId(null);
+      setActiveCell(null);
+    };
+    const menuItemClass =
+      'block w-full px-3 py-2 text-left text-sm font-semibold hover:bg-slate-50 disabled:opacity-50';
 
     return (
-      <Modal onClose={() => setActiveCell(null)} maxWidth="max-w-sm">
-        <p className="text-xs font-semibold text-slate-600">
-          {month.label} · {groupDetail?.name ?? 'Grupa'}
-        </p>
-        <h3 className="text-lg font-bold text-slate-900">{beneficiary.full_name}</h3>
-        <p className="mb-3 text-sm text-slate-600">Wolontariusz: {volunteer.full_name}</p>
-        <span
-          className={`inline-flex rounded px-2 py-0.5 text-xs font-bold ${present ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}
-        >
-          {present ? 'Jest' : 'Brak'}
-        </span>
+      <Modal onClose={closeDialog} maxWidth="max-w-sm">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-slate-600">
+              {month.label} · {groupDetail?.name ?? 'Grupa'}
+            </p>
+            <h3 className="text-lg font-bold text-slate-900">{beneficiary.full_name}</h3>
+            <p className="text-sm text-slate-600">Wolontariusz: {volunteer.full_name}</p>
+          </div>
+          <button
+            type="button"
+            onClick={closeDialog}
+            aria-label="Zamknij"
+            className="-mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-2xl leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+          >
+            &times;
+          </button>
+        </div>
 
         {activeAttachments.length > 0 && (
-          <ul className="mt-3 space-y-2">
+          <ul className="mt-4 divide-y divide-slate-100 rounded-lg border border-slate-200">
             {activeAttachments.map((attachment) => (
-              <li key={attachment.id} className="rounded-lg border border-slate-200 p-2">
-                <p className="truncate text-sm font-semibold text-slate-800" title={attachment.display_name}>
-                  {attachment.display_name}
-                </p>
-                <p className="text-xs text-slate-600">{formatAttachmentSize(attachment.size_bytes)}</p>
-                <div className="mt-1 flex flex-wrap gap-1">
-                  <button type="button" onClick={() => handleViewAttachment(attachment)} className="min-h-9 rounded bg-indigo-50 px-3 text-xs font-bold text-indigo-700 hover:bg-indigo-100">
-                    Podgląd
-                  </button>
-                  <button type="button" disabled={attachmentActionsDisabled} onClick={() => handleRenameAttachment(attachment)} className="min-h-9 rounded bg-gray-100 px-3 text-xs font-bold text-gray-700 hover:bg-gray-200 disabled:opacity-50">
-                    Zmień nazwę
-                  </button>
-                  <button type="button" disabled={attachmentActionsDisabled} onClick={() => handleDeleteAttachment(attachment)} className="min-h-9 rounded bg-rose-50 px-3 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50">
-                    Usuń
-                  </button>
-                </div>
+              <li key={attachment.id} className="relative flex items-center gap-2 py-1 pl-3 pr-1">
+                <button
+                  type="button"
+                  onClick={() => handleViewAttachment(attachment)}
+                  title={`Podgląd: ${attachment.display_name}`}
+                  className="min-h-11 min-w-0 flex-1 text-left"
+                >
+                  <span className="block truncate text-sm font-semibold text-slate-800">
+                    {attachment.display_name}
+                  </span>
+                  <span className="block text-xs text-slate-500">
+                    {formatAttachmentSize(attachment.size_bytes)}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Opcje pliku: ${attachment.display_name}`}
+                  aria-haspopup="menu"
+                  aria-expanded={menuAttachmentId === attachment.id}
+                  onClick={() =>
+                    setMenuAttachmentId(menuAttachmentId === attachment.id ? null : attachment.id)
+                  }
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xl font-black leading-none text-slate-500 hover:bg-slate-100"
+                >
+                  &#8943;
+                </button>
+                {menuAttachmentId === attachment.id && (
+                  <>
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      onClick={() => setMenuAttachmentId(null)}
+                      className="fixed inset-0 z-10 cursor-default"
+                    />
+                    <div
+                      role="menu"
+                      className="absolute right-1 top-full z-20 w-44 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMenuAttachmentId(null);
+                          handleViewAttachment(attachment);
+                        }}
+                        className={`${menuItemClass} text-slate-700`}
+                      >
+                        Podgląd
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        disabled={attachmentActionsDisabled}
+                        onClick={() => {
+                          setMenuAttachmentId(null);
+                          handleRenameAttachment(attachment);
+                        }}
+                        className={`${menuItemClass} text-slate-700`}
+                      >
+                        Zmień nazwę
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        disabled={attachmentActionsDisabled}
+                        onClick={() => {
+                          setMenuAttachmentId(null);
+                          handleDeleteAttachment(attachment);
+                        }}
+                        className={`${menuItemClass} text-rose-700`}
+                      >
+                        Usuń
+                      </button>
+                    </div>
+                  </>
+                )}
               </li>
             ))}
           </ul>
         )}
 
         <div className="mt-4 grid grid-cols-2 gap-2">
+          <input
+            id="bo-file-input"
+            type="file"
+            accept={BO_CARD_ACCEPT}
+            disabled={uploadBOCard.isPending}
+            onChange={(e) => {
+              onPicked(e.currentTarget.files);
+              e.currentTarget.value = '';
+            }}
+            className="hidden"
+          />
+          <label htmlFor="bo-file-input" className={`${pickerClass} ${uploadBOCard.isPending ? '' : 'bg-indigo-600 text-white hover:bg-indigo-700'}`}>
+            Wybierz plik
+          </label>
           <input
             id="bo-camera-input"
             type="file"
@@ -223,28 +337,11 @@ const GroupBoMatrix = ({
             }}
             className="hidden"
           />
-          <label htmlFor="bo-camera-input" className={`${pickerClass} ${uploadBOCard.isPending ? '' : 'bg-indigo-600 text-white hover:bg-indigo-700'}`}>
+          <label htmlFor="bo-camera-input" className={`${pickerClass} ${uploadBOCard.isPending ? '' : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50'}`}>
             Aparat
           </label>
-          <input
-            id="bo-file-input"
-            type="file"
-            accept={BO_CARD_ACCEPT}
-            disabled={uploadBOCard.isPending}
-            onChange={(e) => {
-              onPicked(e.currentTarget.files);
-              e.currentTarget.value = '';
-            }}
-            className="hidden"
-          />
-          <label htmlFor="bo-file-input" className={`${pickerClass} ${uploadBOCard.isPending ? '' : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50'}`}>
-            Wybierz plik
-          </label>
         </div>
-        <p className="mt-2 text-xs text-slate-600">{BO_CARD_SUPPORTED_LABEL}</p>
-        <button type="button" onClick={() => setActiveCell(null)} className="mt-3 min-h-10 w-full rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-50">
-          Zamknij
-        </button>
+        <p className="mt-2 text-center text-xs text-slate-500">{BO_CARD_SUPPORTED_LABEL}</p>
       </Modal>
     );
   };
@@ -258,7 +355,7 @@ const GroupBoMatrix = ({
         </Link>
       </div>
       <p className="mb-3 text-xs text-slate-600">
-        Kliknij „Jest” lub „Brak”, aby dodać zdjęcie z aparatu albo plik.
+        Kliknij pole miesiąca: ✓ oznacza dodaną kartę, + brak karty. Możesz dodać zdjęcie z aparatu albo plik.
       </p>
       {boEligibleRows.length === 0 ? (
         <div className="text-center py-16 text-gray-300">

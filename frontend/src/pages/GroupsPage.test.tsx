@@ -56,10 +56,11 @@ vi.mock('@/hooks/useGroups', () => ({
   useGroupDetail: () => ({ data: detail }),
 }));
 vi.mock('@/hooks/useVolunteers', () => ({
-  useVolunteerList: () => ({ data: [{ id: 5, full_name: 'Anna Wolontariusz' }] }),
+  useVolunteers: () => ({ data: [{ id: 5, full_name: 'Anna Wolontariusz' }], save: { mutate: vi.fn(), isPending: false } }),
 }));
 vi.mock('@/hooks/useBeneficiaries', () => ({
-  useBeneficiaryList: () => ({
+  useBeneficiaries: () => ({
+    save: { mutate: vi.fn(), isPending: false },
     data: [
       { id: 10, full_name: 'Jan Nowak', bo_enrolled: false, group: 1, current_info: 'Info Jana' },
       { id: 11, full_name: 'Ewa Kot', bo_enrolled: false, group: 1, current_info: 'Info Ewy' },

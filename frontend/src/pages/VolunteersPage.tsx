@@ -2,10 +2,6 @@ import { useState } from 'react';
 import PageHeader from '@/components/layout/PageHeader';
 import PageShell from '@/components/layout/PageShell';
 import DataTable from '@/components/ui/DataTable';
-import DetailFieldList from '@/components/ui/DetailFieldList';
-import Drawer from '@/components/ui/Drawer';
-import StatusBadge from '@/components/ui/StatusBadge';
-import { volunteerStatusColor } from '@/lib/statusColors';
 import FilterBar from '@/components/ui/FilterBar';
 import { useVolunteers } from '@/hooks/useVolunteers';
 import { useGroupList } from '@/hooks/useGroups';
@@ -14,9 +10,8 @@ import { useTableControls } from '@/hooks/useTableControls';
 import { useHasPermission } from '@/hooks/usePermissions';
 import { useUrlFilters } from '@/hooks/useUrlFilters';
 import { buildVolunteerColumns } from '@/features/volunteers/volunteerColumns';
-import { volunteerDetailFields } from '@/features/volunteers/volunteerDetail';
+import VolunteerDrawer from '@/features/volunteers/VolunteerDrawer';
 import VolunteerFormModal from '@/features/volunteers/VolunteerFormModal';
-import { HistoryPanel } from '@/features/audit/HistoryButton';
 import CsvImportModal from '@/features/imports/CsvImportModal';
 import { exportRowsToCsv } from '@/lib/csv';
 import type { Volunteer } from '@/types';
@@ -143,33 +138,10 @@ const VolunteersPage: React.FC = () => {
       />
 
       {details && (
-        <Drawer
-          title={details.full_name}
+        <VolunteerDrawer
+          volunteer={details}
           onClose={() => setDetailsId(null)}
-          meta={<StatusBadge status={details.status} colorClass={volunteerStatusColor(details.status)} />}
-          tabs={[
-            {
-              key: 'details',
-              label: 'Szczegóły',
-              content: <DetailFieldList fields={volunteerDetailFields(details).filter((f) => f.label !== 'Status')} />,
-            },
-            {
-              key: 'history',
-              label: 'Historia',
-              content: <HistoryPanel path={`v1/volunteers/${details.id}/audit`} isOpen />,
-            },
-          ]}
-          actions={
-            canManage && (
-              <button
-                type="button"
-                onClick={() => setEditing(details)}
-                className="min-h-10 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700"
-              >
-                Edytuj
-              </button>
-            )
-          }
+          onEdit={canManage ? setEditing : undefined}
         />
       )}
 

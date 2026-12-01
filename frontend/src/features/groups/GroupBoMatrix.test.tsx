@@ -119,6 +119,8 @@ const pickFile = (input: HTMLElement, file: File) => {
   fireEvent.change(input, { target: { files: fileList(file) } });
 };
 
+const openMenu = () => fireEvent.click(screen.getByRole('button', { name: /Opcje pliku/ }));
+
 const pdf = (name = 'wybrany.pdf') => new File(['%PDF'], name, { type: 'application/pdf' });
 
 describe('GroupBoMatrix', () => {
@@ -149,7 +151,6 @@ describe('GroupBoMatrix', () => {
     expect(within(dialog).getByText('Gru 26 · Grupa Alfa')).toBeInTheDocument();
     expect(within(dialog).getByRole('heading', { name: 'Anna Nowak' })).toBeInTheDocument();
     expect(within(dialog).getByText('Wolontariusz: Jan Kowalski')).toBeInTheDocument();
-    expect(within(dialog).getByText('Jest')).toBeInTheDocument();
     expect(within(dialog).getByText('Aparat')).toBeInTheDocument();
     expect(within(dialog).getByText('Wybierz plik')).toBeInTheDocument();
 
@@ -159,7 +160,6 @@ describe('GroupBoMatrix', () => {
     openCell('Anna Nowak, Ewa Zielińska, Gru 26: brak', mobileCard(1));
     dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('Wolontariusz: Ewa Zielińska')).toBeInTheDocument();
-    expect(within(dialog).getByText('Brak')).toBeInTheDocument();
   });
 
   it('test_bo_matrix_file_input_uploads_with_beneficiary_volunteer_period', () => {
@@ -259,8 +259,9 @@ describe('GroupBoMatrix', () => {
     openCell('Anna Nowak, Jan Kowalski, Gru 26: jest');
     expect(screen.getByLabelText('Aparat')).toBeDisabled();
     expect(screen.getByLabelText('Wybierz plik')).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Zmień nazwę' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Usuń' })).toBeDisabled();
+    openMenu();
+    expect(screen.getByRole('menuitem', { name: 'Zmień nazwę' })).toBeDisabled();
+    expect(screen.getByRole('menuitem', { name: 'Usuń' })).toBeDisabled();
   });
 
   describe('test_bo_matrix_attachment_actions_view_rename_delete', () => {
@@ -273,29 +274,33 @@ describe('GroupBoMatrix', () => {
       renderMatrix();
       openCell('Anna Nowak, Jan Kowalski, Gru 26: jest');
 
-      fireEvent.click(screen.getByRole('button', { name: 'Podgląd' }));
+      fireEvent.click(screen.getByRole('button', { name: /^karta\.pdf/ }));
       await waitFor(() => expect(attachmentService.openContent).toHaveBeenCalledWith(attachment));
       expect(appDialog.error).not.toHaveBeenCalled();
 
       vi.mocked(attachmentService.openContent).mockRejectedValueOnce(new Error('network'));
-      fireEvent.click(screen.getByRole('button', { name: 'Podgląd' }));
+      openMenu();
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Podgląd' }));
       await waitFor(() => expect(appDialog.error).toHaveBeenCalledWith('Nie udało się otworzyć pliku.'));
     });
 
     it('renames only when the prompt returns a different non-empty name', async () => {
       renderMatrix();
       openCell('Anna Nowak, Jan Kowalski, Gru 26: jest');
-      const rename = screen.getByRole('button', { name: 'Zmień nazwę' });
+      const rename = () => {
+        openMenu();
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Zmień nazwę' }));
+      };
 
       vi.mocked(appDialog.prompt).mockResolvedValueOnce(null);
-      fireEvent.click(rename);
+      rename();
       vi.mocked(appDialog.prompt).mockResolvedValueOnce('karta.pdf');
-      fireEvent.click(rename);
+      rename();
       await waitFor(() => expect(appDialog.prompt).toHaveBeenCalledTimes(2));
       expect(hookState.updateAttachment.mutate).not.toHaveBeenCalled();
 
       vi.mocked(appDialog.prompt).mockResolvedValueOnce('  nowa-nazwa.pdf ');
-      fireEvent.click(rename);
+      rename();
       await waitFor(() =>
         expect(hookState.updateAttachment.mutate).toHaveBeenCalledWith({
           id: 55,
@@ -307,15 +312,18 @@ describe('GroupBoMatrix', () => {
     it('deletes only after confirmation', async () => {
       renderMatrix();
       openCell('Anna Nowak, Jan Kowalski, Gru 26: jest');
-      const remove = screen.getByRole('button', { name: 'Usuń' });
+      const remove = () => {
+        openMenu();
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Usuń' }));
+      };
 
       vi.mocked(appDialog.confirm).mockResolvedValueOnce(false);
-      fireEvent.click(remove);
+      remove();
       await waitFor(() => expect(appDialog.confirm).toHaveBeenCalledTimes(1));
       expect(hookState.deleteAttachment.mutate).not.toHaveBeenCalled();
 
       vi.mocked(appDialog.confirm).mockResolvedValueOnce(true);
-      fireEvent.click(remove);
+      remove();
       await waitFor(() => expect(hookState.deleteAttachment.mutate).toHaveBeenCalledWith(55));
     });
   });

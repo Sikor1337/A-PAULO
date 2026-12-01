@@ -19,7 +19,6 @@ class BeneficiaryCreateRequest(BaseModel):
     group_id: int | None = Field(None, alias="group")
     status: BeneficiaryStatus = BeneficiaryStatus.OBECNY
     bo_enrolled: bool = Field(default=False)
-    last_priest_visit: date | None = None
     last_volunteer_meeting: date | None = None
     current_info: str = Field(default="", max_length=MAX_INFO_LENGTH)
 
@@ -37,7 +36,6 @@ class BeneficiaryUpdateRequest(BaseModel):
     group_id: int | None = Field(None, alias="group")
     status: BeneficiaryStatus | None = None
     bo_enrolled: bool | None = None
-    last_priest_visit: date | None = None
     last_volunteer_meeting: date | None = None
     current_info: str | None = Field(None, max_length=MAX_INFO_LENGTH)
 
@@ -57,7 +55,6 @@ class BeneficiaryResponse(BaseModel):
     group_name: str | None = None
     status: str
     bo_enrolled: bool
-    last_priest_visit: date | None
     last_volunteer_meeting: date | None
     current_info: str
     group_color: str | None = None

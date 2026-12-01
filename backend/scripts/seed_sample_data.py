@@ -11,7 +11,7 @@ from app.core.config import get_settings
 from app.modules.core_data.models import User
 from app.modules.core_data.repositories.users import UserRepository
 from app.modules.pi.models.beneficiary import Beneficiary
-from app.modules.pi.models.group import BeneficiaryAssignment, Group, group_volunteer
+from app.modules.pi.models.group import BeneficiaryAssignment, Group
 from app.modules.pi.models.volunteer import Volunteer
 from app.modules.recruitment.constants import ONBOARDING_MEETING_TYPES
 from app.modules.recruitment.models import (
@@ -100,20 +100,11 @@ def load_sample_data(session: Session) -> None:
         .all()
     )
     members_by_group: dict[int, list[Volunteer]] = {group.id: [] for group in groups}
-    group_membership_rows = []
     for index, volunteer in enumerate(volunteers):
         group = groups[index % len(groups)]
         if index < len(groups):
             group.leader_id = volunteer.id
         members_by_group[group.id].append(volunteer)
-        group_membership_rows.append(
-            {
-                "group_id": group.id,
-                "volunteer_id": volunteer.id,
-            }
-        )
-
-    session.execute(group_volunteer.insert(), group_membership_rows)
 
     beneficiary_names = [
         "Zofia Przykładowa",
@@ -137,7 +128,6 @@ def load_sample_data(session: Session) -> None:
             group_id=groups[(index - 1) % len(groups)].id,
             status="OBECNY",
             bo_enrolled=index % 2 == 0,
-            last_priest_visit=date(2026, 5, min(index + 5, 28)),
             last_volunteer_meeting=date(2026, 6, min(index + 10, 28)),
             current_info="Rekord utworzony przez seed danych przykładowych.",
         )

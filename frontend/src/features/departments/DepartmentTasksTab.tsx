@@ -325,7 +325,7 @@ const DepartmentTasksTab = ({ department }: DepartmentTasksTabProps) => {
       {canManage && (editing || isAdding) && (
         <TaskFormModal
           task={editing}
-          lockedDepartmentId={department.id}
+          departmentId={department.id}
           onClose={closeForm}
           onSave={save.mutate}
           isPending={save.isPending}

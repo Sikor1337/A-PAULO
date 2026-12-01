@@ -40,7 +40,6 @@ def beneficiary_audit_state(beneficiary: Beneficiary) -> dict:
         "group_id": audit_value(beneficiary.group_id),
         "status": audit_value(beneficiary.status),
         "bo_enrolled": audit_value(beneficiary.bo_enrolled),
-        "last_priest_visit": audit_value(beneficiary.last_priest_visit),
         "last_volunteer_meeting": audit_value(beneficiary.last_volunteer_meeting),
         "current_info": audit_value(beneficiary.current_info),
     }
