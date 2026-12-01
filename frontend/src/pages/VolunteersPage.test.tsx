@@ -20,7 +20,7 @@ vi.mock('@/features/audit/HistoryButton', () => ({
   HistoryPanel: () => <div>Panel historii</div>,
   HistoryDialog: () => null,
 }));
-vi.mock('@/features/volunteers/VolunteerFormModal', () => ({ default: () => <div>Formularz wolontariusza</div> }));
+vi.mock('@/features/volunteers/VolunteerFormPanel', () => ({ default: () => <div>Formularz wolontariusza</div> }));
 
 const renderPage = (url = '/volunteers') =>
   render(

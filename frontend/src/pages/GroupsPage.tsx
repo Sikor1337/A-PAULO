@@ -7,9 +7,9 @@ import { useBeneficiaries } from '@/hooks/useBeneficiaries';
 import { useHasPermission } from '@/hooks/usePermissions';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import VolunteerDrawer from '@/features/volunteers/VolunteerDrawer';
-import VolunteerFormModal from '@/features/volunteers/VolunteerFormModal';
+import VolunteerFormPanel from '@/features/volunteers/VolunteerFormPanel';
 import BeneficiaryDrawer from '@/features/beneficiaries/BeneficiaryDrawer';
-import BeneficiaryFormModal from '@/features/beneficiaries/BeneficiaryFormModal';
+import BeneficiaryFormPanel from '@/features/beneficiaries/BeneficiaryFormPanel';
 import GroupColorDot from '@/components/ui/GroupColorDot';
 import RowActionsMenu from '@/components/ui/RowActionsMenu';
 import { appDialog } from '@/lib/appDialog';
@@ -471,14 +471,14 @@ const GroupsPage: React.FC = () => {
         </form>
       </div>
 
-      {detailBeneficiary && (
+      {detailBeneficiary && !editingBeneficiary && (
         <BeneficiaryDrawer
           beneficiary={detailBeneficiary}
           onClose={() => setDetailBeneficiary(null)}
           onEdit={canManageBeneficiaries ? setEditingBeneficiary : undefined}
         />
       )}
-      {detailVolunteer && (
+      {detailVolunteer && !editingVolunteer && (
         <VolunteerDrawer
           volunteer={detailVolunteer}
           onClose={() => setDetailVolunteer(null)}
@@ -486,7 +486,7 @@ const GroupsPage: React.FC = () => {
         />
       )}
       {canManageBeneficiaries && editingBeneficiary && (
-        <BeneficiaryFormModal
+        <BeneficiaryFormPanel
           beneficiary={editingBeneficiary}
           onClose={() => setEditingBeneficiary(null)}
           onSave={saveBeneficiary.mutate}
@@ -494,7 +494,7 @@ const GroupsPage: React.FC = () => {
         />
       )}
       {canManageVolunteers && editingVolunteer && (
-        <VolunteerFormModal
+        <VolunteerFormPanel
           volunteer={editingVolunteer}
           onClose={() => setEditingVolunteer(null)}
           onSave={saveVolunteer.mutate}

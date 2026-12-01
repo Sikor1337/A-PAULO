@@ -11,7 +11,7 @@ import { useHasPermission } from '@/hooks/usePermissions';
 import { useUrlFilters } from '@/hooks/useUrlFilters';
 import { buildVolunteerColumns } from '@/features/volunteers/volunteerColumns';
 import VolunteerDrawer from '@/features/volunteers/VolunteerDrawer';
-import VolunteerFormModal from '@/features/volunteers/VolunteerFormModal';
+import VolunteerFormPanel from '@/features/volunteers/VolunteerFormPanel';
 import CsvImportModal from '@/features/imports/CsvImportModal';
 import { exportRowsToCsv } from '@/lib/csv';
 import type { Volunteer } from '@/types';
@@ -137,7 +137,8 @@ const VolunteersPage: React.FC = () => {
         onRowClick={(v) => setDetailsId(v.id)}
       />
 
-      {details && (
+      {/* The edit panel takes the drawer's place; closing or saving it returns to the details. */}
+      {details && !editing && (
         <VolunteerDrawer
           volunteer={details}
           onClose={() => setDetailsId(null)}
@@ -146,7 +147,7 @@ const VolunteersPage: React.FC = () => {
       )}
 
       {canManage && (editing || isAdding) && (
-        <VolunteerFormModal volunteer={editing} onClose={closeForm} onSave={save.mutate} isPending={save.isPending} />
+        <VolunteerFormPanel volunteer={editing} onClose={closeForm} onSave={save.mutate} isPending={save.isPending} />
       )}
 
       {canManage && isImporting && (

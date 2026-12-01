@@ -83,7 +83,6 @@ class VolunteerRepository(SQLRepository):
             readiness=request.readiness,
             join_date=request.join_date,
             notes=request.notes,
-            history=request.history,
         )
         self.session.add(volunteer)
         return volunteer
@@ -109,8 +108,6 @@ class VolunteerRepository(SQLRepository):
             volunteer.join_date = request.join_date
         if "notes" in fields and request.notes is not None:
             volunteer.notes = request.notes
-        if "history" in fields and request.history is not None:
-            volunteer.history = request.history
         return volunteer
 
     def delete(self, volunteer: Volunteer) -> None:

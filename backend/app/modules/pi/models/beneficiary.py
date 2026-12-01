@@ -1,8 +1,8 @@
 """Beneficiary model for PI domain."""
 
-from datetime import date, datetime
+from datetime import datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, String, func, text
+from sqlalchemy import DateTime, ForeignKey, String, func, text
 from sqlalchemy.orm import Mapped, mapped_column, validates
 
 from app.infrastructure.sql.base import Base
@@ -31,7 +31,6 @@ class Beneficiary(Base):
         String(50), default=BeneficiaryStatus.OBECNY.value
     )
     bo_enrolled: Mapped[bool] = mapped_column(default=False)
-    last_volunteer_meeting: Mapped[date | None] = mapped_column(Date, nullable=True)
     # Deprecated: superseded by current_info; kept until a later migration drops it.
     history: Mapped[str] = mapped_column(default="")
     current_info: Mapped[str] = mapped_column(

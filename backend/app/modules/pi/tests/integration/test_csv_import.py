@@ -140,9 +140,9 @@ def test_import_volunteers_cp1250_fallback(api_client) -> None:
 def test_import_beneficiaries_happy_path_and_duplicates(api_client) -> None:
     csv_text = (
         "Imię i nazwisko;Adres;Telefon;Telefon rodziny;Status;BO;"
-        "Ostatnie spotkanie wolontariusza;Opis\r\n"
-        "Maria Podopieczna;ul. Testowa 1;;;OBECNY;TAK;;Opis osoby\r\n"
-        "maria podopieczna;ul. Inna 2;;;OBECNY;NIE;;\r\n"
+        "Opis\r\n"
+        "Maria Podopieczna;ul. Testowa 1;;;OBECNY;TAK;Opis osoby\r\n"
+        "maria podopieczna;ul. Inna 2;;;OBECNY;NIE;\r\n"
     )
     response = _upload(api_client, "/api/v1/imports/beneficiaries", csv_text)
     report = response.json()
@@ -155,6 +155,7 @@ def test_import_beneficiaries_happy_path_and_duplicates(api_client) -> None:
     maria = next(b for b in listing if b["full_name"] == "Maria Podopieczna")
     assert maria["bo_enrolled"] is True
     assert "last_priest_visit" not in maria
+    assert "last_volunteer_meeting" not in maria
 
 
 def test_import_beneficiaries_invalid_flag_and_status(api_client) -> None:

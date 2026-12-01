@@ -37,5 +37,11 @@ export const rules = {
   }),
 } as const;
 
+/** Formats a bare 9-digit number as "123 456 789"; anything else (e.g. with +48) is returned unchanged. */
+export const formatPolishPhone = (value: string): string => {
+  const digits = value.replace(/[\s-]/g, '');
+  return /^\d{9}$/.test(digits) ? digits.replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3') : value;
+};
+
 /** Strips characters that are not valid in a phone field (used as an onInput sanitizer). */
 export const sanitizePhoneInput = (value: string): string => value.replace(/[^0-9+\s\-()]/g, '');

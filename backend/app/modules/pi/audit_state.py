@@ -22,7 +22,6 @@ def volunteer_audit_state(volunteer: Volunteer) -> dict:
         "readiness": audit_value(volunteer.readiness),
         "join_date": audit_value(volunteer.join_date),
         "notes": audit_value(volunteer.notes),
-        "history": audit_value(volunteer.history),
         "function_ids": audit_value(
             sorted(getattr(volunteer, "function_ids", None) or [])
         ),
@@ -40,7 +39,6 @@ def beneficiary_audit_state(beneficiary: Beneficiary) -> dict:
         "group_id": audit_value(beneficiary.group_id),
         "status": audit_value(beneficiary.status),
         "bo_enrolled": audit_value(beneficiary.bo_enrolled),
-        "last_volunteer_meeting": audit_value(beneficiary.last_volunteer_meeting),
         "current_info": audit_value(beneficiary.current_info),
     }
 

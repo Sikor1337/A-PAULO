@@ -1,6 +1,6 @@
 """Beneficiary schemas for PI domain."""
 
-from datetime import date, datetime
+from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -19,7 +19,6 @@ class BeneficiaryCreateRequest(BaseModel):
     group_id: int | None = Field(None, alias="group")
     status: BeneficiaryStatus = BeneficiaryStatus.OBECNY
     bo_enrolled: bool = Field(default=False)
-    last_volunteer_meeting: date | None = None
     current_info: str = Field(default="", max_length=MAX_INFO_LENGTH)
 
     model_config = ConfigDict(populate_by_name=True)
@@ -36,7 +35,6 @@ class BeneficiaryUpdateRequest(BaseModel):
     group_id: int | None = Field(None, alias="group")
     status: BeneficiaryStatus | None = None
     bo_enrolled: bool | None = None
-    last_volunteer_meeting: date | None = None
     current_info: str | None = Field(None, max_length=MAX_INFO_LENGTH)
 
     model_config = ConfigDict(populate_by_name=True)
@@ -55,7 +53,6 @@ class BeneficiaryResponse(BaseModel):
     group_name: str | None = None
     status: str
     bo_enrolled: bool
-    last_volunteer_meeting: date | None
     current_info: str
     group_color: str | None = None
     created_at: datetime

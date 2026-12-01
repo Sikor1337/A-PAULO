@@ -12,7 +12,7 @@ import { useUrlFilters } from '@/hooks/useUrlFilters';
 import { compareById, compareByStatusThenName } from '@/features/beneficiaries/beneficiarySort';
 import { buildBeneficiaryColumns } from '@/features/beneficiaries/beneficiaryColumns';
 import BeneficiaryDrawer from '@/features/beneficiaries/BeneficiaryDrawer';
-import BeneficiaryFormModal from '@/features/beneficiaries/BeneficiaryFormModal';
+import BeneficiaryFormPanel from '@/features/beneficiaries/BeneficiaryFormPanel';
 import CsvImportModal from '@/features/imports/CsvImportModal';
 import { exportRowsToCsv } from '@/lib/csv';
 import type { Beneficiary } from '@/types';
@@ -82,7 +82,6 @@ const BeneficiariesPage: React.FC = () => {
         { header: 'Grupa', value: (b) => b.group_name },
         { header: 'BO', value: (b) => (b.bo_enrolled ? 'TAK' : 'NIE') },
         { header: 'Status', value: (b) => b.status },
-        { header: 'Ostatnie spotkanie z wolontariuszem', value: (b) => b.last_volunteer_meeting },
       ],
       rows,
     );
@@ -164,7 +163,8 @@ const BeneficiariesPage: React.FC = () => {
         onRowClick={(b) => setDetailsId(b.id)}
       />
 
-      {details && (
+      {/* The edit panel takes the drawer's place; closing or saving it returns to the details. */}
+      {details && !editing && (
         <BeneficiaryDrawer
           beneficiary={details}
           onClose={() => setDetailsId(null)}
@@ -173,7 +173,7 @@ const BeneficiariesPage: React.FC = () => {
       )}
 
       {canManage && (editing || isAdding) && (
-        <BeneficiaryFormModal beneficiary={editing} onClose={closeForm} onSave={save.mutate} isPending={save.isPending} />
+        <BeneficiaryFormPanel beneficiary={editing} onClose={closeForm} onSave={save.mutate} isPending={save.isPending} />
       )}
 
       {canManage && isImporting && (

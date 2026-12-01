@@ -28,7 +28,6 @@ class VolunteerCreateRequest(BaseModel):
     readiness: VolunteerReadiness = VolunteerReadiness.BRAK
     join_date: datetime | None = None
     notes: str = Field(default="")
-    history: str = Field(default="")
 
 
 class VolunteerUpdateRequest(BaseModel):
@@ -43,7 +42,6 @@ class VolunteerUpdateRequest(BaseModel):
     readiness: VolunteerReadiness | None = None
     join_date: datetime | None = None
     notes: str | None = None
-    history: str | None = None
 
 
 class VolunteerResponse(BaseModel):
@@ -62,7 +60,6 @@ class VolunteerResponse(BaseModel):
     readiness: str = VolunteerReadiness.BRAK.value
     join_date: datetime | None = None
     notes: str
-    history: str
     created_at: datetime
     updated_at: datetime
     led_group: str | None = None

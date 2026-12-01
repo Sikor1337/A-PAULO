@@ -34,7 +34,7 @@ vi.mock('@/features/audit/HistoryButton', () => ({
   HistoryPanel: () => <div>Panel historii</div>,
   HistoryDialog: () => null,
 }));
-vi.mock('@/features/beneficiaries/BeneficiaryFormModal', () => ({ default: () => <div>Formularz podopiecznego</div> }));
+vi.mock('@/features/beneficiaries/BeneficiaryFormPanel', () => ({ default: () => <div>Formularz podopiecznego</div> }));
 
 const renderPage = (url = '/beneficiaries') =>
   render(

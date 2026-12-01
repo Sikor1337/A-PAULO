@@ -115,7 +115,6 @@ def test_account_form_submission_and_onboarding_flow(
     assert volunteer_id is not None
     volunteer = db_session.get(Volunteer, volunteer_id)
     assert volunteer.join_date is not None
-    assert volunteer.history == ""
     assert volunteer.notes == ""
     assert Volunteer.__table__.c.phone.type.length == 30
     assert candidate.status == "regular"

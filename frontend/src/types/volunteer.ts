@@ -28,7 +28,6 @@ export interface Volunteer {
   readiness: VolunteerReadiness;
   join_date: string | null;
   notes: string | null;
-  history: string | null;
   // Computed, read-only:
   led_group: string | null;
   /** Comma-joined group names, e.g. "GRUPA A, GRUPA B". */
@@ -51,5 +50,4 @@ export interface VolunteerInput {
   readiness: VolunteerReadiness;
   join_date: string | null;
   notes?: string;
-  history?: string;
 }

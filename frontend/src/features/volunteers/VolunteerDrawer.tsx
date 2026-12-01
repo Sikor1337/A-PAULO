@@ -2,7 +2,7 @@ import DetailFieldList from '@/components/ui/DetailFieldList';
 import Drawer from '@/components/ui/Drawer';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { volunteerStatusColor } from '@/lib/statusColors';
-import { volunteerDetailFields } from '@/features/volunteers/volunteerDetail';
+import { volunteerAssignmentFields, volunteerDetailFields } from '@/features/volunteers/volunteerDetail';
 import { HistoryPanel } from '@/features/audit/HistoryButton';
 import type { Volunteer } from '@/types';
 
@@ -23,7 +23,12 @@ const VolunteerDrawer = ({ volunteer, onClose, onEdit }: Props) => (
       {
         key: 'details',
         label: 'Szczegóły',
-        content: <DetailFieldList fields={volunteerDetailFields(volunteer).filter((f) => f.label !== 'Status')} />,
+        content: <DetailFieldList fields={volunteerDetailFields(volunteer)} />,
+      },
+      {
+        key: 'assignments',
+        label: 'Funkcje i grupy',
+        content: <DetailFieldList fields={volunteerAssignmentFields(volunteer)} />,
       },
       {
         key: 'history',

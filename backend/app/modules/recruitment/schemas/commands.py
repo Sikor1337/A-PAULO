@@ -29,7 +29,6 @@ class RecruitmentVolunteerWrite(BaseModel):
     status: str
     join_date: datetime
     notes: str
-    history: str
 
 
 class DepartureInterviewWrite(BaseModel):

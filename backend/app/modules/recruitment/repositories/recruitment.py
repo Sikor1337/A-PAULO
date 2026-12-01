@@ -158,7 +158,6 @@ class RecruitmentRepository(SQLRepository):
             status=request.status,
             join_date=request.join_date,
             notes=request.notes,
-            history=request.history,
         )
         self.session.add(volunteer)
         self.session.flush()

@@ -290,7 +290,6 @@ class RecruitmentService(
                         status="Nowy",
                         join_date=datetime.now(UTC),
                         notes="",
-                        history="",
                     )
                 )
             else:

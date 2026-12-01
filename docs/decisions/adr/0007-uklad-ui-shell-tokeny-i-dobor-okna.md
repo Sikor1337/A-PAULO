@@ -31,6 +31,10 @@ otwierały się w modalu bez adresu URL, a filtry listy nie przetrwały odświe�
   - krótka edycja lub tworzenie: `FormModal` na wspólnym `Modal` (focus trap, `aria-labelledby`,
     powrót fokusu, blokada przewijania, Esc zamyka tylko górne okno);
   - potwierdzenia i komunikaty: `AppDialogProvider`;
+  - edycja rekordu z więcej niż ok. 5 polami, który ma `Drawer` ze szczegółami (podopieczny, wolontariusz): `FormPanel`
+    (panel boczny w kształcie `Drawer`, przypięty nagłówek i stopka z „Zapisz zmiany”, zakładki (Dane podstawowe | Notatki;
+    wszystkie pola zamontowane, nieaktywna zakładka tylko ukryta); zastępuje szufladę szczegółów na czas edycji, a po zapisie lub zamknięciu szuflada wraca
+    na ekran;
   - długi formularz (np. wydarzenie kalendarza): osobna strona z własnym adresem URL;
   - potwierdzenie sukcesu: komunikat `role="status"`.
 - Kalendarz to jedna trasa `/calendar` (Miesiąc, Lista, Kalendarz Google); `/pap-calendar` i

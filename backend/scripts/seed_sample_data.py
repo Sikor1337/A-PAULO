@@ -1,7 +1,7 @@
 """Load deterministic, non-production sample data into the public schema."""
 
 import argparse
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
@@ -81,7 +81,6 @@ def load_sample_data(session: Session) -> None:
             status="Aktywny",
             join_date=datetime(2025, (index % 12) + 1, min(index + 5, 28)),
             notes=f"Wolontariusz demonstracyjny nr {index}.",
-            history="Rekord utworzony przez seed danych przykładowych.",
         )
         for index, name in enumerate(volunteer_names, start=1)
     ]
@@ -128,7 +127,6 @@ def load_sample_data(session: Session) -> None:
             group_id=groups[(index - 1) % len(groups)].id,
             status="OBECNY",
             bo_enrolled=index % 2 == 0,
-            last_volunteer_meeting=date(2026, 6, min(index + 10, 28)),
             current_info="Rekord utworzony przez seed danych przykładowych.",
         )
         for index, name in enumerate(beneficiary_names, start=1)

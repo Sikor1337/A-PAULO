@@ -13,7 +13,6 @@ export interface Beneficiary {
   group_color: string | null;
   status: BeneficiaryStatus;
   bo_enrolled: boolean;
-  last_volunteer_meeting: string | null;
   current_info: string;
   created_at: string;
   updated_at: string;
@@ -29,7 +28,6 @@ export interface BeneficiaryInput {
   group?: number | null;
   status: BeneficiaryStatus;
   bo_enrolled: boolean;
-  last_volunteer_meeting?: string | null;
   current_info?: string;
 }
 

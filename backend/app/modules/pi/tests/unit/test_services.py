@@ -112,7 +112,6 @@ def test_volunteer_create_syncs_functions_and_enriches(
         readiness="BRAK",
         join_date=None,
         notes="",
-        history="",
         function_ids=[1, 2],
     )
     repo.exists.return_value = False
@@ -169,7 +168,6 @@ def test_beneficiary_create_commits_and_enriches(
         group_id=None,
         status="OBECNY",
         bo_enrolled=False,
-        last_volunteer_meeting=None,
         current_info="",
         group_name=None,
     )

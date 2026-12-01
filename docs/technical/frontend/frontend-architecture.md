@@ -61,7 +61,7 @@ Decyzja i reguła doboru okna: [ADR-0007](../../decisions/adr/0007-uklad-ui-shel
   typografii są w `@theme` w `index.css`; akcja główna to indigo-600, najmniejszy tekst 12 px.
 - Listy: `FilterBar` (wyszukiwarka, segmented, popover „Filtry”, chipy) i `useUrlFilters` (stan w
   query string, wartości spoza listy dozwolonych wracają do domyślnych). Podopieczni i
-  Wolontariusze otwierają szczegóły w `Drawer` (zakładki Szczegóły | Historia); edycja w `FormModal`. Grupy używają `DetailModal` do podglądu osoby.
+  Wolontariusze otwierają szczegóły w `Drawer` (zakładki Szczegóły | Historia); edycja podopiecznego w `FormPanel` (`BeneficiaryFormPanel`: panel boczny, zakładki Dane podstawowe | Notatki, przypięta stopka; nie wysyła pola `group`), wolontariusza w `FormPanel` (`VolunteerFormPanel`, te same zakładki). Grupy używają `DetailModal` do podglądu osoby.
 - Listy CRUD używają `DataTable`: od breakpointu `md` tabela z sticky nagłówkiem i klikalnym
   wierszem (`onRowClick`, Enter/Spacja), poniżej karty. Kolumna może mieć `mobileLabel` lub
   `hideOnMobile` oraz `mobileRole` (`title`, `badge`, `line`): gdy któraś widoczna na telefonie

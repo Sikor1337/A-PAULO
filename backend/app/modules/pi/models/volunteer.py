@@ -41,7 +41,6 @@ class Volunteer(Base):
     )
     join_date: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     notes: Mapped[str] = mapped_column(default="")
-    history: Mapped[str] = mapped_column(default="")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

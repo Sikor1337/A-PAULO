@@ -12,7 +12,6 @@ export function beneficiaryDetailFields(b: Beneficiary): DetailField[] {
     { label: 'Status', value: b.status },
     { label: 'BO', value: b.bo_enrolled ? 'Tak' : 'Nie' },
     { label: 'Opis / Notatki', value: b.description },
-    { label: 'Ostatnie spotkanie z wol.', value: b.last_volunteer_meeting },
     { label: 'Bieżące informacje', value: b.current_info },
   ];
 }

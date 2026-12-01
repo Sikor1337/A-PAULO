@@ -21,7 +21,6 @@ def _volunteer(db_session, suffix: str = "departure") -> Volunteer:
         status="Aktywny",
         join_date=datetime(2024, 1, 10),
         notes="",
-        history="Początek współpracy.",
     )
     db_session.add(volunteer)
     db_session.commit()
@@ -105,7 +104,6 @@ def test_volunteer_submits_own_departure_interview(api_client, db_session, admin
     assert response.json()["completed_by_id"] == user.id
     db_session.refresh(volunteer)
     assert volunteer.status == "Aktywny"
-    assert volunteer.history == "Początek współpracy."
 
     mine = api_client.get("/api/v1/recruitment/departures/me")
     assert mine.status_code == 200
