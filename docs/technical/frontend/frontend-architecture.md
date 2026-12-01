@@ -54,7 +54,7 @@ Decyzja i reguła doboru okna: [ADR-0007](../../decisions/adr/0007-uklad-ui-shel
 
 - Widoki chronione używają `PageShell`, cienkiego wrappera nad `AppShell`: pasek górny z
   okruszkami (desktop) lub tytułem (telefon) i `AccountMenu` (Moje konto, Przewodnik, Zgłoś błąd,
-  Ankieta odejścia, Wyloguj — tylko przez `useAuthStore.logout()`), `Sidebar` i dolny `BottomNav`
+  Wyloguj — tylko przez `useAuthStore.logout()`), `Sidebar` i dolny `BottomNav`
   na telefonie. Pozycje menu i okruszki pochodzą z `components/layout/navConfig.ts` i są filtrowane
   uprawnieniami (`useMyPermissions`); linki to `NavLink` z `aria-current="page"`.
 - Nagłówek strony: `PageHeader` (jedna akcja główna, reszta w menu „Więcej”). Tokeny kolorów i

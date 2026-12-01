@@ -2,42 +2,45 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import PageHeader from '@/components/layout/PageHeader';
 import PageShell from '@/components/layout/PageShell';
 
-const tabClass = ({ isActive }: { isActive: boolean }) =>
-  `min-w-max flex-1 rounded-lg px-4 py-2.5 text-center text-sm font-bold transition-colors ${
-    isActive ? 'bg-white text-indigo-700 shadow-sm' : 'text-gray-500 hover:text-gray-900'
+const topTabClass = (isActive: boolean) =>
+  `min-h-11 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-semibold ${
+    isActive ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-600 hover:text-slate-900'
   }`;
 
+const segmentClass = (isActive: boolean) =>
+  `min-h-9 rounded-md px-3 py-1.5 text-sm font-semibold ${
+    isActive ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+  }`;
+
+const surveyKinds = [
+  { slug: 'recruitment', label: 'Wolontariusze' },
+  { slug: 'beneficiary', label: 'Podopieczni' },
+] as const;
+
 const RecruitmentLayout = () => {
-  const location = useLocation();
-  const inSurveys = location.pathname.startsWith('/recruitment/surveys');
-  const departure = location.pathname.includes('/departure/');
-  const beneficiary = location.pathname.includes('/beneficiary/');
-  const surveyBase = beneficiary
-    ? '/recruitment/surveys/beneficiary'
-    : departure
-      ? '/recruitment/surveys/departure'
-      : '/recruitment/surveys/recruitment';
+  const { pathname } = useLocation();
+  const inEditors = pathname.startsWith('/recruitment/surveys') && pathname.endsWith('/editor');
+  const kind = surveyKinds.find(({ slug }) => pathname.startsWith(`/recruitment/surveys/${slug}`))?.slug ?? 'recruitment';
 
   return (
     <PageShell>
-      <PageHeader title="Rekrutacja" description="Ankiety kandydatów, odejścia i proces wdrażania." />
+      <PageHeader title="Rekrutacja" />
 
-      <nav className="mb-4 flex gap-1 overflow-x-auto rounded-xl bg-gray-100 p-1" aria-label="Główne sekcje rekrutacji">
-        <NavLink to="/recruitment/surveys/recruitment/editor" className={() => tabClass({ isActive: inSurveys })}>Ankiety</NavLink>
-        <NavLink to="/recruitment/onboarding" className={tabClass}>Wdrażanie</NavLink>
+      <nav className="mb-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200" aria-label="Sekcje rekrutacji">
+        <NavLink to="/recruitment/candidates" className={({ isActive }) => topTabClass(isActive)}>Kandydaci</NavLink>
+        <NavLink to="/recruitment/surveys/beneficiary/responses" className={({ isActive }) => topTabClass(isActive)}>Zgłoszenia podopiecznych</NavLink>
+        <NavLink to="/recruitment/surveys/recruitment/editor" className={() => topTabClass(inEditors)}>Formularze</NavLink>
       </nav>
 
-      {inSurveys && <>
-        <nav className="mb-4 grid gap-2 sm:grid-cols-3" aria-label="Rodzaj ankiety">
-          <NavLink to="/recruitment/surveys/recruitment/editor" className={({ isActive }) => `rounded-xl border px-4 py-3 text-center text-sm font-bold ${(!departure && !beneficiary) || isActive ? 'border-indigo-200 bg-indigo-50 text-indigo-700' : 'text-gray-500 hover:bg-gray-50'}`}>Wolontariusze</NavLink>
-          <NavLink to="/recruitment/surveys/beneficiary/editor" className={({ isActive }) => `rounded-xl border px-4 py-3 text-center text-sm font-bold ${beneficiary || isActive ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'text-gray-500 hover:bg-gray-50'}`}>Podopieczni</NavLink>
-          <NavLink to="/recruitment/surveys/departure/editor" className={({ isActive }) => `rounded-xl border px-4 py-3 text-center text-sm font-bold ${departure || isActive ? 'border-indigo-200 bg-indigo-50 text-indigo-700' : 'text-gray-500 hover:bg-gray-50'}`}>Odejścia</NavLink>
+      {inEditors && (
+        <nav className="mb-4 inline-flex gap-0.5 rounded-lg bg-slate-100 p-0.5" aria-label="Rodzaj formularza">
+          {surveyKinds.map(({ slug, label }) => (
+            <NavLink key={slug} to={`/recruitment/surveys/${slug}/editor`} className={() => segmentClass(kind === slug)}>
+              {label}
+            </NavLink>
+          ))}
         </nav>
-        <nav className="mb-6 flex gap-1 border-b" aria-label="Widok ankiety">
-          <NavLink to={`${surveyBase}/editor`} className={({ isActive }) => `border-b-2 px-5 py-3 text-sm font-bold ${isActive ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-gray-500'}`}>Edycja</NavLink>
-          <NavLink to={`${surveyBase}/responses`} className={({ isActive }) => `border-b-2 px-5 py-3 text-sm font-bold ${isActive ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-gray-500'}`}>Odpowiedzi</NavLink>
-        </nav>
-      </>}
+      )}
       <Outlet />
     </PageShell>
   );

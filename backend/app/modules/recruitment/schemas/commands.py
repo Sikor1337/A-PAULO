@@ -1,6 +1,6 @@
 """Internal typed commands passed from recruitment services to repositories."""
 
-from datetime import date, datetime
+from datetime import datetime
 from typing import Any
 
 from pydantic import BaseModel
@@ -29,12 +29,3 @@ class RecruitmentVolunteerWrite(BaseModel):
     status: str
     join_date: datetime
     notes: str
-
-
-class DepartureInterviewWrite(BaseModel):
-    volunteer_id: int
-    departure_date: date
-    departure_reason: str
-    stay_in_contact: bool
-    answers: list[dict[str, Any]]
-    completed_by_id: int

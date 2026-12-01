@@ -39,7 +39,7 @@ Pliki mają front-matter: `id`, `status` (`current` / `archived`), `type`, `scop
 | [permissions](./technical/backend/03_permissions.md) | `modules/security` — grupy, katalog uprawnień, jak dodać permission |
 | [audit](./technical/backend/04_audit_module.md) | `modules/audit` — append-only historia zmian |
 | [calendar](./technical/backend/05_calendar_module.md) | `modules/calendar` — wydarzenia, feed iCalendar |
-| [recruitment](./technical/backend/06_recruitment_module.md) | `modules/recruitment` — dostęp do ankiety, wdrożenie, ankiety odejścia |
+| [recruitment](./technical/backend/06_recruitment_module.md) | `modules/recruitment` — dostęp do ankiety, wdrożenie, zgłoszenia podopiecznych |
 
 ## Frontend (`frontend/src/`)
 

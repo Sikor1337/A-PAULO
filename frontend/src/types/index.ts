@@ -81,13 +81,6 @@ export type {
   BeneficiaryRecruitmentSubmission,
 } from './beneficiaryRecruitment';
 export type {
-  DepartureAnswer,
-  DepartureField,
-  DepartureFieldDraft,
-  DepartureInterview,
-  DepartureSelfService,
-} from './departure';
-export type {
   CalendarEvent,
   CalendarEventInput,
   CalendarEventStatus,

@@ -17,7 +17,6 @@ const ALL: PermissionCode[] = [
   'CAN_VIEW_DEPARTMENTS',
   'CAN_VIEW_USERS',
   'CAN_SUBMIT_BUG_REPORTS',
-  'CAN_SUBMIT_DEPARTURE_SURVEY',
 ];
 
 const setPermissions = (permissions: PermissionCode[]) =>
@@ -71,7 +70,7 @@ describe('Sidebar', () => {
     setPermissions(ALL);
     renderAt('/');
     expect(screen.getAllByRole('link', { name: 'Kalendarz' })).toHaveLength(1);
-    for (const name of ['Kalendarz PAP', 'Wydarzenia', 'Zgłoś błąd', 'Ankieta odejścia', 'Moje konto']) {
+    for (const name of ['Kalendarz PAP', 'Wydarzenia', 'Zgłoś błąd', 'Moje konto']) {
       expect(screen.queryByRole('link', { name })).toBeNull();
     }
   });

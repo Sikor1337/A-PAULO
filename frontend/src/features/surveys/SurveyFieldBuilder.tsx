@@ -1,13 +1,13 @@
-import { useMemo, useState } from 'react';
-import SurveyFieldModal from './SurveyFieldModal';
+import { useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { appDialog } from '@/lib/appDialog';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
-import type { RecruitmentFieldDraft, RecruitmentFieldType } from '@/types';
-
-const typeLabels: Record<RecruitmentFieldType, string> = {
-  text: 'Krótka odpowiedź', textarea: 'Długa odpowiedź', email: 'E-mail', tel: 'Telefon',
-  date: 'Data', select: 'Lista wyboru', radio: 'Jedna z opcji', multiselect: 'Wiele z wielu', checkbox: 'Potwierdzenie',
-};
+import SurveyFieldEditor from './SurveyFieldEditor';
+import { fieldHasOptions, fieldProblem, surveyFieldTypeLabel } from './surveyFieldTypes';
+import SurveyFormPreview from './SurveyFormPreview';
+import ShareLinkButton from './ShareLinkButton';
+import type { ShareLink } from './ShareLinkButton';
+import type { RecruitmentFieldDraft } from '@/types';
 
 interface Props {
   title: string;
@@ -17,98 +17,209 @@ interface Props {
   isSaving: boolean;
   canManage: boolean;
   onSave: (fields: RecruitmentFieldDraft[], onSuccess: () => void) => void;
-  error?: React.ReactNode;
-  excludedTypes?: RecruitmentFieldType[];
+  error?: ReactNode;
   systemFieldHelp?: string;
+  /** Public link of the survey, shown behind the "Udostępnij link" button. */
+  shareLink?: ShareLink;
 }
 
-const cloneFields = (fields: RecruitmentFieldDraft[]) => fields.map((field) => ({
-  ...field,
-  options: [...field.options],
-}));
+/** A question plus a client-side key that stays stable while the list is reordered. */
+interface Item {
+  key: string;
+  field: RecruitmentFieldDraft;
+}
+
+type RightView = 'edit' | 'preview';
+
+const DEFAULT_SYSTEM_HELP = 'To podstawowe pole formularza. Możesz zmienić jego nazwę i podpowiedź, ale nie typ ani wymagalność.';
+
+// Only the writable fields go to the API; server-owned ones (is_system, key, timestamps) are dropped.
+const toPayload = (field: RecruitmentFieldDraft): RecruitmentFieldDraft => ({
+  ...(field.id !== undefined ? { id: field.id } : {}),
+  label: field.label.trim(),
+  field_type: field.field_type,
+  required: field.required,
+  placeholder: field.placeholder.trim(),
+  options: fieldHasOptions(field.field_type) ? field.options.map((option) => option.trim()).filter(Boolean) : [],
+  is_active: field.is_active,
+});
 
 const SurveyFieldBuilder = ({
   title, description, fields: savedFields, isLoading, isSaving, canManage,
-  onSave, error, excludedTypes, systemFieldHelp,
+  onSave, error, systemFieldHelp = DEFAULT_SYSTEM_HELP, shareLink,
 }: Props) => {
-  const [draft, setDraft] = useState<RecruitmentFieldDraft[] | null>(null);
-  const [editingIndex, setEditingIndex] = useState<number | null | undefined>(undefined);
-  const confirmDiscard = useUnsavedChanges(draft !== null && !isSaving);
-  const fields = draft ?? savedFields;
-  const editingField = useMemo(() => (
-    editingIndex === undefined || editingIndex === null || !draft
-      ? null
-      : draft[editingIndex] ?? null
-  ), [draft, editingIndex]);
+  const [draft, setDraft] = useState<Item[] | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [view, setView] = useState<RightView>('edit');
+  const [dragKey, setDragKey] = useState<string | null>(null);
+  const [focusKey, setFocusKey] = useState<string | null>(null);
+  const newCounter = useRef(0);
 
-  const applyField = (field: RecruitmentFieldDraft) => {
-    setDraft((current) => {
-      if (!current || editingIndex === undefined) return current;
-      if (editingIndex === null) return [...current, field];
-      return current.map((item, index) => index === editingIndex ? field : item);
-    });
-    setEditingIndex(undefined);
-  };
-  const move = (index: number, offset: -1 | 1) => setDraft((current) => {
-    if (!current || !current[index + offset]) return current;
+  const savedItems = useMemo<Item[]>(
+    () => savedFields.map((field, index) => ({ key: `saved-${field.id ?? index}`, field })),
+    [savedFields],
+  );
+  const items = draft ?? savedItems;
+  const isDirty = draft !== null;
+  const confirmDiscard = useUnsavedChanges(isDirty && !isSaving);
+
+  const selectedIndex = Math.max(0, items.findIndex((item) => item.key === selectedKey));
+  const selected = items[selectedIndex];
+  const hasProblems = items.some((item) => fieldProblem(item.field) !== null);
+
+  const edit = (change: (current: Item[]) => Item[]) => setDraft((current) => change(current ?? savedItems));
+  const patchField = (key: string, patch: Partial<RecruitmentFieldDraft>) => edit((current) => (
+    current.map((item) => item.key === key ? { ...item, field: { ...item.field, ...patch } } : item)
+  ));
+  const moveTo = (from: number, to: number) => edit((current) => {
+    if (from === to || !current[from] || to < 0 || to >= current.length) return current;
     const copy = [...current];
-    [copy[index], copy[index + offset]] = [copy[index + offset]!, copy[index]!];
+    const [moved] = copy.splice(from, 1);
+    copy.splice(to, 0, moved!);
     return copy;
   });
-  const remove = async (index: number) => {
-    if (!await appDialog.confirm('Usunąć to pole? Zapisane odpowiedzi pozostaną w archiwum.', { title: 'Usuwanie pola ankiety', confirmLabel: 'Usuń', tone: 'warning' })) return;
-    setDraft((current) => current?.filter((_, fieldIndex) => fieldIndex !== index) ?? current);
+
+  const addField = () => {
+    const key = `new-${newCounter.current++}`;
+    edit((current) => [...current, {
+      key,
+      field: { label: '', field_type: 'text', required: false, placeholder: '', options: [], is_active: true },
+    }]);
+    setSelectedKey(key);
+    setFocusKey(key);
+    setView('edit');
   };
-  const cancelEditing = async () => {
+
+  const removeField = async (key: string) => {
+    if (!await appDialog.confirm('Usunąć to pytanie? Zapisane odpowiedzi pozostaną w archiwum.', { title: 'Usuwanie pytania', confirmLabel: 'Usuń', tone: 'warning' })) return;
+    edit((current) => current.filter((item) => item.key !== key));
+    setSelectedKey(null);
+  };
+
+  const cancel = async () => {
     if (await confirmDiscard()) setDraft(null);
+  };
+
+  const save = () => {
+    if (!draft || hasProblems) return;
+    onSave(draft.map((item) => toPayload(item.field)), () => setDraft(null));
   };
 
   return (
     <section>
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
-          <p className="text-sm text-gray-500">{draft ? 'Zmiany są robocze i będą widoczne dopiero po zapisaniu.' : description}</p>
-        </div>
-        {draft ? (
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setEditingIndex(null)} className="rounded-lg bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-700">+ Dodaj pytanie</button>
-            <button type="button" onClick={cancelEditing} disabled={isSaving} className="rounded-lg border px-4 py-2 text-sm font-bold text-gray-600">Anuluj</button>
-            <button type="button" onClick={() => onSave(draft, () => setDraft(null))} disabled={isSaving} className="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-bold text-white disabled:opacity-50">{isSaving ? 'Zapisywanie…' : 'Zapisz formularz'}</button>
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+            {isDirty && <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">Niezapisane zmiany</span>}
           </div>
-        ) : canManage ? (
-          <button type="button" onClick={() => setDraft(cloneFields(savedFields))} className="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-bold text-white">Edytuj formularz</button>
-        ) : null}
+          <p className="text-sm text-slate-600">{isDirty ? 'Zmiany są robocze i będą widoczne dla kandydatów dopiero po zapisaniu.' : description}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {shareLink && <ShareLinkButton {...shareLink} />}
+          {canManage && isDirty && (
+            <>
+              <button type="button" onClick={cancel} disabled={isSaving} className="min-h-10 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">Anuluj</button>
+              <button type="button" onClick={save} disabled={isSaving || hasProblems} className="min-h-10 rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
+                {isSaving ? 'Zapisywanie…' : 'Zapisz zmiany'}
+              </button>
+            </>
+          )}
+        </div>
       </div>
+
       {error}
-      {isLoading ? <div className="p-10 text-center text-gray-400">Ładowanie…</div> : (
-        <div className="space-y-3">
-          {fields.map((field, index) => (
-            <article key={field.id ?? `new-${index}`} className={`rounded-xl border p-4 ${field.is_active ? 'border-gray-200 bg-white' : 'border-dashed border-gray-300 bg-gray-50 opacity-70'}`}>
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-sm font-bold text-gray-500">{index + 1}</span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-bold text-gray-900">{field.label}</h3>
-                    {field.required && <span className="rounded bg-rose-100 px-2 py-0.5 text-xs font-bold uppercase text-rose-700">Wymagane</span>}
-                    {field.is_system && <span className="rounded bg-blue-100 px-2 py-0.5 text-xs font-bold uppercase text-blue-700">Podstawowe</span>}
-                    {!field.is_active && <span className="rounded bg-gray-200 px-2 py-0.5 text-xs font-bold uppercase text-gray-600">Ukryte</span>}
-                  </div>
-                  <p className="mt-1 text-sm text-gray-500">{typeLabels[field.field_type]}{field.options.length ? ` · ${field.options.join(' / ')}` : ''}</p>
-                </div>
-                {draft && <div className="flex flex-wrap gap-2">
-                  <button type="button" disabled={index === 0} onClick={() => move(index, -1)} className="rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-30">↑</button>
-                  <button type="button" disabled={index === fields.length - 1} onClick={() => move(index, 1)} className="rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-30">↓</button>
-                  {!field.is_system && <button type="button" onClick={() => setDraft((current) => current?.map((item, itemIndex) => itemIndex === index ? { ...item, is_active: !item.is_active } : item) ?? current)} className="rounded-lg border px-3 py-2 text-xs font-bold">{field.is_active ? 'Ukryj' : 'Pokaż'}</button>}
-                  <button type="button" onClick={() => setEditingIndex(index)} className="rounded-lg bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-700">Edytuj</button>
-                  {!field.is_system && <button type="button" onClick={() => remove(index)} className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">Usuń</button>}
-                </div>}
+
+      {isLoading ? <div className="p-10 text-center text-slate-500">Ładowanie…</div> : (
+        <div className="grid gap-4 lg:grid-cols-[minmax(15rem,20rem)_minmax(0,1fr)] lg:items-start">
+          <div className="space-y-2">
+            <ul className="space-y-1.5" aria-label="Pytania w ankiecie">
+              {items.map((item, index) => {
+                const problem = fieldProblem(item.field);
+                const isSelected = selected?.key === item.key;
+                return (
+                  <li
+                    key={item.key}
+                    draggable={canManage}
+                    onDragStart={() => setDragKey(item.key)}
+                    onDragEnd={() => setDragKey(null)}
+                    onDragOver={(event) => { if (dragKey) event.preventDefault(); }}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      const from = items.findIndex((candidate) => candidate.key === dragKey);
+                      if (from >= 0) moveTo(from, index);
+                      setDragKey(null);
+                    }}
+                  >
+                    <button
+                      type="button"
+                      aria-current={isSelected}
+                      onClick={() => { setSelectedKey(item.key); setView('edit'); }}
+                      className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left ${isSelected ? 'border-indigo-600 bg-indigo-50' : 'border-slate-200 bg-white hover:border-slate-300'} ${item.field.is_active ? '' : 'opacity-60'} ${dragKey === item.key ? 'opacity-40' : ''}`}
+                    >
+                      {canManage && <span aria-hidden="true" className="cursor-grab select-none text-slate-400">⋮⋮</span>}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-slate-900">
+                          {item.field.label.trim() || 'Pytanie bez treści'}
+                          {item.field.required && <><span className="text-rose-600" aria-hidden="true"> *</span><span className="sr-only"> (wymagane)</span></>}
+                        </span>
+                        <span className={`block truncate text-xs ${problem ? 'text-rose-700' : 'text-slate-600'}`}>
+                          {problem ?? surveyFieldTypeLabel(item.field.field_type)}
+                          {!problem && item.field.is_system ? ' · podstawowe' : ''}
+                          {!problem && !item.field.is_active ? ' · ukryte' : ''}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {canManage && (
+              <button type="button" onClick={addField} className="min-h-10 w-full rounded-lg border border-dashed border-slate-300 text-sm font-semibold text-indigo-700 hover:bg-indigo-50">
+                + Dodaj pytanie
+              </button>
+            )}
+          </div>
+
+          <div className="min-w-0 space-y-3">
+            <div role="group" aria-label="Widok panelu" className="inline-flex gap-0.5 rounded-lg bg-slate-100 p-0.5">
+              {([['edit', 'Edycja pytania'], ['preview', 'Podgląd ankiety']] as const).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={view === value}
+                  onClick={() => setView(value)}
+                  className={`min-h-9 rounded-md px-3 text-sm font-semibold ${view === value ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {view === 'preview' ? (
+              <div className="rounded-xl border border-slate-200 bg-white p-4">
+                <SurveyFormPreview fields={items.map((item) => item.field)} />
               </div>
-            </article>
-          ))}
+            ) : selected ? (
+              <SurveyFieldEditor
+                key={selected.key}
+                field={selected.field}
+                index={selectedIndex}
+                total={items.length}
+                canManage={canManage}
+                systemFieldHelp={systemFieldHelp}
+                autoFocusLabel={focusKey === selected.key}
+                onChange={(patch) => patchField(selected.key, patch)}
+                onMove={(offset) => moveTo(selectedIndex, selectedIndex + offset)}
+                onRemove={() => removeField(selected.key)}
+              />
+            ) : (
+              <div className="rounded-xl border border-dashed border-slate-300 p-10 text-center text-slate-600">
+                Ankieta nie ma jeszcze pytań.
+              </div>
+            )}
+          </div>
         </div>
       )}
-      {canManage && editingIndex !== undefined && <SurveyFieldModal field={editingField} onClose={() => setEditingIndex(undefined)} onSave={applyField} excludedTypes={excludedTypes} systemFieldHelp={systemFieldHelp} />}
     </section>
   );
 };

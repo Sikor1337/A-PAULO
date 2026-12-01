@@ -22,7 +22,7 @@ interface AccountMenuProps {
   onAction?: () => void;
 }
 
-/** Account menu at the bottom of the sidebar: profile, guide, bug report, departure survey, logout. */
+/** Account menu at the bottom of the sidebar: profile, guide, bug report, logout. */
 const AccountMenu = ({ onAction }: AccountMenuProps) => {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
@@ -61,13 +61,6 @@ const AccountMenu = ({ onAction }: AccountMenuProps) => {
       icon: 'bug',
       permission: 'CAN_SUBMIT_BUG_REPORTS',
       onSelect: () => navigate('/bug-reports'),
-    },
-    {
-      key: 'survey',
-      label: 'Ankieta odejścia',
-      icon: 'logout',
-      permission: 'CAN_SUBMIT_DEPARTURE_SURVEY',
-      onSelect: () => navigate('/departure-survey'),
     },
     {
       key: 'logout',

@@ -17,8 +17,6 @@ from app.modules.pi.models.volunteer import Volunteer
 from app.modules.recruitment.models import (
     BeneficiaryRecruitmentField,
     BeneficiaryRecruitmentSubmission,
-    DepartureField,
-    DepartureInterview,
     RecruitmentField,
     RecruitmentOnboardingMeeting,
     RecruitmentSubmission,
@@ -41,8 +39,6 @@ __all__ = [
     "DepartmentInventoryItem",
     "DepartmentMember",
     "DepartmentTool",
-    "DepartureField",
-    "DepartureInterview",
     "Function",
     "Group",
     "InfoHistoryEntry",

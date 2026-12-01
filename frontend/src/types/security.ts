@@ -23,8 +23,7 @@ export type PermissionCode =
   | 'CAN_MANAGE_BUG_REPORTS'
   | 'CAN_SUBMIT_BUG_REPORTS'
   | 'CAN_VIEW_TASKS'
-  | 'CAN_MANAGE_TASKS'
-  | 'CAN_SUBMIT_DEPARTURE_SURVEY';
+  | 'CAN_MANAGE_TASKS';
 
 export interface SecurityPermission {
   id: number;

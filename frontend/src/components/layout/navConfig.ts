@@ -57,7 +57,6 @@ export const NAV_SECTIONS: NavSection[] = [
 export const PAGE_TITLES: Record<string, string> = {
   '/profile': 'Moje konto',
   '/bug-reports': 'Zgłoszenia błędów',
-  '/departure-survey': 'Ankieta odejścia',
 };
 
 export const filterNavItems = (items: NavItem[], permissions: PermissionCode[], status?: UserStatus): NavItem[] =>

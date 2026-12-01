@@ -49,17 +49,15 @@ describe('AccountMenu', () => {
     const { unmount } = renderMenu();
     fireEvent.click(screen.getByRole('button', { name: /Jan Kowalski/ }));
     expect(screen.queryByRole('menuitem', { name: 'Zgłoś błąd' })).toBeNull();
-    expect(screen.queryByRole('menuitem', { name: 'Ankieta odejścia' })).toBeNull();
     for (const name of ['Moje konto', 'Przewodnik', 'Wyloguj']) {
       expect(screen.getByRole('menuitem', { name })).toBeInTheDocument();
     }
     unmount();
 
-    setPermissions(['CAN_SUBMIT_BUG_REPORTS', 'CAN_SUBMIT_DEPARTURE_SURVEY']);
+    setPermissions(['CAN_SUBMIT_BUG_REPORTS']);
     renderMenu();
     fireEvent.click(screen.getByRole('button', { name: /Jan Kowalski/ }));
     expect(screen.getByRole('menuitem', { name: 'Zgłoś błąd' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Ankieta odejścia' })).toBeInTheDocument();
   });
 
   it('opens the guide', () => {

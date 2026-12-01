@@ -13,14 +13,12 @@ from app.modules.departments.models import Department, DepartmentTool
 from app.modules.pi.models import Function, Group
 from app.modules.recruitment.models import (
     BeneficiaryRecruitmentField,
-    DepartureField,
     RecruitmentField,
 )
 from app.modules.security.models import Permission, UserGroup
 from scripts.seed_required_data import (
     BENEFICIARY_RECRUITMENT_FIELDS,
     DEPARTMENTS,
-    DEPARTURE_FIELDS,
     PERMISSIONS,
     PI_GROUPS,
     SYSTEM_FUNCTIONS,
@@ -45,7 +43,6 @@ def test_required_seed_loads_every_catalog_and_is_idempotent(
     assert _count(db_session, Group) == len(PI_GROUPS)
     assert _count(db_session, Department) == len(DEPARTMENTS)
     assert _count(db_session, RecruitmentField) == len(VOLUNTEER_RECRUITMENT_FIELDS)
-    assert _count(db_session, DepartureField) == len(DEPARTURE_FIELDS)
     assert _count(db_session, BeneficiaryRecruitmentField) == len(
         BENEFICIARY_RECRUITMENT_FIELDS
     )

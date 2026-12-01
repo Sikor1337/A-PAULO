@@ -26,7 +26,6 @@ from app.modules.departments.models import Department
 from app.modules.pi.models import Function, Group, SystemFunctionKey
 from app.modules.recruitment.models import (
     BeneficiaryRecruitmentField,
-    DepartureField,
     RecruitmentField,
 )
 from app.modules.security.models import Permission, UserGroup
@@ -108,12 +107,6 @@ PERMISSIONS = (
     ),
     ("CAN_VIEW_TASKS", "Podgląd zadań", "Zadania", True),
     ("CAN_MANAGE_TASKS", "Zarządzanie zadaniami", "Zadania", True),
-    (
-        "CAN_SUBMIT_DEPARTURE_SURVEY",
-        "Wypełnianie ankiety odejścia",
-        "Ankieta odejścia",
-        True,
-    ),
 )
 
 SECURITY_GROUPS = (
@@ -198,49 +191,6 @@ VOLUNTEER_RECRUITMENT_FIELDS = (
         "field_type": "textarea",
         "required": False,
         "placeholder": "Napisz, w jakie dni i godziny jesteś dostępny/a",
-        "is_system": False,
-    },
-)
-
-DEPARTURE_FIELDS = (
-    {
-        "key": "departure_date",
-        "label": "Data odejścia",
-        "field_type": "date",
-        "required": True,
-        "placeholder": "",
-        "is_system": True,
-    },
-    {
-        "key": "departure_reason",
-        "label": "Dlaczego odchodzisz z wolontariatu?",
-        "field_type": "textarea",
-        "required": True,
-        "placeholder": "Opisz powód odejścia",
-        "is_system": True,
-    },
-    {
-        "key": "stay_in_contact",
-        "label": "Czy chcesz pozostać z nami w kontakcie?",
-        "field_type": "checkbox",
-        "required": False,
-        "placeholder": "",
-        "is_system": True,
-    },
-    {
-        "key": "future_contact",
-        "label": "W jakich sprawach możemy kontaktować się w przyszłości?",
-        "field_type": "textarea",
-        "required": False,
-        "placeholder": "Np. jednorazowe akcje lub wydarzenia",
-        "is_system": False,
-    },
-    {
-        "key": "additional_comments",
-        "label": "Dodatkowe uwagi",
-        "field_type": "textarea",
-        "required": False,
-        "placeholder": "Co powinniśmy wiedzieć lub poprawić?",
         "is_system": False,
     },
 )
@@ -586,20 +536,13 @@ def _seed_form_fields(
 def seed_recruitment_fields(
     session: Session, report: SeedReport | None = None
 ) -> SeedReport:
-    """Seed questions for volunteer, departure and beneficiary forms."""
+    """Seed questions for volunteer and beneficiary forms."""
     report = report or SeedReport()
     _seed_form_fields(
         session,
         RecruitmentField,
         VOLUNTEER_RECRUITMENT_FIELDS,
         "volunteer_recruitment_fields",
-        report,
-    )
-    _seed_form_fields(
-        session,
-        DepartureField,
-        DEPARTURE_FIELDS,
-        "departure_fields",
         report,
     )
     _seed_form_fields(

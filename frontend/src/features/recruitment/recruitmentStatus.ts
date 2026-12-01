@@ -16,5 +16,8 @@ export const recruitmentStatusClass: Record<RecruitmentStatus, string> = {
   RETURNED: 'bg-violet-100 text-violet-800',
 };
 
+export const formatRecruitmentShortDate = (value: string) =>
+  new Intl.DateTimeFormat('pl-PL', { dateStyle: 'medium' }).format(new Date(value));
+
 export const formatRecruitmentDate = (value: string) =>
   new Intl.DateTimeFormat('pl-PL', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));

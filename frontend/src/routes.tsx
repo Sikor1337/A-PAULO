@@ -14,16 +14,12 @@ import GroupsPage from './pages/GroupsPage';
 import DepartmentsPage from './pages/DepartmentsPage';
 import BugReportsPage from './pages/BugReportsPage';
 import ProfilePage from './pages/ProfilePage';
-import MyDepartureSurveyPage from './pages/MyDepartureSurveyPage';
 import SettingsPage from './pages/SettingsPage';
 import CalendarPage from './pages/CalendarPage';
 import CalendarEventFormPage from './pages/CalendarEventFormPage';
 import RecruitmentLayout from './pages/recruitment/RecruitmentLayout';
 import RecruitmentFormBuilderPage from './pages/recruitment/RecruitmentFormBuilderPage';
-import RecruitmentResponsesPage from './pages/recruitment/RecruitmentResponsesPage';
-import RecruitmentOnboardingPage from './pages/recruitment/RecruitmentOnboardingPage';
-import DepartureEditorPage from './pages/recruitment/DepartureEditorPage';
-import DepartureResponsesPage from './pages/recruitment/DepartureResponsesPage';
+import RecruitmentCandidatesPage from './pages/recruitment/RecruitmentCandidatesPage';
 import RecruitmentEntryPage from './pages/recruitment/RecruitmentEntryPage';
 import RecruitmentAccessRequiredPage from './pages/recruitment/RecruitmentAccessRequiredPage';
 import BeneficiaryApplicationPage from './pages/recruitment/BeneficiaryApplicationPage';
@@ -85,9 +81,6 @@ export const buildRoutes = () => (
       <Route element={<ProtectedRoute />}>
         <Route path="/profile" element={<ProfilePage />} />
       </Route>
-      <Route element={<ProtectedRoute requiredPermission="CAN_SUBMIT_DEPARTURE_SURVEY" />}>
-        <Route path="/departure-survey" element={<MyDepartureSurveyPage />} />
-      </Route>
       <Route element={<ProtectedRoute requiredPermission="CAN_SUBMIT_BUG_REPORTS" />}>
         <Route path="/bug-reports" element={<BugReportsPage />} />
       </Route>
@@ -96,18 +89,16 @@ export const buildRoutes = () => (
       </Route>
       <Route element={<ProtectedRoute requiredPermission="CAN_VIEW_RECRUITMENT" />}>
         <Route path="/recruitment" element={<RecruitmentLayout />}>
-          <Route index element={<Navigate to="surveys/recruitment/editor" replace />} />
+          <Route index element={<Navigate to="candidates" replace />} />
+          <Route path="candidates" element={<RecruitmentCandidatesPage />} />
           <Route path="surveys/recruitment/editor" element={<RecruitmentFormBuilderPage />} />
-          <Route path="surveys/recruitment/responses" element={<RecruitmentResponsesPage />} />
-          <Route path="surveys/departure/editor" element={<DepartureEditorPage />} />
-          <Route path="surveys/departure/responses" element={<DepartureResponsesPage />} />
+          <Route path="surveys/recruitment/responses" element={<Navigate to="/recruitment/candidates" replace />} />
           <Route path="surveys/beneficiary/editor" element={<BeneficiaryRecruitmentEditorPage />} />
           <Route path="surveys/beneficiary/responses" element={<BeneficiaryRecruitmentResponsesPage />} />
-          <Route path="onboarding" element={<RecruitmentOnboardingPage />} />
+          <Route path="onboarding" element={<Navigate to="/recruitment/candidates" replace />} />
           {/* Back-compat redirects for old bookmarks. */}
           <Route path="form" element={<Navigate to="/recruitment/surveys/recruitment/editor" replace />} />
-          <Route path="responses" element={<Navigate to="/recruitment/surveys/recruitment/responses" replace />} />
-          <Route path="departures" element={<Navigate to="/recruitment/surveys/departure/editor" replace />} />
+          <Route path="responses" element={<Navigate to="/recruitment/candidates" replace />} />
         </Route>
       </Route>
     </Route>

@@ -16,7 +16,6 @@ class EntityType(StrEnum):
     PI_BENEFICIARY_ASSIGNMENT = "pi_beneficiary_assignment"
     SECURITY_USER_GROUP = "security_user_group"
     RECRUITMENT_SUBMISSION = "recruitment_submission"
-    RECRUITMENT_DEPARTURE = "recruitment_departure"
     CALENDAR_EVENT = "calendar_event"
     ATTACHMENT = "attachment"
 

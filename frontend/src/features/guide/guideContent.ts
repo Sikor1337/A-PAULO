@@ -78,8 +78,8 @@ export const guideSections: GuideSection[] = [
     intro: 'Formularz rekrutacyjny kandydatów i proces wdrażania nowych wolontariuszy.',
     permission: 'CAN_VIEW_RECRUITMENT',
     topics: [
-      { heading: 'Ankiety', body: 'Zakładka „Ankiety” pozwala edytować pytania formularza rekrutacyjnego oraz przeglądać odpowiedzi kandydatów.' },
-      { heading: 'Wdrażanie', body: 'Zakładka „Wdrażanie” prowadzi kandydata przez wymagane spotkania, aż do akceptacji lub odrzucenia.' },
+      { heading: 'Formularze', body: 'Zakładka „Formularze” pozwala edytować pytania ankiet (wolontariusze i podopieczni), zobaczyć podgląd i skopiować link przez „Udostępnij link”.' },
+      { heading: 'Kandydaci', body: 'Zakładka „Kandydaci” pokazuje wszystkich kandydatów według etapu. Kliknij osobę, aby zobaczyć odpowiedzi, zaznaczyć obecność na spotkaniach i podjąć decyzję.' },
       { heading: 'Link dla kandydata', body: 'Rekrutacja korzysta z osobnego, prywatnego linku — to nie to samo co rejestracja konta w systemie.' },
     ],
   },
@@ -127,15 +127,6 @@ export const guideSections: GuideSection[] = [
     topics: [
       { heading: 'Nowe zgłoszenie', body: 'Opisz problem i opcjonalnie dołącz zrzut ekranu lub log. Swoje zgłoszenia widzisz na własnej liście.' },
       { heading: 'Obsługa', body: 'Osoby z odpowiednimi uprawnieniami zmieniają status i dodają komentarz rozwiązania.' },
-    ],
-  },
-  {
-    key: 'departure',
-    icon: '🚪',
-    title: 'Ankieta odejścia',
-    intro: 'Krótka ankieta wypełniana przy kończeniu współpracy.',
-    topics: [
-      { heading: 'Wypełnienie', body: 'Odpowiedz na pytania i wyślij ankietę. Po wysłaniu możesz jeszcze poprawić swoje odpowiedzi.' },
     ],
   },
   {

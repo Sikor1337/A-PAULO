@@ -52,7 +52,7 @@ Priorytet: **P0** — szybka poprawka o dużym wpływie,
 ### 1. Menu boczne (P1)
 
 **Dziś.** `Sidebar.tsx:29-51` dzieli menu na ZARZĄDZANIE / OPERACJE / ADMIN. Podział nie odpowiada zadaniom
-użytkownika: „Zgłoś błąd” i „Ankieta odejścia” (akcje osobiste) stoją obok Zadań i Działów; „Kalendarz PAP”
+użytkownika: „Zgłoś błąd” (akcja osobista) stoi obok Zadań i Działów; „Kalendarz PAP”
 i „Wydarzenia” to dwie sąsiednie pozycje o niemal tym samym znaczeniu; „Rekrutacja” i „Karty BO” są w sekcji
 ogólnej. Ikony to mieszanka emoji i pojedynczych liter (`BO`, `R`, `K`, `A`) — niespójna i nieczytelna dla
 czytników ekranu. Pozycje są `<div role="button">` (`Sidebar.tsx:125`), więc nie można ich otworzyć w nowej
@@ -70,7 +70,7 @@ zamyka się przez `onMouseLeave` (`Sidebar.tsx:172`) — nie działa na dotyku i
 Mobilny nagłówek (`PageShell.tsx:31`) nie pokazuje tytułu ekranu ani konta.
 
 **Propozycja.** Stały pasek: okruszki „gdzie jestem” (desktop) lub tytuł (telefon) i menu konta (Moje konto,
-Przewodnik, Zgłoś błąd, Ankieta odejścia, Wyloguj) zamykane kliknięciem poza nim i `Esc`. Globalnej
+Przewodnik, Zgłoś błąd, Wyloguj) zamykane kliknięciem poza nim i `Esc`. Globalnej
 wyszukiwarki **nie dodajemy** (decyzja właściciela produktu).
 
 ### 3. Nagłówek strony (P0)
