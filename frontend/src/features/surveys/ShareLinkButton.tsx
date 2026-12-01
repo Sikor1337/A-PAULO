@@ -74,6 +74,7 @@ const ShareLinkButton = ({ heading, description, url, isLoading }: ShareLink) =>
           </div>
           <input
             ref={inputRef}
+            name="share-link"
             readOnly
             aria-label="Adres linku"
             value={isLoading ? '' : url}

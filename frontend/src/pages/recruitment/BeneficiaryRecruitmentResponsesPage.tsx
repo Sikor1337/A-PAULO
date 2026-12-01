@@ -30,7 +30,7 @@ const BeneficiaryRecruitmentResponsesPage = () => {
 
   return (
     <section>
-      <label className="mb-4 flex items-center gap-2 text-sm font-bold text-gray-600"><input type="checkbox" checked={includeArchived} onChange={(event) => setIncludeArchived(event.target.checked)} /> Pokaż archiwalne</label>
+      <label className="mb-4 flex items-center gap-2 text-sm font-bold text-gray-600"><input type="checkbox" name="include-archived" checked={includeArchived} onChange={(event) => setIncludeArchived(event.target.checked)} /> Pokaż archiwalne</label>
       <SurveyResponses
         title="Zgłoszenia podopiecznych"
         description="Publiczne ankiety oczekujące na rozpatrzenie oraz historia decyzji."

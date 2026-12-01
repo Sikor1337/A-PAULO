@@ -61,6 +61,7 @@ const FilterBar = ({ search, children, segmented, columns, chips, onClearAll, re
         {search && (
           <input
             type="search"
+            name="search"
             value={search.value}
             onChange={(event) => search.onChange(event.target.value)}
             placeholder={search.placeholder ?? 'Szukaj...'}
@@ -197,6 +198,7 @@ const ColumnsMenu = ({ options, onToggle }: { options: ColumnOption[]; onToggle:
             <label key={option.id} className="flex min-h-9 items-center gap-2 text-sm text-slate-700">
               <input
                 type="checkbox"
+                name={`column-${option.id}`}
                 checked={option.visible}
                 disabled={option.locked}
                 onChange={() => onToggle(option.id)}

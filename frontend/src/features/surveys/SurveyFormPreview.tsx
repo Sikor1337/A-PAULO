@@ -13,9 +13,9 @@ const PreviewField = ({ field }: { field: RecruitmentFieldDraft }) => {
 
   switch (field.field_type) {
     case 'textarea':
-      return <label className="block">{label}<textarea disabled rows={3} placeholder={field.placeholder} className={`${inputClass} py-2`} /></label>;
+      return <label className="block">{label}<textarea disabled name="preview" rows={3} placeholder={field.placeholder} className={`${inputClass} py-2`} /></label>;
     case 'select':
-      return <label className="block">{label}<select disabled className={inputClass}><option>{field.placeholder || 'Wybierz odpowiedź'}</option></select></label>;
+      return <label className="block">{label}<select disabled name="preview" className={inputClass}><option>{field.placeholder || 'Wybierz odpowiedź'}</option></select></label>;
     case 'radio':
     case 'multiselect':
       return (
@@ -23,7 +23,7 @@ const PreviewField = ({ field }: { field: RecruitmentFieldDraft }) => {
           <legend>{label}</legend>
           {options.map((option) => (
             <label key={option} className="flex min-h-10 items-center gap-3 rounded-lg border border-slate-200 px-3 text-sm text-slate-700">
-              <input type={field.field_type === 'radio' ? 'radio' : 'checkbox'} disabled /> {option}
+              <input type={field.field_type === 'radio' ? 'radio' : 'checkbox'} name="preview" disabled /> {option}
             </label>
           ))}
         </fieldset>
@@ -31,12 +31,12 @@ const PreviewField = ({ field }: { field: RecruitmentFieldDraft }) => {
     case 'checkbox':
       return (
         <label className="flex min-h-10 items-start gap-3 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700">
-          <input type="checkbox" disabled className="mt-0.5" />
+          <input type="checkbox" name="preview" disabled className="mt-0.5" />
           <span>{field.label.trim() || 'Pytanie bez treści'}{field.required && <span className="text-rose-600" aria-hidden="true"> *</span>}</span>
         </label>
       );
     default:
-      return <label className="block">{label}<input disabled type={field.field_type} placeholder={field.placeholder} className={inputClass} /></label>;
+      return <label className="block">{label}<input disabled name="preview" type={field.field_type} placeholder={field.placeholder} className={inputClass} /></label>;
   }
 };
 

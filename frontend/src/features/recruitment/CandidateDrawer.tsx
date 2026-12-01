@@ -97,6 +97,7 @@ const ProgressTab = ({ submission, canManage, pendingMeeting, onAttendanceChange
             >
               <input
                 type="checkbox"
+                name={`meeting-${type}`}
                 checked={attendedAt !== null}
                 disabled={disabled}
                 onChange={(event) => onAttendanceChange(submission, type, event.target.checked)}

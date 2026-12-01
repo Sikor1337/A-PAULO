@@ -41,6 +41,7 @@ const SurveyFieldEditor = ({
       <label className="block text-sm font-semibold text-slate-700">
         Treść pytania
         <input
+          name="label"
           value={field.label}
           readOnly={readOnly}
           autoFocus={autoFocusLabel}
@@ -54,6 +55,7 @@ const SurveyFieldEditor = ({
         <label className="block text-sm font-semibold text-slate-700">
           Typ odpowiedzi
           <select
+            name="field_type"
             value={field.field_type}
             disabled={typeLocked}
             onChange={(event) => onChange({ field_type: event.target.value as RecruitmentFieldType })} // options come from the typed list below
@@ -64,7 +66,7 @@ const SurveyFieldEditor = ({
         </label>
         <label className="block text-sm font-semibold text-slate-700">
           Tekst pomocniczy
-          <input value={field.placeholder} readOnly={readOnly} onChange={(event) => onChange({ placeholder: event.target.value })} className={PLAIN_INPUT_CLASS} />
+          <input name="placeholder" value={field.placeholder} readOnly={readOnly} onChange={(event) => onChange({ placeholder: event.target.value })} className={PLAIN_INPUT_CLASS} />
         </label>
       </div>
 
@@ -72,6 +74,7 @@ const SurveyFieldEditor = ({
         <label className="block text-sm font-semibold text-slate-700">
           Opcje odpowiedzi (każda w osobnym wierszu)
           <textarea
+            name="options"
             rows={5}
             value={optionsText}
             readOnly={readOnly}
@@ -88,6 +91,7 @@ const SurveyFieldEditor = ({
       <label className="flex min-h-10 items-center gap-3 text-sm font-semibold text-slate-700">
         <input
           type="checkbox"
+          name="required"
           checked={field.required}
           disabled={typeLocked}
           onChange={(event) => onChange({ required: event.target.checked })}
