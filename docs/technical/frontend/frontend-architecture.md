@@ -63,8 +63,18 @@ Decyzja i reguła doboru okna: [ADR-0007](../../decisions/adr/0007-uklad-ui-shel
   query string, wartości spoza listy dozwolonych wracają do domyślnych). Podopieczni i
   Wolontariusze otwierają szczegóły w `Drawer` (zakładki Szczegóły | Historia); edycja w `FormModal`. Grupy używają `DetailModal` do podglądu osoby.
 - Listy CRUD używają `DataTable`: od breakpointu `md` tabela z sticky nagłówkiem i klikalnym
-  wierszem (`onRowClick`, Enter/Spacja), poniżej karty z etykietami pól. Kolumna może mieć
-  `mobileLabel` lub `hideOnMobile`.
+  wierszem (`onRowClick`, Enter/Spacja), poniżej karty. Kolumna może mieć `mobileLabel` lub
+  `hideOnMobile` oraz `mobileRole` (`title`, `badge`, `line`): gdy któraś widoczna na telefonie
+  kolumna ma rolę `title`, karta jest kompaktowa (tytuł u góry po lewej, `badge` po prawej, pod
+  spodem linie `line` bez etykiet, kolumna `actions` w stopce); kolumny bez roli nie są wtedy
+  pokazywane. Bez roli `title` karta zostaje układem z etykietami pól.
+- `FilterBar` może pokazać menu „Kolumny” (prop `columns`: opcje i `onToggle`): checkbox na
+  kolumnę, kolumny zablokowane są nieaktywne, Esc zamyka menu i zwraca fokus na przycisk. Stan
+  zapewnia `useColumnVisibility(storageKey, columns, lockedIds)`: ukryte kolumny trzyma w
+  `localStorage` pod kluczem `columns:<storageKey>`, pierwsza kolumna i `actions` są zawsze
+  widoczne, a niedostępny lub uszkodzony zapis nie przerywa renderu (widoczność trwa wtedy do
+  opuszczenia widoku). To preferencja UI bez danych osobowych, więc klucz `columns:*` nie jest czyszczony
+  przy wylogowaniu.
 - `Modal` ma focus trap, `aria-labelledby`, powrót fokusu i blokadę przewijania (hook
   `useDialogBehavior`; Esc obsługuje tylko najwyższe okno).
 - Grupy: master-detail (`GroupList`, `GroupAssignments`, `GroupBoMatrix`, `GroupEditBar`); zakładka

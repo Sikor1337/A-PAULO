@@ -4,7 +4,7 @@ import { NAV_SECTIONS, filterNavItems } from '@/components/layout/navConfig';
 import { useMyPermissions } from '@/hooks/usePermissions';
 import { useAuthStore } from '@/stores/authStore';
 
-const BOTTOM_KEYS = ['beneficiaries', 'groups', 'calendar'];
+const BOTTOM_KEYS = ['volunteers', 'beneficiaries', 'groups', 'calendar'];
 
 interface BottomNavProps {
   /** Opens the full navigation drawer. */
@@ -16,7 +16,7 @@ const itemClass = (isActive: boolean) =>
     isActive ? 'text-indigo-700' : 'text-slate-600'
   }`;
 
-/** Phone-only bottom bar: the most used destinations plus "Więcej" for the full menu. */
+/** Phone-only bottom bar: the most used destinations plus a "⋯" button for the full menu. */
 const BottomNav = ({ onMore }: BottomNavProps) => {
   const status = useAuthStore((state) => state.user?.status);
   const permissions = useMyPermissions().data?.permissions ?? [];
@@ -37,9 +37,12 @@ const BottomNav = ({ onMore }: BottomNavProps) => {
           {item.name}
         </NavLink>
       ))}
-      <button type="button" onClick={onMore} className={itemClass(false)}>
-        <NavIcon name="menu" size={20} />
-        Więcej
+      <button type="button" onClick={onMore} aria-label="Więcej" className={itemClass(false)}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <circle cx="5" cy="12" r="2" />
+          <circle cx="12" cy="12" r="2" />
+          <circle cx="19" cy="12" r="2" />
+        </svg>
       </button>
     </nav>
   );

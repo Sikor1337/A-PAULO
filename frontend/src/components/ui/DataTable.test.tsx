@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import DataTable from './DataTable';
 import type { Column } from './DataTable';
@@ -71,5 +71,99 @@ describe('DataTable', () => {
   it('renders empty and loading states without error', () => {
     renderTable(vi.fn(), [], false);
     expect(screen.getAllByText('Brak wyników').length).toBeGreaterThan(0);
+  });
+});
+
+describe('DataTable mobile cards', () => {
+  interface Person {
+    id: number;
+    name: string;
+    status: string;
+    phone: string;
+    city: string;
+    note: string;
+  }
+
+  const person: Person = {
+    id: 1,
+    name: 'Anna Nowak',
+    status: 'Aktywny',
+    phone: '600 100 200',
+    city: 'Kraków',
+    note: 'Notatka wewnętrzna',
+  };
+
+  const renderPeople = (people: Column<Person>[], onRowClick = vi.fn()) => {
+    render(
+      <DataTable
+        columns={people}
+        rows={[person]}
+        isLoading={false}
+        getRowKey={(row) => row.id}
+        toggleSort={vi.fn()}
+        sortIcon={() => ''}
+        onRowClick={onRowClick}
+      />,
+    );
+    return { onRowClick, card: screen.getByRole('article') };
+  };
+
+  const compactColumns: Column<Person>[] = [
+    { id: 'name', header: 'Imię', mobileRole: 'title', render: (row) => row.name },
+    { id: 'status', header: 'Status', mobileRole: 'badge', render: (row) => row.status },
+    { id: 'phone', header: 'Telefon', mobileRole: 'line', render: (row) => row.phone },
+    { id: 'city', header: 'Miasto', mobileRole: 'line', render: (row) => row.city },
+    { id: 'note', header: 'Notatka', render: (row) => row.note },
+    { id: 'actions', header: '', render: () => <button type="button">Akcje wiersza</button> },
+  ];
+
+  it('test_datatable_mobile_compact_card_roles', () => {
+    const { card } = renderPeople(compactColumns);
+    const scope = within(card);
+
+    expect(scope.getByText('Anna Nowak')).toBeInTheDocument();
+    expect(scope.getByText('Aktywny')).toBeInTheDocument();
+    expect(scope.getByText('600 100 200')).toBeInTheDocument();
+    expect(scope.getByText('Kraków')).toBeInTheDocument();
+    expect(scope.getByRole('button', { name: 'Akcje wiersza' })).toBeInTheDocument();
+    expect(scope.queryByText('Notatka wewnętrzna')).toBeNull();
+    expect(card.querySelector('dt')).toBeNull();
+  });
+
+  it('skips hideOnMobile columns in the compact card', () => {
+    const columnsWithHidden = compactColumns.map((column) =>
+      column.id === 'city' ? { ...column, hideOnMobile: true } : column,
+    );
+    const { card } = renderPeople(columnsWithHidden);
+    expect(within(card).queryByText('Kraków')).toBeNull();
+    expect(within(card).getByText('600 100 200')).toBeInTheDocument();
+  });
+
+  it('test_datatable_mobile_fallback_labelled_rows_without_title', () => {
+    const { card } = renderPeople([
+      { id: 'name', header: 'Imię', render: (row) => row.name },
+      { id: 'logo', header: <span>ikona</span>, mobileLabel: 'Miasto', render: (row) => row.city },
+      { id: 'phone', header: 'Telefon', hideOnMobile: true, render: (row) => row.phone },
+    ]);
+
+    const labels = Array.from(card.querySelectorAll('dt')).map((node) => node.textContent);
+    expect(labels).toEqual(['Imię', 'Miasto']);
+    expect(Array.from(card.querySelectorAll('dd')).map((node) => node.textContent)).toEqual([
+      'Anna Nowak',
+      'Kraków',
+    ]);
+    expect(within(card).queryByText('600 100 200')).toBeNull();
+  });
+
+  it('test_datatable_mobile_compact_actions_do_not_trigger_row_click', () => {
+    const { card, onRowClick } = renderPeople(compactColumns);
+    const action = within(card).getByRole('button', { name: 'Akcje wiersza' });
+
+    fireEvent.click(action);
+    fireEvent.keyDown(action, { key: 'Enter' });
+    expect(onRowClick).not.toHaveBeenCalled();
+
+    fireEvent.click(card);
+    expect(onRowClick).toHaveBeenCalledTimes(1);
   });
 });

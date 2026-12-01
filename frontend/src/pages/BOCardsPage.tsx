@@ -55,36 +55,87 @@ interface CommentEditorProps {
 }
 
 const CommentEditor = ({ attachment, disabled, onSave, onDirtyChange }: CommentEditorProps) => {
+  const [isEditing, setIsEditing] = useState(false);
   const [value, setValue] = useState(attachment.description);
 
   const normalizedValue = value.trim();
-  const isDirty = normalizedValue !== attachment.description;
+  const isDirty = isEditing && normalizedValue !== attachment.description;
 
   useEffect(() => {
     onDirtyChange(attachment.id, isDirty);
     return () => onDirtyChange(attachment.id, false);
   }, [attachment.id, isDirty, onDirtyChange]);
 
+  const cancel = () => {
+    setValue(attachment.description);
+    setIsEditing(false);
+  };
+
+  if (!isEditing) {
+    return (
+      <div className="flex min-w-[220px] items-start justify-between gap-2">
+        <p
+          className={`min-w-0 flex-1 whitespace-pre-wrap break-words text-sm leading-snug line-clamp-2 ${
+            attachment.description ? 'text-gray-700' : 'text-slate-600'
+          }`}
+          title={attachment.description || undefined}
+        >
+          {displayValue(attachment.description)}
+        </p>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => setIsEditing(true)}
+          aria-label={`Edytuj komentarz: ${attachment.display_name}`}
+          title="Edytuj komentarz"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-indigo-700 focus-visible:text-indigo-700 disabled:opacity-40"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+          </svg>
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="min-w-[220px] space-y-2">
       <textarea
+        autoFocus
         disabled={disabled}
         value={value}
         maxLength={1000}
         onChange={(event) => setValue(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.stopPropagation();
+            cancel();
+          }
+        }}
         placeholder="Komentarz"
+        aria-label={`Komentarz: ${attachment.display_name}`}
         className="min-h-16 w-full resize-y rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm leading-snug text-gray-700 outline-none focus:border-indigo-500 disabled:bg-gray-100"
       />
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-bold text-slate-600">{value.length}/1000</span>
-        <button
-          type="button"
-          disabled={!isDirty || disabled}
-          onClick={() => onSave(attachment, normalizedValue)}
-          className="min-h-8 rounded-md bg-indigo-600 px-3 text-xs font-bold text-white transition-colors hover:bg-indigo-700 disabled:bg-gray-100 disabled:text-slate-600"
-        >
-          Zapisz
-        </button>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={cancel}
+            className="min-h-8 rounded-md px-3 text-xs font-bold text-slate-700 hover:bg-slate-100"
+          >
+            Anuluj
+          </button>
+          <button
+            type="button"
+            disabled={!isDirty || disabled}
+            onClick={() => onSave(attachment, normalizedValue)}
+            className="min-h-8 rounded-md bg-indigo-600 px-3 text-xs font-bold text-white transition-colors hover:bg-indigo-700 disabled:bg-gray-100 disabled:text-slate-600"
+          >
+            Zapisz
+          </button>
+        </div>
       </div>
     </div>
   );

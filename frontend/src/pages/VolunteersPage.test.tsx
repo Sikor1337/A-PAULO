@@ -30,16 +30,26 @@ const renderPage = (url = '/volunteers') =>
   );
 
 describe('VolunteersPage', () => {
-  it('VolunteersPage filters by status with quick filters', () => {
+  it('VolunteersPage filters by status from the Filtry popover', () => {
     renderPage();
-    const group = screen.getByRole('group', { name: 'Status' });
+    expect(screen.queryByRole('group', { name: 'Status' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Filtry' }));
 
-    fireEvent.click(within(group).getByRole('button', { name: 'Nowi' }));
+    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'Nowy' } });
     expect(screen.getAllByText('Nowa Osoba').length).toBeGreaterThan(0);
     expect(screen.queryByText('Stały Wolontariusz')).not.toBeInTheDocument();
+    expect(screen.getByText('Status: Nowi')).toBeInTheDocument();
 
-    fireEvent.click(within(group).getByRole('button', { name: 'Byli' }));
+    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'Były' } });
     expect(screen.queryByText('Nowa Osoba')).not.toBeInTheDocument();
+  });
+
+  it('hides a column chosen in the Kolumny menu', () => {
+    renderPage();
+    expect(screen.getAllByText('n@x.pl').length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Kolumny' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Email' }));
+    expect(screen.queryByText('n@x.pl')).toBeNull();
   });
 
   it('test_volunteers_page_header_has_no_emoji_or_uppercase', () => {
@@ -71,6 +81,6 @@ describe('VolunteersPage', () => {
   it('test_volunteers_filters_restore_from_url', () => {
     renderPage('/volunteers?status=Nowy');
     expect(within(screen.getByRole('table')).queryByText('Stały Wolontariusz')).toBeNull();
-    expect(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: 'Nowi' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Status: Nowi')).toBeInTheDocument();
   });
 });

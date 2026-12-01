@@ -65,6 +65,7 @@ export function buildVolunteerColumns({ onEdit, onDelete, canManage }: Handlers)
   const columns: Column<Volunteer>[] = [
     {
       id: 'full_name',
+      mobileRole: 'title',
       header: 'Imię i nazwisko',
       widthClass: 'w-[17%]',
       sortKey: 'full_name',
@@ -73,6 +74,7 @@ export function buildVolunteerColumns({ onEdit, onDelete, canManage }: Handlers)
     },
     {
       id: 'email',
+      mobileRole: 'line',
       header: 'Email',
       widthClass: 'w-[17%]',
       sortKey: 'email',
@@ -81,6 +83,7 @@ export function buildVolunteerColumns({ onEdit, onDelete, canManage }: Handlers)
     },
     {
       id: 'phone',
+      mobileRole: 'line',
       header: 'Tel',
       widthClass: 'w-[11%]',
       sortKey: 'phone',
@@ -89,6 +92,7 @@ export function buildVolunteerColumns({ onEdit, onDelete, canManage }: Handlers)
     },
     {
       id: 'assigned_groups',
+      mobileRole: 'line',
       header: 'Grupa',
       widthClass: 'w-[12%]',
       align: 'center',
@@ -97,12 +101,14 @@ export function buildVolunteerColumns({ onEdit, onDelete, canManage }: Handlers)
     },
     {
       id: 'beneficiaries',
+      mobileRole: 'line',
       header: 'Podopieczny',
       widthClass: 'w-[13%]',
       render: renderBeneficiaries,
     },
     {
       id: 'functions',
+      hideOnMobile: true,
       header: 'Funkcje',
       widthClass: 'w-[20%]',
       sortKey: 'functions',
@@ -110,6 +116,7 @@ export function buildVolunteerColumns({ onEdit, onDelete, canManage }: Handlers)
     },
     {
       id: 'status',
+      mobileRole: 'badge',
       header: 'Status',
       widthClass: 'w-[10%]',
       sortKey: 'status',

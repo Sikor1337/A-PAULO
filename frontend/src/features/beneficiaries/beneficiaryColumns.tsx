@@ -16,6 +16,7 @@ export function buildBeneficiaryColumns({ onEdit, onDelete, canManage }: Handler
   const columns: Column<Beneficiary>[] = [
     {
       id: 'full_name',
+      mobileRole: 'title',
       header: 'Imię i nazwisko',
       widthClass: 'w-[24%]',
       sortKey: 'full_name',
@@ -24,6 +25,7 @@ export function buildBeneficiaryColumns({ onEdit, onDelete, canManage }: Handler
     },
     {
       id: 'address',
+      mobileRole: 'line',
       header: 'Adres',
       widthClass: 'w-[26%]',
       sortKey: 'address',
@@ -32,6 +34,7 @@ export function buildBeneficiaryColumns({ onEdit, onDelete, canManage }: Handler
     },
     {
       id: 'phone',
+      mobileRole: 'line',
       header: 'Tel',
       widthClass: 'w-[16%]',
       sortKey: 'phone',
@@ -40,6 +43,7 @@ export function buildBeneficiaryColumns({ onEdit, onDelete, canManage }: Handler
     },
     {
       id: 'group_name',
+      mobileRole: 'line',
       header: 'Grupa',
       widthClass: 'w-[16%]',
       align: 'center',
@@ -48,6 +52,7 @@ export function buildBeneficiaryColumns({ onEdit, onDelete, canManage }: Handler
     },
     {
       id: 'bo_enrolled',
+      hideOnMobile: true,
       header: 'BO',
       widthClass: 'w-[6%]',
       align: 'center',
@@ -57,6 +62,7 @@ export function buildBeneficiaryColumns({ onEdit, onDelete, canManage }: Handler
     },
     {
       id: 'status',
+      mobileRole: 'badge',
       header: 'Status',
       widthClass: 'w-[12%]',
       sortKey: 'status',

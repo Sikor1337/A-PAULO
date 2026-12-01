@@ -171,10 +171,10 @@ const GroupAssignments = ({
                         <button
                           type="button"
                           onClick={() => setDetailVolunteer(volunteers?.find((fv) => fv.id === v.id) ?? null)}
-                          className={`flex items-center gap-1.5 font-bold hover:underline text-left ${v.is_main ? 'text-amber-700' : 'text-gray-700'}`}
+                          className={`font-bold hover:underline text-left ${v.is_main ? 'text-amber-700' : 'text-gray-700'}`}
+                          title={v.is_main ? 'Główny wolontariusz' : undefined}
                         >
-                          <span>{v.is_main ? '⭐' : '🙋'}</span>
-                          <span>{v.full_name}</span>
+                          {v.full_name}
                         </button>
                       </td>
                       <td className="px-4 py-2.5 text-gray-600">
@@ -382,9 +382,12 @@ const GroupAssignments = ({
                             <button
                               type="button"
                               onClick={() => toggleMain(benRow.localId, vol.localId)}
-                              className={`shrink-0 w-6 h-6 flex items-center justify-center rounded text-xs transition-all ${vol.isMain ? 'text-amber-500' : 'text-gray-300 hover:text-slate-600'}`}
+                              aria-label="Główny wolontariusz"
+                              aria-pressed={vol.isMain}
+                              title="Główny wolontariusz"
+                              className="shrink-0 flex h-6 w-6 items-center justify-center rounded"
                             >
-                              {vol.isMain ? '⭐' : '☆'}
+                              <span className={`h-3.5 w-3.5 rounded-full border-2 ${vol.isMain ? 'border-amber-500 bg-amber-500' : 'border-gray-300 hover:border-slate-500'}`} />
                             </button>
                             <select
                               value={vol.volunteerId}

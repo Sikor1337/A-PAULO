@@ -9,6 +9,7 @@ import { volunteerStatusColor } from '@/lib/statusColors';
 import FilterBar from '@/components/ui/FilterBar';
 import { useVolunteers } from '@/hooks/useVolunteers';
 import { useGroupList } from '@/hooks/useGroups';
+import { useColumnVisibility } from '@/hooks/useColumnVisibility';
 import { useTableControls } from '@/hooks/useTableControls';
 import { useHasPermission } from '@/hooks/usePermissions';
 import { useUrlFilters } from '@/hooks/useUrlFilters';
@@ -56,11 +57,12 @@ const VolunteersPage: React.FC = () => {
     },
   });
 
-  const columns = buildVolunteerColumns({
+  const allColumns = buildVolunteerColumns({
     onEdit: setEditing,
     onDelete: remove.mutate,
     canManage,
   });
+  const { visibleColumns: columns, options: columnOptions, toggle: toggleColumn } = useColumnVisibility('volunteers', allColumns);
 
   const exportVolunteers = () => {
     exportRowsToCsv(
@@ -78,7 +80,13 @@ const VolunteersPage: React.FC = () => {
     );
   };
 
+  const statusLabel = STATUS_SEGMENTS.find((segment) => segment.value === filters.status)?.label;
   const chips = [
+    filters.status !== '' && {
+      key: 'status',
+      label: `Status: ${statusLabel ?? filters.status}`,
+      onRemove: () => setValue('status', ''),
+    },
     filters.group !== '' && { key: 'group', label: `Grupa: ${filters.group}`, onRemove: () => setValue('group', '') },
   ].filter((chip): chip is { key: string; label: string; onRemove: () => void } => chip !== false);
 
@@ -97,14 +105,20 @@ const VolunteersPage: React.FC = () => {
 
       <FilterBar
         search={{ value: search, onChange: setSearch, placeholder: 'Szukaj po nazwisku, emailu, telefonie...' }}
-        segmented={{
-          value: filters.status,
-          options: STATUS_SEGMENTS,
-          onChange: (value) => setValue('status', value),
-        }}
+        columns={{ options: columnOptions, onToggle: toggleColumn }}
         chips={chips}
         onClearAll={clear}
       >
+        <label className="block text-sm font-medium text-slate-700">
+          Status
+          <select value={filters.status} onChange={(e) => setValue('status', e.target.value)} className={filterSelectClass}>
+            {STATUS_SEGMENTS.map((segment) => (
+              <option key={segment.value} value={segment.value}>
+                {segment.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="block text-sm font-medium text-slate-700">
           Grupa
           <select value={filters.group} onChange={(e) => setValue('group', e.target.value)} className={filterSelectClass}>

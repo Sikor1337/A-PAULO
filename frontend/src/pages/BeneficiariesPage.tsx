@@ -10,6 +10,7 @@ import { beneficiaryStatusColor } from '@/lib/statusColors';
 import FilterBar from '@/components/ui/FilterBar';
 import { useBeneficiaries } from '@/hooks/useBeneficiaries';
 import { useGroupList } from '@/hooks/useGroups';
+import { useColumnVisibility } from '@/hooks/useColumnVisibility';
 import { useTableControls } from '@/hooks/useTableControls';
 import { useHasPermission } from '@/hooks/usePermissions';
 import { useUrlFilters } from '@/hooks/useUrlFilters';
@@ -70,11 +71,12 @@ const BeneficiariesPage: React.FC = () => {
     },
   });
 
-  const columns = buildBeneficiaryColumns({
+  const allColumns = buildBeneficiaryColumns({
     onEdit: setEditing,
     onDelete: remove.mutate,
     canManage,
   });
+  const { visibleColumns: columns, options: columnOptions, toggle: toggleColumn } = useColumnVisibility('beneficiaries', allColumns);
 
   const exportBeneficiaries = () => {
     exportRowsToCsv(
@@ -96,7 +98,13 @@ const BeneficiariesPage: React.FC = () => {
   };
 
   const groupName = groups?.find((g) => String(g.id) === filters.group)?.name ?? `#${filters.group}`;
+  const statusLabel = STATUS_SEGMENTS.find((segment) => segment.value === filters.status)?.label;
   const chips = [
+    filters.status !== FILTER_DEFAULTS.status && {
+      key: 'status',
+      label: `Status: ${statusLabel ?? filters.status}`,
+      onRemove: () => setValue('status', FILTER_DEFAULTS.status),
+    },
     filters.group !== '' && { key: 'group', label: `Grupa: ${groupName}`, onRemove: () => setValue('group', '') },
     filters.bo !== '' && {
       key: 'bo',
@@ -120,14 +128,20 @@ const BeneficiariesPage: React.FC = () => {
 
       <FilterBar
         search={{ value: search, onChange: setSearch, placeholder: 'Szukaj po nazwisku, adresie, telefonie...' }}
-        segmented={{
-          value: filters.status,
-          options: STATUS_SEGMENTS,
-          onChange: (value) => setValue('status', value),
-        }}
+        columns={{ options: columnOptions, onToggle: toggleColumn }}
         chips={chips}
         onClearAll={clear}
       >
+        <label className="block text-sm font-medium text-slate-700">
+          Status
+          <select value={filters.status} onChange={(e) => setValue('status', e.target.value)} className={filterSelectClass}>
+            {STATUS_SEGMENTS.map((segment) => (
+              <option key={segment.value} value={segment.value}>
+                {segment.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="block text-sm font-medium text-slate-700">
           Grupa
           <select value={filters.group} onChange={(e) => setValue('group', e.target.value)} className={filterSelectClass}>

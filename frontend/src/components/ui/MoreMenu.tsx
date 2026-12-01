@@ -48,14 +48,14 @@ const MoreMenu = ({ label = 'Więcej', items }: MoreMenuProps) => {
       <button
         ref={triggerRef}
         type="button"
+        aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((value) => !value)}
-        className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+        className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-slate-700 hover:bg-slate-50"
       >
-        {label}
-        <NavIcon name="chevronDown" size={16} className={open ? 'rotate-180' : ''} />
+        <NavIcon name="more" size={20} />
       </button>
       {open && (
         <div

@@ -17,6 +17,11 @@ export interface Column<T> {
   mobileLabel?: string;
   /** Hide supporting columns from the mobile card layout. */
   hideOnMobile?: boolean;
+  /**
+   * Role on the phone card: "title" (bold, top left), "badge" (top right), "line" (muted line, no label).
+   * Without any "title" column the card falls back to labelled rows.
+   */
+  mobileRole?: 'title' | 'badge' | 'line';
   render: (row: T) => ReactNode;
 }
 
@@ -51,6 +56,11 @@ function DataTable<T>({
 }: DataTableProps<T>) {
   const lastIndex = columns.length - 1;
   const mobileColumns = columns.filter((column) => !column.hideOnMobile);
+  const compact = mobileColumns.some((column) => column.mobileRole === 'title');
+  const titleColumn = mobileColumns.find((column) => column.mobileRole === 'title');
+  const badgeColumns = mobileColumns.filter((column) => column.mobileRole === 'badge');
+  const lineColumns = mobileColumns.filter((column) => column.mobileRole === 'line');
+  const actionsColumn = mobileColumns.find((column) => column.id === 'actions');
 
   const rowProps = (row: T) =>
     onRowClick
@@ -85,7 +95,26 @@ function DataTable<T>({
               className={`rounded-lg border border-gray-200 bg-white p-4 shadow-sm ${onRowClick ? 'cursor-pointer' : ''}`}
               {...rowProps(row)}
             >
-              {mobileColumns.map((col) => {
+              {compact ? (
+                <>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 text-base font-bold leading-snug text-slate-900">{titleColumn!.render(row)}</div>
+                    <div className="flex shrink-0 flex-col items-end gap-1">{badgeColumns.map((col) => <span key={col.id}>{col.render(row)}</span>)}</div>
+                  </div>
+                  <div className="mt-2 space-y-0.5 text-sm leading-snug text-slate-600">
+                    {lineColumns.map((col) => (
+                      <div key={col.id} className="min-w-0">
+                        {col.render(row)}
+                      </div>
+                    ))}
+                  </div>
+                  {actionsColumn && (
+                    <div className="mt-3 flex justify-end border-t border-gray-100 pt-2" onClick={(event) => event.stopPropagation()}>
+                      {actionsColumn.render(row)}
+                    </div>
+                  )}
+                </>
+              ) : mobileColumns.map((col) => {
                 const isActions = col.id === 'actions';
                 const label = headerLabel(col);
 

@@ -30,10 +30,11 @@ describe('BottomNav', () => {
     }
   });
 
-  it('shows three destinations with full permissions and marks the active one', () => {
-    setPermissions(['CAN_VIEW_BENEFICIARIES', 'CAN_VIEW_PI_GROUPS', 'CAN_VIEW_EVENTS']);
+  it('shows four destinations with full permissions and marks the active one', () => {
+    setPermissions(['CAN_VIEW_VOLUNTEERS', 'CAN_VIEW_BENEFICIARIES', 'CAN_VIEW_PI_GROUPS', 'CAN_VIEW_EVENTS']);
     renderNav();
-    expect(screen.getAllByRole('link')).toHaveLength(3);
+    expect(screen.getAllByRole('link')).toHaveLength(4);
+    expect(screen.getByRole('link', { name: 'Wolontariusze' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Grupy' })).toHaveAttribute('aria-current', 'page');
   });
 

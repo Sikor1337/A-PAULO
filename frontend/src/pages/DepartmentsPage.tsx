@@ -183,7 +183,7 @@ const DepartmentsPage: React.FC = () => {
           )}
         </nav>
 
-        <div>
+        <div className="min-w-0">
           {detailQuery.isLoading ? (
             <p className="p-8 text-center text-sm font-medium text-slate-600">Ładowanie działu...</p>
           ) : detailQuery.isError ? (

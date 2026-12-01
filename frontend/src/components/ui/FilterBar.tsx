@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import type { ColumnOption } from '@/hooks/useColumnVisibility';
 
 export interface FilterChip {
   key: string;
@@ -18,6 +19,8 @@ interface FilterBarProps {
     options: { value: string; label: string }[];
     onChange: (value: string) => void;
   };
+  /** Optional "Kolumny" menu to show and hide table columns. */
+  columns?: { options: ColumnOption[]; onToggle: (id: string) => void };
   chips: FilterChip[];
   onClearAll: () => void;
   /** Optional result counter, announced politely. */
@@ -25,7 +28,7 @@ interface FilterBarProps {
 }
 
 /** Search box, segmented status, "Filtry" popover and removable chips of active filters. */
-const FilterBar = ({ search, children, segmented, chips, onClearAll, resultsLabel }: FilterBarProps) => {
+const FilterBar = ({ search, children, segmented, columns, chips, onClearAll, resultsLabel }: FilterBarProps) => {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -97,13 +100,15 @@ const FilterBar = ({ search, children, segmented, chips, onClearAll, resultsLabe
             {open && (
               <div
                 id={popoverId}
-                className="absolute right-0 z-30 mt-1 w-72 max-w-[90vw] space-y-3 rounded-lg border border-slate-200 bg-white p-4 shadow-lg"
+                className="absolute right-0 z-30 mt-1 w-72 max-w-[90vw] space-y-3 rounded-lg border border-slate-200 bg-white p-4 shadow-lg max-sm:fixed max-sm:inset-x-4 max-sm:w-auto max-sm:max-w-none"
               >
                 {children}
               </div>
             )}
           </div>
         )}
+
+        {columns && <ColumnsMenu options={columns.options} onToggle={columns.onToggle} />}
       </div>
 
       {(chips.length > 0 || resultsLabel) && (
@@ -134,6 +139,69 @@ const FilterBar = ({ search, children, segmented, chips, onClearAll, resultsLabe
               {resultsLabel}
             </span>
           )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+/** "Kolumny" popover with one checkbox per column; locked columns stay visible. */
+const ColumnsMenu = ({ options, onToggle }: { options: ColumnOption[]; onToggle: (id: string) => void }) => {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    const onPointerDown = (event: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onPointerDown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-expanded={open}
+        aria-controls={open ? popoverId : undefined}
+        onClick={() => setOpen((value) => !value)}
+        className="min-h-10 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+      >
+        Kolumny
+      </button>
+      {open && (
+        <div
+          id={popoverId}
+          role="group"
+          aria-label="Widoczne kolumny"
+          className="absolute right-0 z-30 mt-1 w-56 max-w-[90vw] space-y-1 rounded-lg border border-slate-200 bg-white p-3 shadow-lg max-sm:fixed max-sm:inset-x-4 max-sm:w-auto max-sm:max-w-none"
+        >
+          {options.map((option) => (
+            <label key={option.id} className="flex min-h-9 items-center gap-2 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                checked={option.visible}
+                disabled={option.locked}
+                onChange={() => onToggle(option.id)}
+                className="h-4 w-4"
+              />
+              {option.label}
+            </label>
+          ))}
         </div>
       )}
     </div>

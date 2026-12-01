@@ -1,32 +1,91 @@
-"""Shared pytest fixtures for backend tests."""
+"""Shared pytest fixtures for backend tests.
+
+Safety: DB-backed tests write to PostgreSQL, so they must never run against the
+production schema of a shared database. The target is `TEST_DATABASE_URL`; without
+it, `DATABASE_URL` is accepted when it points at a local host, or when it is a
+shared database and `TEST_SCHEMA` names a schema of its own: the tests then run
+with `search_path` pinned to that schema (no fallback to `public`), which is
+refused if it is `public` or `PRODUCTION_SCHEMA`. Otherwise DB-backed tests are
+skipped. Each test runs in a transaction that is rolled back, so nothing is left
+behind. Prepare a test schema once:
+`alembic -x db_schema=<TEST_SCHEMA> upgrade head`.
+"""
 
 import os
+import re
 from collections.abc import Generator
 from datetime import datetime
 
 import pytest
+from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event
-from sqlalchemy.engine import Engine
-from sqlalchemy.orm import Session, sessionmaker
-from sqlalchemy.pool import StaticPool
+from sqlalchemy import create_engine
+from sqlalchemy.engine import Engine, make_url
+from sqlalchemy.orm import Session
 
-os.environ["DATABASE_URL"] = "sqlite+pysqlite:///:memory:"
-os.environ["SECRET_KEY"] = "test-secret-key"
-os.environ["ALGORITHM"] = "HS256"
+load_dotenv()
 
+_LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "postgres"}
+
+# Placeholder for runs without a safe database: `Settings` needs a URL to import,
+# and engines connect lazily, so tests that need no database never touch it.
+_UNIT_ONLY_DATABASE_URL = "postgresql+psycopg2://unit:unit@localhost:5432/unit_only"
+
+
+def _test_schema() -> str | None:
+    """The schema the tests are confined to, when `TEST_SCHEMA` is set and is not
+    the production one (`PRODUCTION_SCHEMA`, default `public`)."""
+    schema = (os.environ.get("TEST_SCHEMA") or "").strip()
+    if not schema:
+        return None
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", schema):
+        raise RuntimeError(f"TEST_SCHEMA is not a valid schema name: {schema!r}")
+    production = (os.environ.get("PRODUCTION_SCHEMA") or "public").strip()
+    if schema.lower() in {"public", production.lower()}:
+        raise RuntimeError(
+            f"TEST_SCHEMA={schema!r} is the production schema; tests need their own"
+        )
+    return schema
+
+
+def _resolve_test_database() -> tuple[str, str | None, bool]:
+    """Pick the test database and schema and say whether they are safe."""
+    schema = _test_schema()
+    explicit = os.environ.get("TEST_DATABASE_URL")
+    if explicit:
+        return explicit, schema, True
+    url = os.environ.get("DATABASE_URL")
+    if url and make_url(url).host in _LOCAL_HOSTS:
+        return url, schema, True
+    if url and schema:
+        return url, schema, True
+    return _UNIT_ONLY_DATABASE_URL, None, False
+
+
+# Settings read the environment at import time, so this must precede `app.*`.
+_DATABASE_URL, _TEST_SCHEMA, _DATABASE_IS_SAFE = _resolve_test_database()
+os.environ["DATABASE_URL"] = _DATABASE_URL
+if _TEST_SCHEMA:
+    os.environ["DATABASE_SCHEMA"] = _TEST_SCHEMA
+os.environ.setdefault("SECRET_KEY", "test-secret-key")
+os.environ.setdefault("ALGORITHM", "HS256")
+
+from app.core.config import get_settings  # noqa: E402
 from app.core.dependencies import get_db  # noqa: E402
 from app.core.errors import register_error_handlers  # noqa: E402
-from app.infrastructure.sql.base import Base  # noqa: E402
 from app.infrastructure.sql import models_registry  # noqa: F401, E402
 from app.modules.attachments.api import router as attachments_router  # noqa: E402
-from app.modules.bug_reports.api.bug_reports import router as bug_reports_router  # noqa: E402
+from app.modules.bug_reports.api.bug_reports import (  # noqa: E402
+    router as bug_reports_router,
+)
 from app.modules.calendar.api import router as calendar_router  # noqa: E402
 from app.modules.core_data.api.users import router as users_router  # noqa: E402
 from app.modules.core_data.models import User  # noqa: E402
 from app.modules.departments.api import router as departments_router  # noqa: E402
-from app.modules.pi.api.beneficiaries import router as beneficiaries_router  # noqa: E402
+from app.modules.pi.api.beneficiaries import (  # noqa: E402
+    router as beneficiaries_router,
+)
 from app.modules.pi.api.functions import router as functions_router  # noqa: E402
 from app.modules.pi.api.groups import router as groups_router  # noqa: E402
 from app.modules.pi.api.imports import router as imports_router  # noqa: E402
@@ -51,34 +110,43 @@ from scripts.seed_required_data import (  # noqa: E402
 
 @pytest.fixture
 def db_engine() -> Generator[Engine, None, None]:
-    engine = create_engine(
-        "sqlite+pysqlite:///:memory:",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
-
-    @event.listens_for(engine, "connect")
-    def _enable_foreign_keys(dbapi_connection, connection_record):
-        cursor = dbapi_connection.cursor()
-        cursor.execute("PRAGMA foreign_keys=ON")
-        cursor.close()
-
-    Base.metadata.create_all(engine)
+    """Engine for the test database. The schema is owned by Alembic migrations,
+    not by tests: this fixture never creates or drops tables."""
+    if not _DATABASE_IS_SAFE:
+        pytest.skip(
+            "No disposable database: set TEST_DATABASE_URL, a local DATABASE_URL "
+            "or TEST_SCHEMA"
+        )
+    engine = create_engine(get_settings().database_url, pool_pre_ping=True)
     try:
         yield engine
     finally:
-        Base.metadata.drop_all(engine)
         engine.dispose()
 
 
 @pytest.fixture
 def db_session(db_engine: Engine) -> Generator[Session, None, None]:
-    session_factory = sessionmaker(bind=db_engine, expire_on_commit=False)
-    session = session_factory()
+    """Session whose commits only release a savepoint; the outer transaction is
+    rolled back at the end, so tests leave the database untouched."""
+    connection = db_engine.connect()
+    outer = connection.begin()
+    # Only the test schema, no fallback to `public`; local to the outer
+    # transaction, so it also holds through a transaction-mode pooler.
+    schema_sql = db_engine.dialect.identifier_preparer.quote(
+        get_settings().database_schema
+    )
+    connection.exec_driver_sql(f"SET LOCAL search_path TO {schema_sql}")
+    session = Session(
+        bind=connection,
+        expire_on_commit=False,
+        join_transaction_mode="create_savepoint",
+    )
     try:
         yield session
     finally:
         session.close()
+        outer.rollback()
+        connection.close()
 
 
 @pytest.fixture

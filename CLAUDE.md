@@ -9,7 +9,7 @@ i wolontariusze organizacji pomocowej). Monorepo: `backend/` (FastAPI, PostgreSQ
 Backend (`cd backend`, PowerShell): Python zawsze jako `..\.venv\Scripts\python.exe -m <narzędzie>`
 (venv leży w `.venv` w katalogu głównym repo, nie w `backend/`).
 
-- Testy: `pytest -q` (SQLite in-memory, ustawiane w `conftest.py`)
+- Testy: `pytest -q` — PostgreSQL ze `DATABASE_URL`/`TEST_DATABASE_URL`; na wspólnej bazie ustaw `TEST_SCHEMA` (własny schemat, nie `public`/`PRODUCTION_SCHEMA`; przygotuj raz: `alembic -x db_schema=<TEST_SCHEMA> upgrade head`). Każdy test działa w transakcji cofanej na końcu; bez bezpiecznej bazy testy DB są pomijane
 - Migracje: `alembic upgrade head`, `alembic revision --autogenerate -m "..."`
 - Seed: `scripts.seed_required_data` (wymagane), `scripts.seed_sample_data` (przykładowe)
 - `ruff` i `mypy` są skonfigurowane w `pyproject.toml`, ale **nie ma ich w `requirements.txt`**

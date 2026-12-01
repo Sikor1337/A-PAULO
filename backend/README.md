@@ -38,6 +38,10 @@ Utwórz plik `.env` w folderze głównym projektu (lub `backend/`):
 # Database
 DATABASE_URL=postgresql://postgres:haslo@localhost:5432/apaulo_db
 
+# Testy na wspólnej bazie: własny schemat (nie public / produkcyjny). Przygotuj raz:
+# alembic -x db_schema=<TEST_SCHEMA> upgrade head
+TEST_SCHEMA=test
+
 # Security
 SECRET_KEY=your-super-secret-key-here-at-least-32-chars
 ALGORITHM=HS256
