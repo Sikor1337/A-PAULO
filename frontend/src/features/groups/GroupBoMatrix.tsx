@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useBOCardAttachmentActions, useBOCardAttachments } from '@/hooks/useAttachments';
 import {
   attachmentService,
@@ -348,15 +347,6 @@ const GroupBoMatrix = ({
 
   return (
     <div className="flex-1 overflow-auto px-4 pb-4 pt-3 sm:px-6">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-slate-600">Karty BO: {groupDetail?.name ?? 'Grupa'}</p>
-        <Link to={`/bo-cards?group=${groupId}`} className="text-sm font-semibold text-indigo-700 underline">
-          Otwórz archiwum kart BO tej grupy
-        </Link>
-      </div>
-      <p className="mb-3 text-xs text-slate-600">
-        Kliknij pole miesiąca: ✓ oznacza dodaną kartę, + brak karty. Możesz dodać zdjęcie z aparatu albo plik.
-      </p>
       {boEligibleRows.length === 0 ? (
         <div className="text-center py-16 text-gray-300">
           <div className="text-5xl mb-4">💳</div>

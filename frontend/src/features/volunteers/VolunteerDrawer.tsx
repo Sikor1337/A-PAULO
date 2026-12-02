@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import InlineEditableName from '@/components/ui/InlineEditableName';
 import Avatar from '@/components/ui/Avatar';
 import DetailFieldList from '@/components/ui/DetailFieldList';
 import Drawer from '@/components/ui/Drawer';
@@ -14,21 +16,40 @@ interface Props {
   onClose: () => void;
   /** When provided, an "Edytuj" button is rendered. */
   onEdit?: (volunteer: Volunteer) => void;
+  /** When provided, the name can be changed in place with a double click. */
+  onRename?: (name: string) => Promise<unknown>;
 }
 
 const VolunteerPhoto = ({ volunteer }: { volunteer: Volunteer }) => {
   const { url } = useVolunteerPhoto(volunteer);
   return (
-    <div className="mb-4">
-      <Avatar name={volunteer.full_name} src={url} size="lg" />
-    </div>
+      <div className="mb-4">
+        <Avatar name={volunteer.full_name} src={url} size="lg" />
+      </div>
   );
 };
 
 /** Volunteer details drawer. Shared by VolunteersPage and GroupsPage. */
-const VolunteerDrawer = ({ volunteer, onClose, onEdit }: Props) => (
+const VolunteerDrawer = ({ volunteer, onClose, onEdit, onRename }: Props) => {
+  // The parent may hold a stale copy of the volunteer, so keep the saved name locally.
+  const [renamed, setRenamed] = useState<string | null>(null);
+  const name = renamed ?? volunteer.full_name;
+  return (
   <Drawer
-    title={volunteer.full_name}
+    title={name}
+    titleContent={
+      onRename && (
+        <InlineEditableName
+          text={name}
+          canEdit
+          label="Imię i nazwisko"
+          onSave={async (value) => {
+            await onRename(value);
+            setRenamed(value);
+          }}
+        />
+      )
+    }
     onClose={onClose}
     meta={
       <>
@@ -70,6 +91,7 @@ const VolunteerDrawer = ({ volunteer, onClose, onEdit }: Props) => (
       )
     }
   />
-);
+  );
+};
 
 export default VolunteerDrawer;

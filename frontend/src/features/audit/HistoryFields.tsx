@@ -8,6 +8,7 @@ const formatDateTime = (iso: string) =>
   new Date(iso).toLocaleString('pl-PL', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 const metaLine = (version: HistoryVersion) => {
+  if (version.snapshot) return '';
   if (version.at === null) return 'Przed pierwszą zmianą';
   const parts = [`${version.replaced ? 'Zastąpiona ' : ''}${formatDateTime(version.at)}`];
   if (version.author) parts.push(version.author);

@@ -3,8 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import PageHeader from '@/components/layout/PageHeader';
 import PageShell from '@/components/layout/PageShell';
 import { useGroups, useGroupDetail } from '@/hooks/useGroups';
-import { useVolunteers } from '@/hooks/useVolunteers';
-import { useBeneficiaries } from '@/hooks/useBeneficiaries';
+import { useRenameVolunteer, useVolunteers } from '@/hooks/useVolunteers';
+import { useBeneficiaries, useRenameBeneficiary } from '@/hooks/useBeneficiaries';
 import { useHasPermission } from '@/hooks/usePermissions';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import VolunteerDrawer from '@/features/volunteers/VolunteerDrawer';
@@ -12,16 +12,17 @@ import VolunteerFormPanel from '@/features/volunteers/VolunteerFormPanel';
 import BeneficiaryDrawer from '@/features/beneficiaries/BeneficiaryDrawer';
 import BeneficiaryFormPanel from '@/features/beneficiaries/BeneficiaryFormPanel';
 import GroupColorDot from '@/components/ui/GroupColorDot';
+import InlineEditableName from '@/components/ui/InlineEditableName';
+import GroupColorPicker from '@/components/ui/GroupColorPicker';
 import RowActionsMenu from '@/components/ui/RowActionsMenu';
 import { appDialog } from '@/lib/appDialog';
-import { GROUP_COLOR_PALETTE } from '@/lib/groupColors';
-import { buildRowsFromDetail, emptyVolunteer } from '@/features/groups/groupFormTypes';
+import { buildRowsFromDetail, emptyVolunteer, rowsToAssignments } from '@/features/groups/groupFormTypes';
 import type { BeneficiaryRow, VolunteerEntry } from '@/features/groups/groupFormTypes';
 import GroupAssignments from '@/features/groups/GroupAssignments';
 import GroupBoMatrix from '@/features/groups/GroupBoMatrix';
 import GroupEditBar from '@/features/groups/GroupEditBar';
 import GroupList from '@/features/groups/GroupList';
-import type { Volunteer, Beneficiary, AssignmentInput } from '@/types';
+import type { Volunteer, Beneficiary } from '@/types';
 
 type GroupTab = 'assignments' | 'bo';
 
@@ -51,6 +52,8 @@ const GroupsPage: React.FC = () => {
   const [formColor, setFormColor] = useState('');
 
   const { groups, saveGroup, deleteGroup } = useGroups();
+  const renameVolunteer = useRenameVolunteer();
+  const renameBeneficiary = useRenameBeneficiary();
   const { data: volunteers, save: saveVolunteer } = useVolunteers({
     onSaved: () => {
       setEditingVolunteer(null);
@@ -164,21 +167,11 @@ const GroupsPage: React.FC = () => {
 
   const handleFormSubmit = (e: React.BaseSyntheticEvent) => {
     e.preventDefault();
-    const assignments: AssignmentInput[] = benRows
-      .filter((row) => row.beneficiaryId !== '')
-      .map((row) => {
-        const vols = row.volunteers
-          .filter((v) => v.volunteerId !== '')
-          .map((v) => ({ id: v.volunteerId as number, volunteer_info: v.volunteerInfo }));
-        const mainVol = row.volunteers.find((v) => v.isMain && v.volunteerId !== '');
-        const infoChanged = row.originalCurrentInfo !== null && row.currentInfo !== row.originalCurrentInfo;
-        return {
-          beneficiary: row.beneficiaryId as number,
-          volunteers: vols,
-          main_volunteer: mainVol ? (mainVol.volunteerId as number) : null,
-          ...(infoChanged ? { current_info: row.currentInfo } : {}),
-        };
-      });
+    if (!formName.trim()) {
+      void appDialog.error('Podaj nazwę grupy (kliknij dwukrotnie tytuł).');
+      return;
+    }
+    const assignments = rowsToAssignments(benRows);
     saveGroup.mutate(
       { id: selectedGroupId, data: { name: formName, leader: formLeader || null, color: formColor || null, assignments } },
       {
@@ -191,6 +184,46 @@ const GroupsPage: React.FC = () => {
         },
       },
     );
+  };
+
+  /** Saves the loaded group with one change applied, from the read-only view. */
+  const saveInlineGroup = (
+    overrides: { name?: string; color?: string | null },
+    patchRow?: (row: BeneficiaryRow) => BeneficiaryRow,
+  ) => {
+    if (!groupDetail || selectedGroupId === null) return Promise.resolve();
+    const rows = buildRowsFromDetail(groupDetail).map((row) => (patchRow ? patchRow(row) : row));
+    return saveGroup.mutateAsync({
+      id: selectedGroupId,
+      data: {
+        name: overrides.name ?? groupDetail.name,
+        leader: groupDetail.leader || null,
+        color: overrides.color !== undefined ? overrides.color : (groupDetail.color ?? null),
+        assignments: rowsToAssignments(rows),
+      },
+    });
+  };
+
+  /** Saves a single free-text field from the read-only view (double-click editing). */
+  const saveInlineInfo = (beneficiaryId: number, volunteerId: number | null, value: string) =>
+    saveInlineGroup({}, (row) => {
+      if (row.beneficiaryId !== beneficiaryId) return row;
+      if (volunteerId === null) return { ...row, currentInfo: value };
+      return {
+        ...row,
+        volunteers: row.volunteers.map((v) => (v.volunteerId === volunteerId ? { ...v, volunteerInfo: value } : v)),
+      };
+    });
+
+  const saveInlineName = (name: string) => saveInlineGroup({ name });
+
+  const saveInlineColor = (color: string) => saveInlineGroup({ color: color || null });
+
+  /** In edit mode the name is only staged in the form; Save persists it. */
+  const saveFormName = (name: string) => {
+    setFormName(name);
+    setFormDirty(true);
+    return Promise.resolve();
   };
 
   const addVolunteer = (benId: string) => {
@@ -287,6 +320,9 @@ const GroupsPage: React.FC = () => {
     updateCurrentInfo,
     updateVolunteer,
     toggleMain,
+    onInlineSave: saveInlineInfo,
+    canEditCurrentInfo: canManageGroups && canManageBeneficiaries,
+    canEditVolunteerInfo: canManageGroups,
   };
 
   const labelClass = 'mb-1.5 ml-1 block text-xs font-semibold uppercase text-slate-600';
@@ -327,10 +363,29 @@ const GroupsPage: React.FC = () => {
                 Wszystkie grupy
               </button>
               <h2 className="flex min-w-0 items-center gap-2 text-lg font-semibold text-slate-900">
-                <GroupColorDot color={headerColor} />
-                <span className="truncate">{isNewGroup ? 'Nowa grupa' : (groupDetail?.name ?? '')}</span>
+                {showForm ? (
+                  <GroupColorPicker
+                    value={formColor}
+                    onChange={(color) => {
+                      setFormColor(color);
+                      setFormDirty(true);
+                    }}
+                  />
+                ) : canManageGroups && groupDetail ? (
+                  <GroupColorPicker value={groupDetail.color ?? ''} openOn="doubleClick" onChange={(color) => void saveInlineColor(color)} />
+                ) : (
+                  <GroupColorDot color={headerColor} />
+                )}
+                <InlineEditableName
+                  key={isNewGroup ? 'new' : selectedGroupId}
+                  text={showForm ? formName : (groupDetail?.name ?? '')}
+                  placeholder="Nowa grupa"
+                  canEdit={canManageGroups && (showForm || Boolean(groupDetail))}
+                  onSave={showForm ? saveFormName : saveInlineName}
+                  label="Nazwa grupy"
+                />
               </h2>
-              {!isNewGroup && groupDetail && (
+              {!showForm && groupDetail && (
                 <p className="text-sm text-slate-600">Przewodnik: {groupDetail.leader_name || '—'}</p>
               )}
             </div>
@@ -367,7 +422,6 @@ const GroupsPage: React.FC = () => {
                     { key: 'edit', label: 'Edytuj grupę', hidden: !canManageGroups, onSelect: enterEditMode },
                     { key: 'delete', label: 'Usuń grupę', tone: 'danger', hidden: !canManageGroups, disabled: deleteGroup.isPending, onSelect: handleDeleteGroup },
                   ]}
-                  history={{ path: `v1/groups/${selectedGroupId}/audit`, entityName: `Grupa: ${groupDetail?.name ?? ''}` }}
                   label="Więcej o grupie"
                   triggerClassName="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
                 />
@@ -375,85 +429,37 @@ const GroupsPage: React.FC = () => {
             </div>
           </div>
 
-          {showForm && (
-            <div className="px-4 pt-3 sm:px-6">
-              <GroupEditBar
-                isEditing={isEditing}
-                isNew={isNewGroup}
-                isDirty={formDirty}
-                isPending={saveGroup.isPending}
-                canManage={canManageGroups}
-                onCancel={cancelEdit}
-              />
-            </div>
-          )}
-
           {showForm ? (
-            <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-              <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6">
-                <div>
-                  <label className={labelClass}>Nazwa Grupy</label>
-                  <input
-                    value={formName}
-                    onChange={(e) => setFormName(e.target.value)}
-                    required
-                    placeholder="np. GRUPA A"
-                    className="h-10 w-full rounded-lg border border-slate-300 px-4 text-sm font-semibold outline-none focus:border-indigo-500"
-                  />
+            <>
+              <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+                <div className="mb-6 max-w-md">
+                  <div>
+                    <label className={labelClass}>Przewodnik</label>
+                    <select
+                      value={formLeader}
+                      onChange={(e) => setFormLeader(Number(e.target.value))}
+                      className="h-10 w-full rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold outline-none focus:border-indigo-500"
+                    >
+                      <option value="">— Wybierz —</option>
+                      {volunteers?.map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.full_name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
-                <div>
-                  <label className={labelClass}>Przewodnik</label>
-                  <select
-                    value={formLeader}
-                    onChange={(e) => setFormLeader(Number(e.target.value))}
-                    className="h-10 w-full rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold outline-none focus:border-indigo-500"
-                  >
-                    <option value="">— Wybierz —</option>
-                    {volunteers?.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.full_name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+
+                <GroupAssignments {...assignmentsProps} />
               </div>
-
-              <div className="mb-6">
-                <p className={labelClass}>Kolor grupy</p>
-                <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Kolor grupy">
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={formColor === ''}
-                    onClick={() => {
-                      setFormColor('');
-                      setFormDirty(true);
-                    }}
-                    className={`h-8 rounded-full border px-3 text-xs font-semibold ${formColor === '' ? 'border-indigo-500 text-indigo-700' : 'border-slate-300 text-slate-600'}`}
-                  >
-                    Brak
-                  </button>
-                  {GROUP_COLOR_PALETTE.map((color) => (
-                    <button
-                      key={color}
-                      type="button"
-                      role="radio"
-                      aria-checked={formColor === color}
-                      aria-label={`Kolor ${color}`}
-                      onClick={() => {
-                        setFormColor(color);
-                        setFormDirty(true);
-                      }}
-                      className={`h-8 w-8 rounded-full border-2 ${formColor === color ? 'border-gray-900 ring-2 ring-gray-400 ring-offset-1' : 'border-white'}`}
-                      style={{ backgroundColor: color }}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <GroupAssignments {...assignmentsProps} />
-
-            </div>
+                <GroupEditBar
+                  isNew={isNewGroup}
+                  isDirty={formDirty}
+                  isPending={saveGroup.isPending}
+                  canManage={canManageGroups}
+                  onCancel={cancelEdit}
+                />
+            </>
           ) : activeTab === 'bo' && selectedGroupId !== null ? (
             <GroupBoMatrix
               groupId={selectedGroupId}
@@ -476,6 +482,7 @@ const GroupsPage: React.FC = () => {
           beneficiary={detailBeneficiary}
           onClose={() => setDetailBeneficiary(null)}
           onEdit={canManageBeneficiaries ? setEditingBeneficiary : undefined}
+          onRename={canManageBeneficiaries ? (fullName) => renameBeneficiary.mutateAsync({ id: detailBeneficiary.id, fullName }) : undefined}
         />
       )}
       {detailVolunteer && !editingVolunteer && (
@@ -483,6 +490,7 @@ const GroupsPage: React.FC = () => {
           volunteer={detailVolunteer}
           onClose={() => setDetailVolunteer(null)}
           onEdit={canManageVolunteers ? setEditingVolunteer : undefined}
+          onRename={canManageVolunteers ? (fullName) => renameVolunteer.mutateAsync({ id: detailVolunteer.id, fullName }) : undefined}
         />
       )}
       {canManageBeneficiaries && editingBeneficiary && (

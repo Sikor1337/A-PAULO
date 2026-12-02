@@ -1,5 +1,7 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCrudResource } from './useCrudResource';
+import { appDialog } from '@/lib/appDialog';
+import { parseApiError } from '@/lib/errors';
 import { beneficiaryService } from '@/services/beneficiaryService';
 import type { Beneficiary, BeneficiaryInput, BeneficiaryPageParams } from '@/types';
 
@@ -32,5 +34,19 @@ export function useBeneficiaryCount() {
   return useQuery({
     queryKey: ['beneficiaries', 'page', 'count'],
     queryFn: async () => (await beneficiaryService.getPage({ skip: 0, limit: 1 })).total,
+  });
+}
+
+/** Renames a beneficiary without closing any open details view (unlike `useBeneficiaries().save`). */
+export function useRenameBeneficiary() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, fullName }: { id: number; fullName: string }) =>
+      beneficiaryService.update(id, { full_name: fullName }),
+    onSuccess: () =>
+      ['beneficiaries', 'groups', 'group-detail', 'volunteers', 'audit-history'].forEach((key) =>
+        queryClient.invalidateQueries({ queryKey: [key] }),
+      ),
+    onError: (error) => appDialog.error(parseApiError(error)),
   });
 }

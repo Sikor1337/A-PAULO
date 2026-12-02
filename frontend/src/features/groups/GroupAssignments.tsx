@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import ExpandableText from '@/components/ui/ExpandableText';
+import InlineEditableText from '@/components/ui/InlineEditableText';
 import HistoryButton from '@/features/audit/HistoryButton';
 import { GROUP_TABLE_HEADERS } from '@/features/groups/groupTableColumns';
 import {
@@ -31,6 +31,10 @@ interface GroupAssignmentsProps {
   updateCurrentInfo: (benId: string, value: string) => void;
   updateVolunteer: (benId: string, volId: string, patch: Partial<VolunteerEntry>) => void;
   toggleMain: (benId: string, volId: string) => void;
+  /** Saves one free-text field from the read-only view (volunteerId null = beneficiary's current info). */
+  onInlineSave: (beneficiaryId: number, volunteerId: number | null, value: string) => Promise<unknown>;
+  canEditCurrentInfo: boolean;
+  canEditVolunteerInfo: boolean;
 }
 
 /** Beneficiary/volunteer assignments of a group: read-only preview or editable table. */
@@ -51,9 +55,45 @@ const GroupAssignments = ({
   updateCurrentInfo,
   updateVolunteer,
   toggleMain,
+  onInlineSave,
+  canEditCurrentInfo,
+  canEditVolunteerInfo,
 }: GroupAssignmentsProps) => {
   const [showBeneficiaryPicker, setShowBeneficiaryPicker] = useState(false);
   const [beneficiaryPickerSearch, setBeneficiaryPickerSearch] = useState('');
+
+  const renderCurrentInfo = (b: GroupBeneficiary) => (
+    <>
+      <InlineEditableText
+        text={b.current_info ?? ''}
+        canEdit={canEditCurrentInfo && b.current_info !== null}
+        onSave={(value) => onInlineSave(b.id, null, value)}
+        label={`Bieżące informacje: ${b.full_name}`}
+      />
+      <HistoryButton
+        infoHistoryPath={beneficiaryHistoryPath(b.id)}
+        currentValues={{ current_info: b.current_info }}
+        entityName={b.full_name}
+      />
+    </>
+  );
+
+  const renderVolunteerInfo = (b: GroupBeneficiary, v: AssignmentVolunteer, emptyLabel: string) => (
+    <>
+      <InlineEditableText
+        text={v.volunteer_info ?? ''}
+        canEdit={canEditVolunteerInfo}
+        onSave={(value) => onInlineSave(b.id, v.id, value)}
+        label={`Informacje o wolontariuszu: ${v.full_name}`}
+        emptyLabel={emptyLabel}
+      />
+      <HistoryButton
+        infoHistoryPath={assignmentHistoryPath(b.id, v.id)}
+        currentValues={{ volunteer_info: v.volunteer_info }}
+        entityName={`${b.full_name} / ${v.full_name}`}
+      />
+    </>
+  );
 
   if (!isEditing) {
     if (!groupDetail) return null;
@@ -76,8 +116,7 @@ const GroupAssignments = ({
                   </button>
                   <p className="mb-1 text-xs font-bold uppercase text-slate-600">{GROUP_TABLE_HEADERS[1]}</p>
                   <div className="mb-3 flex items-start justify-between gap-2 text-sm text-gray-600">
-                    <ExpandableText text={b.current_info ?? ''} />
-                    <HistoryButton infoHistoryPath={beneficiaryHistoryPath(b.id)} entityName={b.full_name} />
+                    {renderCurrentInfo(b)}
                   </div>
 
                   {b.volunteers.length === 0 ? (
@@ -95,11 +134,9 @@ const GroupAssignments = ({
                             {v.full_name}
                           </button>
                           <p className="mt-2 text-xs font-bold uppercase text-slate-600">{GROUP_TABLE_HEADERS[3]}</p>
-                          <div className="text-sm text-gray-600"><ExpandableText text={v.volunteer_info ?? ''} emptyLabel="-" /></div>
-                          <HistoryButton
-                            infoHistoryPath={assignmentHistoryPath(b.id, v.id)}
-                            entityName={`${b.full_name} / ${v.full_name}`}
-                          />
+                          <div className="flex items-start justify-between gap-2 text-sm text-gray-600">
+                            {renderVolunteerInfo(b, v, '-')}
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -142,8 +179,7 @@ const GroupAssignments = ({
                         </td>
                         <td className="px-4 py-2.5 border-r border-gray-100 text-gray-600">
                           <div className="flex items-start justify-between gap-2">
-                            <ExpandableText text={b.current_info ?? ''} />
-                            <HistoryButton infoHistoryPath={beneficiaryHistoryPath(b.id)} entityName={b.full_name} />
+                            {renderCurrentInfo(b)}
                           </div>
                         </td>
                         <td className="px-4 py-2.5 border-r border-gray-100 text-slate-600 italic">—</td>
@@ -166,8 +202,7 @@ const GroupAssignments = ({
                       {vi === 0 && (
                         <td rowSpan={vols.length} className="px-4 py-2.5 border-r border-gray-200 align-middle text-gray-600">
                           <div className="flex items-start justify-between gap-2">
-                            <ExpandableText text={b.current_info ?? ''} />
-                            <HistoryButton infoHistoryPath={beneficiaryHistoryPath(b.id)} entityName={b.full_name} />
+                            {renderCurrentInfo(b)}
                           </div>
                         </td>
                       )}
@@ -183,11 +218,7 @@ const GroupAssignments = ({
                       </td>
                       <td className="px-4 py-2.5 text-gray-600">
                         <div className="flex items-start justify-between gap-2">
-                          <ExpandableText text={v.volunteer_info ?? ''} />
-                          <HistoryButton
-                            infoHistoryPath={assignmentHistoryPath(b.id, v.id)}
-                            entityName={`${b.full_name} / ${v.full_name}`}
-                          />
+                          {renderVolunteerInfo(b, v, '—')}
                         </div>
                       </td>
                     </tr>
@@ -239,12 +270,12 @@ const GroupAssignments = ({
 
                       <label className="mb-3 block">
                         <span className="mb-1 block text-xs font-bold uppercase text-slate-600">{GROUP_TABLE_HEADERS[1]}</span>
-                        <input
-                          type="text"
+                        <textarea
+                          rows={3}
                           value={benRow.currentInfo}
                           disabled={benRow.originalCurrentInfo === null}
                           onChange={(e) => updateCurrentInfo(benRow.localId, e.target.value)}
-                          className="min-h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-600 outline-none focus:border-indigo-300 disabled:bg-gray-100"
+                          className="w-full rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-600 outline-none focus:border-indigo-300 disabled:bg-gray-100 resize-y [overflow-wrap:anywhere]"
                         />
                       </label>
 
@@ -292,12 +323,12 @@ const GroupAssignments = ({
                                 &times;
                               </button>
                             </div>
-                            <input
-                              type="text"
+                            <textarea
                               placeholder={`${GROUP_TABLE_HEADERS[3]}...`}
+                              rows={3}
                               value={vol.volunteerInfo}
                               onChange={(e) => updateVolunteer(benRow.localId, vol.localId, { volunteerInfo: e.target.value })}
-                              className="mt-2 min-h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-600 outline-none placeholder:text-gray-300 focus:border-indigo-300"
+                              className="mt-2 w-full rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-600 outline-none placeholder:text-gray-300 focus:border-indigo-300 resize-y [overflow-wrap:anywhere]"
                             />
                           </div>
                         ))}
@@ -370,14 +401,14 @@ const GroupAssignments = ({
                         )}
                         {vi === 0 && (
                           <td rowSpan={vols.length + 1} className="px-2 py-1.5 border-r border-gray-200 align-top">
-                            <input
-                              type="text"
+                            <textarea
                               aria-label={`${GROUP_TABLE_HEADERS[1]} ${benRow.beneficiaryId}`}
                               placeholder={benRow.originalCurrentInfo === null ? 'Brak dostępu' : `${GROUP_TABLE_HEADERS[1]}...`}
+                              rows={3}
                               value={benRow.currentInfo}
                               disabled={benRow.originalCurrentInfo === null}
                               onChange={(e) => updateCurrentInfo(benRow.localId, e.target.value)}
-                              className="w-full h-8 bg-transparent border-0 outline-none text-sm text-gray-600 placeholder-gray-300 hover:bg-white focus:bg-white rounded px-2 focus:border focus:border-indigo-300 disabled:bg-gray-100"
+                              className="w-full bg-transparent border border-transparent outline-none text-sm text-gray-600 placeholder-gray-300 hover:bg-white focus:bg-white rounded px-2 focus:border focus:border-indigo-300 disabled:bg-gray-100 resize-y [overflow-wrap:anywhere]"
                             />
                           </td>
                         )}
@@ -420,12 +451,12 @@ const GroupAssignments = ({
                           </div>
                         </td>
                         <td className="px-2 py-1.5 border-r border-gray-100">
-                          <input
-                            type="text"
+                          <textarea
                             placeholder={`${GROUP_TABLE_HEADERS[3]}...`}
+                            rows={3}
                             value={vol.volunteerInfo}
                             onChange={(e) => updateVolunteer(benRow.localId, vol.localId, { volunteerInfo: e.target.value })}
-                            className="w-full h-8 bg-transparent border-0 outline-none text-sm text-gray-600 placeholder-gray-300 hover:bg-white focus:bg-white rounded px-2 focus:border focus:border-indigo-300"
+                            className="w-full bg-transparent border border-transparent outline-none text-sm text-gray-600 placeholder-gray-300 hover:bg-white focus:bg-white rounded px-2 focus:border focus:border-indigo-300 resize-y [overflow-wrap:anywhere]"
                           />
                         </td>
                         <td className="px-2 py-1.5 text-center">

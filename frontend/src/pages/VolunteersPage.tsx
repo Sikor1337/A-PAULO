@@ -3,7 +3,7 @@ import PageHeader, { PageActions } from '@/components/layout/PageHeader';
 import PageShell from '@/components/layout/PageShell';
 import DataTable from '@/components/ui/DataTable';
 import FilterBar from '@/components/ui/FilterBar';
-import { useVolunteers } from '@/hooks/useVolunteers';
+import { useRenameVolunteer, useVolunteers } from '@/hooks/useVolunteers';
 import { useGroupList } from '@/hooks/useGroups';
 import { useColumnVisibility } from '@/hooks/useColumnVisibility';
 import { useTableControls } from '@/hooks/useTableControls';
@@ -37,6 +37,7 @@ const VolunteersPage: React.FC = () => {
     setEditing(null);
     setIsAdding(false);
   };
+  const renameVolunteer = useRenameVolunteer();
   const { data, isLoading, save, remove } = useVolunteers({ onSaved: closeForm });
   const { data: groups } = useGroupList();
   const details = data?.find((v) => v.id === detailsId) ?? null;
@@ -145,6 +146,7 @@ const VolunteersPage: React.FC = () => {
           volunteer={details}
           onClose={() => setDetailsId(null)}
           onEdit={canManage ? setEditing : undefined}
+          onRename={canManage ? (fullName) => renameVolunteer.mutateAsync({ id: details.id, fullName }) : undefined}
         />
       )}
 

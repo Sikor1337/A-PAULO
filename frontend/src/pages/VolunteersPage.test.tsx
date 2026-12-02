@@ -10,6 +10,7 @@ const volunteers = [
 
 vi.mock('@/components/layout/PageShell', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/hooks/useVolunteers', () => ({
+  useRenameVolunteer: () => ({ mutateAsync: vi.fn() }),
   useVolunteers: () => ({ data: volunteers, isLoading: false, save: { mutate: vi.fn(), isPending: false }, remove: { mutate: vi.fn() } }),
 }));
 vi.mock('@/hooks/useVolunteerPhoto', () => ({

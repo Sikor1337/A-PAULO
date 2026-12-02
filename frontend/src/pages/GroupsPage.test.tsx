@@ -56,6 +56,7 @@ vi.mock('@/hooks/useGroups', () => ({
   useGroupDetail: () => ({ data: detail }),
 }));
 vi.mock('@/hooks/useVolunteers', () => ({
+  useRenameVolunteer: () => ({ mutateAsync: vi.fn() }),
   useVolunteers: () => ({ data: [{ id: 5, full_name: 'Anna Wolontariusz' }], save: { mutate: vi.fn(), isPending: false } }),
 }));
 vi.mock('@/hooks/useVolunteerPhoto', () => ({
@@ -67,6 +68,7 @@ vi.mock('@/hooks/useVolunteerPhoto', () => ({
   }),
 }));
 vi.mock('@/hooks/useBeneficiaries', () => ({
+  useRenameBeneficiary: () => ({ mutateAsync: vi.fn() }),
   useBeneficiaries: () => ({
     save: { mutate: vi.fn(), isPending: false },
     data: [
@@ -209,12 +211,6 @@ describe('GroupsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Zapisz Konfigurację' }));
     const payload = saveMutate.mock.calls[0][0].data;
     expect(payload.assignments.every((row: object) => !('current_info' in row))).toBe(true);
-  });
-
-  it('test_groups_bo_tab_links_to_bo_cards_with_group_id', () => {
-    render(<GroupsPage />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Karty BO' }));
-    expect(screen.getByRole('link', { name: 'Otwórz archiwum kart BO tej grupy' })).toHaveAttribute('href', '/bo-cards?group=1');
   });
 
   it('shows the group list again on phones after "Wszystkie grupy"', async () => {

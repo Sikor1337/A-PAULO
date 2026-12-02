@@ -1,4 +1,4 @@
-import type { GroupDetail } from '@/types';
+import type { AssignmentInput, GroupDetail } from '@/types';
 
 export interface VolunteerEntry {
   localId: string;
@@ -34,6 +34,24 @@ export const buildRowsFromDetail = (detail: GroupDetail): BeneficiaryRow[] =>
       ? b.volunteers.map((v) => ({ localId: newRowId(), volunteerId: v.id, isMain: v.is_main, volunteerInfo: v.volunteer_info }))
       : [emptyVolunteer()],
   }));
+
+/** Converts form rows into the mass-assignment payload; unchanged current info is omitted. */
+export const rowsToAssignments = (rows: BeneficiaryRow[]): AssignmentInput[] =>
+  rows
+    .filter((row) => row.beneficiaryId !== '')
+    .map((row) => {
+      const vols = row.volunteers
+        .filter((v) => v.volunteerId !== '')
+        .map((v) => ({ id: v.volunteerId as number, volunteer_info: v.volunteerInfo }));
+      const mainVol = row.volunteers.find((v) => v.isMain && v.volunteerId !== '');
+      const infoChanged = row.originalCurrentInfo !== null && row.currentInfo !== row.originalCurrentInfo;
+      return {
+        beneficiary: row.beneficiaryId as number,
+        volunteers: vols,
+        main_volunteer: mainVol ? (mainVol.volunteerId as number) : null,
+        ...(infoChanged ? { current_info: row.currentInfo } : {}),
+      };
+    });
 
 export const beneficiaryHistoryPath = (beneficiaryId: number) => `v1/beneficiaries/${beneficiaryId}/info-history`;
 

@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCrudResource } from './useCrudResource';
+import { appDialog } from '@/lib/appDialog';
+import { parseApiError } from '@/lib/errors';
 import { volunteerService } from '@/services/volunteerService';
 import type { Volunteer, VolunteerInput, VolunteerSelfInput } from '@/types';
 
@@ -36,4 +38,18 @@ export function useOwnVolunteerProfile(enabled: boolean) {
     },
   });
   return { profile, create };
+}
+
+/** Renames a volunteer without closing any open details view (unlike `useVolunteers().save`). */
+export function useRenameVolunteer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, fullName }: { id: number; fullName: string }) =>
+      volunteerService.update(id, { full_name: fullName }),
+    onSuccess: () =>
+      ['volunteers', 'groups', 'group-detail', 'beneficiaries', 'audit-history'].forEach((key) =>
+        queryClient.invalidateQueries({ queryKey: [key] }),
+      ),
+    onError: (error) => appDialog.error(parseApiError(error)),
+  });
 }

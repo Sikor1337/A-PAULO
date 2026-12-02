@@ -3,6 +3,7 @@ import Modal from '@/components/ui/Modal';
 import HistoryFields from '@/features/audit/HistoryFields';
 import type { HistoryLayout } from '@/features/audit/HistoryFields';
 import { buildHistoryFields } from '@/features/audit/historyModel';
+import type { CurrentValues } from '@/features/audit/historyModel';
 import { useAuditHistory } from '@/hooks/useAudit';
 import { useInfoHistory } from '@/hooks/useInfoHistory';
 
@@ -13,18 +14,21 @@ interface HistoryButtonProps {
   infoHistoryPath?: string;
   entityName: string;
   className?: string;
+  /** Live values of info-history fields, shown as the current version. */
+  currentValues?: CurrentValues;
 }
 
 interface HistoryPanelProps {
   path?: string;
   infoHistoryPath?: string;
+  currentValues?: CurrentValues;
   isOpen: boolean;
   /** "split": field list beside the versions (dialog). "stacked": field chips above (narrow drawer). */
   layout?: HistoryLayout;
 }
 
 /** History grouped by field (audit merged with information history); fetches data only while open. */
-export const HistoryPanel = ({ path, infoHistoryPath, isOpen, layout = 'split' }: HistoryPanelProps) => {
+export const HistoryPanel = ({ path, infoHistoryPath, currentValues, isOpen, layout = 'split' }: HistoryPanelProps) => {
   const audit = useAuditHistory(path ?? '', isOpen && Boolean(path));
   const info = useInfoHistory(infoHistoryPath, isOpen);
 
@@ -32,8 +36,8 @@ export const HistoryPanel = ({ path, infoHistoryPath, isOpen, layout = 'split' }
   const hasUnavailableSource = (Boolean(path) && audit.isError) || (Boolean(infoHistoryPath) && info.isError);
 
   const fields = useMemo(
-    () => buildHistoryFields(path ? (audit.data ?? []) : [], infoHistoryPath ? (info.data ?? []) : []),
-    [path, infoHistoryPath, audit.data, info.data],
+    () => buildHistoryFields(path ? (audit.data ?? []) : [], infoHistoryPath ? (info.data ?? []) : [], currentValues),
+    [path, infoHistoryPath, audit.data, info.data, currentValues],
   );
 
   return (
@@ -58,13 +62,14 @@ export const HistoryPanel = ({ path, infoHistoryPath, isOpen, layout = 'split' }
 interface HistoryDialogProps {
   path?: string;
   infoHistoryPath?: string;
+  currentValues?: CurrentValues;
   entityName: string;
   isOpen: boolean;
   onClose: () => void;
 }
 
 /** Controlled history modal; fetches data only while open. */
-export const HistoryDialog = ({ path, infoHistoryPath, entityName, isOpen, onClose }: HistoryDialogProps) => {
+export const HistoryDialog = ({ path, infoHistoryPath, currentValues, entityName, isOpen, onClose }: HistoryDialogProps) => {
   if (!isOpen) return null;
 
   return (
@@ -80,12 +85,12 @@ export const HistoryDialog = ({ path, infoHistoryPath, entityName, isOpen, onClo
           ×
         </button>
       </div>
-      <HistoryPanel path={path} infoHistoryPath={infoHistoryPath} isOpen={isOpen} />
+      <HistoryPanel path={path} infoHistoryPath={infoHistoryPath} currentValues={currentValues} isOpen={isOpen} />
     </Modal>
   );
 };
 
-const HistoryButton = ({ path, infoHistoryPath, entityName, className = '' }: HistoryButtonProps) => {
+const HistoryButton = ({ path, infoHistoryPath, currentValues, entityName, className = '' }: HistoryButtonProps) => {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -105,6 +110,7 @@ const HistoryButton = ({ path, infoHistoryPath, entityName, className = '' }: Hi
       <HistoryDialog
         path={path}
         infoHistoryPath={infoHistoryPath}
+        currentValues={currentValues}
         entityName={entityName}
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}

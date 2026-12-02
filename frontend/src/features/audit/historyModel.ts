@@ -19,7 +19,12 @@ export interface HistoryVersion {
   previous: unknown;
   /** True when `value` is an older value that was overwritten at `at` (info history only). */
   replaced: boolean;
+  /** True for the live value supplied by the caller (its change time is unknown). */
+  snapshot?: boolean;
 }
+
+/** Live values of free-text fields, keyed by info-history field name. */
+export type CurrentValues = Record<string, string | null | undefined>;
 
 export interface HistoryField {
   key: string;
@@ -45,6 +50,7 @@ const isChange = (change: unknown): change is { old: unknown; new: unknown } =>
 export const buildHistoryFields = (
   events: AuditEvent[],
   infoEntries: InfoHistoryEntry[],
+  currentValues: CurrentValues = {},
 ): HistoryField[] => {
   const fields = new Map<string, HistoryField>();
 
@@ -105,6 +111,20 @@ export const buildHistoryFields = (
       value: entry.previous_value,
       previous: undefined,
       replaced: true,
+    });
+  });
+
+  // Information history stores only overwritten values, so append the live one as the newest version.
+  Object.entries(currentValues).forEach(([key, value]) => {
+    if (auditKeys.has(key) || !fields.has(key) || isEmptyValue(value)) return;
+    addVersion(key, {
+      id: `current:${key}`,
+      at: null,
+      author: null,
+      value,
+      previous: undefined,
+      replaced: false,
+      snapshot: true,
     });
   });
 

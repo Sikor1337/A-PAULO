@@ -12,6 +12,8 @@ export interface DrawerTab {
 
 interface DrawerProps {
   title: string;
+  /** Replaces the plain title text in the header (e.g. an inline editor); `title` stays the accessible name. */
+  titleContent?: ReactNode;
   onClose: () => void;
   tabs: DrawerTab[];
   /** Action buttons shown in the footer (e.g. "Edytuj"). */
@@ -21,7 +23,7 @@ interface DrawerProps {
 }
 
 /** Side panel on desktop, full screen on phones. Only the active tab's content is mounted. */
-const Drawer = ({ title, onClose, tabs, actions, meta }: DrawerProps) => {
+const Drawer = ({ title, titleContent, onClose, tabs, actions, meta }: DrawerProps) => {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const [activeKey, setActiveKey] = useState(tabs[0]?.key ?? '');
@@ -45,7 +47,7 @@ const Drawer = ({ title, onClose, tabs, actions, meta }: DrawerProps) => {
         <div className="flex items-start justify-between gap-3 border-b border-slate-200 p-4">
           <div className="min-w-0">
             <h2 id={titleId} className="truncate text-lg font-semibold text-slate-900">
-              {title}
+              {titleContent ?? title}
             </h2>
             {meta && <div className="mt-1.5 flex flex-wrap items-center gap-2">{meta}</div>}
           </div>

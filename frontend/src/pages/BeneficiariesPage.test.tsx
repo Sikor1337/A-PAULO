@@ -29,6 +29,7 @@ let pageTotal = 120;
 
 vi.mock('@/components/layout/PageShell', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/hooks/useBeneficiaries', () => ({
+  useRenameBeneficiary: () => ({ mutateAsync: vi.fn() }),
   useBeneficiaries: () => ({ save: { mutate: vi.fn(), isPending: false }, remove: { mutate: vi.fn() } }),
   useBeneficiaryPage: (params: unknown) => {
     pageQuery(params);

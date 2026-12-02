@@ -4,7 +4,7 @@ import PageShell from '@/components/layout/PageShell';
 import DataTable from '@/components/ui/DataTable';
 import FilterBar from '@/components/ui/FilterBar';
 import Pagination from '@/components/ui/Pagination';
-import { useBeneficiaries, useBeneficiaryPage } from '@/hooks/useBeneficiaries';
+import { useBeneficiaries, useBeneficiaryPage, useRenameBeneficiary } from '@/hooks/useBeneficiaries';
 import { useGroupList } from '@/hooks/useGroups';
 import { useColumnVisibility } from '@/hooks/useColumnVisibility';
 import { useServerTableControls } from '@/hooks/useServerTableControls';
@@ -56,6 +56,7 @@ const BeneficiariesPage: React.FC = () => {
   };
   // After a successful save the details drawer closes too; cancelling the form still returns to it.
   // Rows come from the paged query below; this hook only provides the save/delete mutations.
+  const renameBeneficiary = useRenameBeneficiary();
   const { save, remove } = useBeneficiaries({
     enabled: false,
     onSaved: () => {
@@ -206,6 +207,7 @@ const BeneficiariesPage: React.FC = () => {
           beneficiary={details}
           onClose={() => setDetailsId(null)}
           onEdit={canManage ? setEditing : undefined}
+          onRename={canManage ? (fullName) => renameBeneficiary.mutateAsync({ id: details.id, fullName }) : undefined}
         />
       )}
 
