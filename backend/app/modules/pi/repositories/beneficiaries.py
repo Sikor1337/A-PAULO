@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.infrastructure.sql.repository import SQLRepository
 from app.modules.pi.models.beneficiary import Beneficiary
-from app.modules.pi.models.group import Group
+from app.modules.pi.models.group import BeneficiaryAssignment, Group
 from app.modules.pi.schemas.beneficiaries import (
     BeneficiaryCreateRequest,
     BeneficiaryUpdateRequest,
@@ -29,6 +29,13 @@ class BeneficiaryRepository(SQLRepository):
     def list_full_names(self) -> list[str]:
         """List all beneficiary names (for bulk-import duplicate checks)."""
         return [row[0] for row in self.session.query(Beneficiary.full_name).all()]
+
+    def group_exists(self, group_id: int) -> bool:
+        """Return True when a group with the given ID exists."""
+        return (
+            self.session.query(Group.id).filter(Group.id == group_id).first()
+            is not None
+        )
 
     def group_name(self, group_id: int) -> str | None:
         row = self.session.query(Group.name).filter(Group.id == group_id).first()
@@ -112,7 +119,11 @@ class BeneficiaryRepository(SQLRepository):
             beneficiary.family_phone = request.family_phone
         if "description" in fields and request.description is not None:
             beneficiary.description = request.description
-        if "group_id" in fields:
+        if "group_id" in fields and request.group_id != beneficiary.group_id:
+            # Volunteer assignments belong to the group; same rule as the Groups view.
+            self.session.query(BeneficiaryAssignment).filter(
+                BeneficiaryAssignment.beneficiary_id == beneficiary.id
+            ).delete(synchronize_session=False)
             beneficiary.group_id = request.group_id
         if "status" in fields and request.status is not None:
             beneficiary.status = request.status

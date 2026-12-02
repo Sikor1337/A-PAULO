@@ -41,7 +41,13 @@ const BeneficiariesPage: React.FC = () => {
     setEditing(null);
     setIsAdding(false);
   };
-  const { data, isLoading, save, remove } = useBeneficiaries({ onSaved: closeForm });
+  // After a successful save the details drawer closes too; cancelling the form still returns to it.
+  const { data, isLoading, save, remove } = useBeneficiaries({
+    onSaved: () => {
+      closeForm();
+      setDetailsId(null);
+    },
+  });
   const { data: groups } = useGroupList();
   const details = data?.find((b) => b.id === detailsId) ?? null;
 
@@ -165,7 +171,7 @@ const BeneficiariesPage: React.FC = () => {
         onRowClick={(b) => setDetailsId(b.id)}
       />
 
-      {/* The edit panel takes the drawer's place; closing or saving it returns to the details. */}
+      {/* The edit panel takes the drawer's place; cancelling returns to the details, saving closes both. */}
       {details && !editing && (
         <BeneficiaryDrawer
           beneficiary={details}

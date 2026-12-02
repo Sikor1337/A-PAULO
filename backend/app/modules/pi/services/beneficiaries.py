@@ -58,6 +58,10 @@ class BeneficiaryService:
             beneficiary.group_color = None
         return beneficiary
 
+    def _ensure_group_exists(self, group_id: int | None) -> None:
+        if group_id is not None and not self.repo.group_exists(group_id):
+            raise NotFoundError(f"Group with ID {group_id} not found")
+
     def list_info_history(
         self, beneficiary_id: int, limit: int = 100, offset: int = 0
     ) -> list[InfoHistoryEntry]:
@@ -100,6 +104,7 @@ class BeneficiaryService:
         self, actor: User, request: BeneficiaryCreateRequest
     ) -> Beneficiary:
         """Create and audit a beneficiary without committing the transaction."""
+        self._ensure_group_exists(request.group_id)
         beneficiary = self.repo.create(request)
         self.repo.flush()
         self.repo.refresh(beneficiary)
@@ -133,6 +138,8 @@ class BeneficiaryService:
         """Update beneficiary."""
         try:
             beneficiary = self.get_beneficiary_by_id(beneficiary_id)
+            if "group_id" in request.model_fields_set:
+                self._ensure_group_exists(request.group_id)
             old_state = beneficiary_audit_state(beneficiary)
             old_current_info = beneficiary.current_info
             beneficiary = self.repo.update(beneficiary, request)

@@ -15,17 +15,26 @@ from app.core.constants import (
     VOLUNTEER_PHOTO_SUPPORTED_FILES_MESSAGE,
     VOLUNTEER_PHOTO_TOO_LARGE_MESSAGE,
 )
-from app.core.errors import ConflictError, NotFoundError, ValidationException
+from app.core.errors import (
+    ConflictError,
+    NotFoundError,
+    PermissionError,
+    ValidationException,
+)
 from app.core.filetypes import content_matches_extension
 from app.infrastructure.storage.attachments import AttachmentStorage, StorageStream
 from app.modules.core_data.models import User
 from app.modules.pi.audit_state import volunteer_audit_state
+from app.modules.pi.models.enums import VolunteerStatus
 from app.modules.pi.models.volunteer import Volunteer
 from app.modules.pi.repositories.volunteers import VolunteerRepository
 from app.modules.pi.schemas.volunteers import (
     VolunteerCreateRequest,
+    VolunteerSelfCreateRequest,
     VolunteerUpdateRequest,
 )
+
+SELF_PROFILE_USER_STATUSES = frozenset({"regular", "admin"})
 
 logger = logging.getLogger(__name__)
 
@@ -114,6 +123,49 @@ class VolunteerService:
             volunteer = self._enrich_volunteer(volunteer)
             self._record(
                 "CREATE", volunteer.id, actor, {}, volunteer_audit_state(volunteer)
+            )
+            self.repo.commit()
+            return volunteer
+        except Exception:
+            self.repo.rollback()
+            raise
+
+    def get_own_profile(self, user: User) -> Volunteer | None:
+        """Return the volunteer matched to the account e-mail, if any."""
+        volunteer = self.repo.get_by_email_ignore_case(user.email)
+        return self._enrich_volunteer(volunteer) if volunteer else None
+
+    def create_own_profile(
+        self, user: User, request: VolunteerSelfCreateRequest
+    ) -> Volunteer:
+        """Create the volunteer profile for the signed-in account.
+
+        Used by staff accounts that skipped the recruitment survey. Candidates
+        in recruitment (`new_volunteer`) get their profile on acceptance instead.
+        """
+        try:
+            if user.status not in SELF_PROFILE_USER_STATUSES:
+                raise PermissionError(
+                    "Profil wolontariusza zostanie utworzony po zakończeniu rekrutacji"
+                )
+            if self.repo.get_by_email_ignore_case(user.email):
+                raise ConflictError("Twoje konto ma już profil wolontariusza")
+
+            volunteer = Volunteer(
+                full_name=request.full_name,
+                email=user.email,
+                phone=request.phone or None,
+                social_link=request.social_link or None,
+                status=VolunteerStatus.AKTYWNY.value,
+                join_date=datetime.now(UTC),
+                notes="",
+            )
+            self.repo.add(volunteer)
+            self.repo.flush()
+            self.repo.refresh(volunteer)
+            volunteer = self._enrich_volunteer(volunteer)
+            self._record(
+                "CREATE", volunteer.id, user, {}, volunteer_audit_state(volunteer)
             )
             self.repo.commit()
             return volunteer

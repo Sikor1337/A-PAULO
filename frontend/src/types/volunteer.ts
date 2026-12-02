@@ -55,3 +55,10 @@ export interface VolunteerInput {
   join_date: string | null;
   notes?: string;
 }
+
+/** Payload for creating the signed-in account's own volunteer profile. */
+export interface VolunteerSelfInput {
+  full_name: string;
+  phone?: string;
+  social_link?: string;
+}

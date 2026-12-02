@@ -45,6 +45,14 @@ class VolunteerRepository(SQLRepository):
         """Get volunteer by email."""
         return self.session.query(Volunteer).filter(Volunteer.email == email).first()
 
+    def get_by_email_ignore_case(self, email: str) -> Volunteer | None:
+        """Get volunteer by email, ignoring letter case."""
+        return (
+            self.session.query(Volunteer)
+            .filter(func.lower(Volunteer.email) == email.lower())
+            .first()
+        )
+
     def list_all(
         self,
         skip: int = 0,
@@ -95,6 +103,11 @@ class VolunteerRepository(SQLRepository):
             join_date=request.join_date,
             notes=request.notes,
         )
+        self.session.add(volunteer)
+        return volunteer
+
+    def add(self, volunteer: Volunteer) -> Volunteer:
+        """Attach an already built volunteer to the session."""
         self.session.add(volunteer)
         return volunteer
 

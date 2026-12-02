@@ -6,6 +6,7 @@ import { formTabId, formTabPanelId } from '@/components/ui/formTabIds';
 import GroupNameCell from '@/components/ui/GroupNameCell';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { SelectInput, SwitchRow, TextArea, TextInput } from '@/components/ui/form';
+import { useGroupList } from '@/hooks/useGroups';
 import { beneficiaryStatusColor } from '@/lib/statusColors';
 import { formatPolishPhone, rules, sanitizePhoneInput } from '@/lib/validation';
 import type { Beneficiary, BeneficiaryInput } from '@/types';
@@ -26,10 +27,9 @@ const STATUS_OPTIONS = [
 
 type TabKey = 'basic' | 'notes';
 
-const GROUP_HINT = 'Grupę zmienisz w widoku Grupy. Ten formularz jej nie zmienia.';
-
 function defaults(b: Beneficiary | null): BeneficiaryInput {
   return {
+    group: b?.group ?? null,
     full_name: b?.full_name ?? '',
     address: b?.address ?? '',
     phone: b?.phone ?? '',
@@ -56,13 +56,13 @@ const BeneficiaryFormPanel = ({ beneficiary, onClose, onSave, isPending }: Props
     formState: { errors, isDirty },
   } = useForm<BeneficiaryInput>({ defaultValues: defaults(beneficiary), mode: 'onTouched' });
 
+  const { data: groups } = useGroupList();
   const fullName = useWatch({ control, name: 'full_name' });
   const status = useWatch({ control, name: 'status' });
 
   const [activeTab, setActiveTab] = useState<TabKey>('basic');
 
   const submit = handleSubmit((form) => {
-    // `group` is never sent: it is managed in the Groups view, and omitting it leaves it untouched.
     onSave({ id: beneficiary?.id ?? null, data: form });
   }, (invalid) => {
     // Every required field lives on the first tab; bring it into view before focusing the error.
@@ -85,7 +85,7 @@ const BeneficiaryFormPanel = ({ beneficiary, onClose, onSave, isPending }: Props
   };
 
   const groupChip = beneficiary ? (
-    <span title={GROUP_HINT}>
+    <span>
       {beneficiary.group_name ? (
         <GroupNameCell value={beneficiary.group_name} color={beneficiary.group_color} groupId={beneficiary.group} />
       ) : (
@@ -141,6 +141,17 @@ const BeneficiaryFormPanel = ({ beneficiary, onClose, onSave, isPending }: Props
             {...phoneField('family_phone')}
           />
         </div>
+        <SelectInput
+          label="Grupa"
+          {...register('group', { setValueAs: (value) => (value === '' || value == null ? null : Number(value)) })}
+        >
+          <option value="">Brak grupy</option>
+          {(groups ?? []).map((group) => (
+            <option key={group.id} value={group.id}>
+              {group.name}
+            </option>
+          ))}
+        </SelectInput>
         <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2">
           <SelectInput label="Status" {...register('status')}>
             {STATUS_OPTIONS.map((option) => (

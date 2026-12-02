@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import BackendWakeupPopup from './BackendWakeupPopup';
+import VolunteerProfilePrompt from './VolunteerProfilePrompt';
 import { authService } from '@/services/authService';
 import { useAuthStore } from '@/stores/authStore';
 
@@ -34,6 +35,7 @@ const AppLayout = () => (
   <>
     <SessionProfileSync />
     <BackendWakeupPopup />
+    <VolunteerProfilePrompt />
     <Outlet />
   </>
 );

@@ -1,6 +1,6 @@
 import apiClient from '@/lib/api';
 import { createCrudService } from './crudService';
-import type { Volunteer, VolunteerInput } from '@/types';
+import type { Volunteer, VolunteerInput, VolunteerSelfInput } from '@/types';
 
 export const VOLUNTEER_PHOTO_ACCEPT = '.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp';
 export const VOLUNTEER_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
@@ -21,6 +21,18 @@ const crud = createCrudService<Volunteer, VolunteerInput>('v1/volunteers');
 
 export const volunteerService = {
   ...crud,
+
+  /** Volunteer profile matching the signed-in account's e-mail, or null when none exists. */
+  getMine: async (): Promise<Volunteer | null> => {
+    const response = await apiClient.get<Volunteer | null>('v1/volunteers/me');
+    return response.data;
+  },
+
+  /** Creates the signed-in account's own profile; the e-mail is taken from the account. */
+  createMine: async (data: VolunteerSelfInput): Promise<Volunteer> => {
+    const response = await apiClient.post<Volunteer>('v1/volunteers/me', data);
+    return response.data;
+  },
 
   uploadPhoto: async (id: number, file: File): Promise<Volunteer> => {
     const form = new FormData();

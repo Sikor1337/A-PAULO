@@ -25,6 +25,8 @@ Zmiana konwencji poniżej = aktualizacja tego pliku.
   (poprzednie wartości `volunteer_info` pary; klucz to para, nie `assignment.id`). Odpowiedź to
   tablica `{id, field, previous_value, created_at, author_display_name}`, malejąco po dacie;
   `limit` 1–200 (domyślnie 100), `offset`. Szczegóły: ADR-0006.
+- `POST`/`PATCH /beneficiaries` przyjmują `group` (id grupy lub `null`). Nieistniejąca grupa → 404.
+  Zmiana lub usunięcie grupy (`PATCH`) kasuje przypisania wolontariuszy podopiecznego, jak w widoku Grupy.
 - Pola dodane do zasobów `pi`: podopieczny `current_info` (zamiast `history`) i `group_color`;
   przypisanie `volunteer_info` (zamiast `additional_info`, który jest nadal przyjmowany na wejściu
   jako alias); grupa `color` (wartość z palety albo `null`); wolontariusz `readiness`
@@ -91,6 +93,20 @@ więc poniższe zmiany łamiące nie wprowadzają nowej wersji ([BDR-0005](../..
 - `AttachmentResponse` nie ma pól `created_by_username` i `updated_by_username`.
 - `join_date` wolontariusza jest opcjonalne w tworzeniu i odpowiedzi; w edycji jawne `null` czyści datę,
   brak klucza zostawia ją bez zmian.
+
+## Własny profil wolontariusza
+
+Konto, które nie przeszło rekrutacji (np. koordynator), nie ma rekordu wolontariusza, a powiązanie
+konta z wolontariuszem opiera się na e-mailu (bez klucza obcego). Frontend po zalogowaniu pyta o dane
+i tworzy profil. Oba endpointy wymagają tylko zalogowanego konta (bez uprawnień `CAN_*_VOLUNTEERS`)
+i są zadeklarowane przed `/volunteers/{volunteer_id}`.
+
+- `GET /volunteers/me` — `VolunteerResponse` wolontariusza o e-mailu konta (bez rozróżniania wielkości
+  liter) albo `null`.
+- `POST /volunteers/me` — body `{full_name, phone?, social_link?}`; e-mail zawsze pochodzi z konta
+  (pole z klienta jest ignorowane). Tworzy wolontariusza ze statusem `Aktywny` i `join_date` = teraz,
+  audyt `CREATE`. `201` + `VolunteerResponse`; `409`, gdy profil już istnieje; `403` dla konta
+  `new_volunteer` (profil powstaje przy akceptacji rekrutacji); `422` dla pustej nazwy.
 
 ## Zdjęcie profilowe wolontariusza
 

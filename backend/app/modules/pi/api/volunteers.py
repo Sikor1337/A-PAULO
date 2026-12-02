@@ -17,10 +17,11 @@ from app.modules.pi.dependencies import get_volunteer_service
 from app.modules.pi.schemas.volunteers import (
     VolunteerCreateRequest,
     VolunteerResponse,
+    VolunteerSelfCreateRequest,
     VolunteerUpdateRequest,
 )
 from app.modules.pi.services.volunteers import VolunteerService
-from app.modules.security.dependencies import require_permission
+from app.modules.security.dependencies import get_current_user, require_permission
 from app.modules.security.models.constants import (
     CAN_MANAGE_VOLUNTEERS,
     CAN_VIEW_VOLUNTEERS,
@@ -67,6 +68,27 @@ def create_volunteer(
 ):
     """Create new volunteer."""
     return service.create_volunteer(actor=user, request=request)
+
+
+# `/me` routes are declared before `/{volunteer_id}` so the path is not
+# parsed as an id. They need only a signed-in account, no volunteer permission.
+@router.get("/me", response_model=VolunteerResponse | None)
+def get_own_volunteer_profile(
+    service: VolunteerService = Depends(get_volunteer_service),
+    user: User = Depends(get_current_user),
+):
+    """Return the volunteer profile matching the account e-mail, or null."""
+    return service.get_own_profile(user)
+
+
+@router.post("/me", response_model=VolunteerResponse, status_code=201)
+def create_own_volunteer_profile(
+    request: VolunteerSelfCreateRequest,
+    service: VolunteerService = Depends(get_volunteer_service),
+    user: User = Depends(get_current_user),
+):
+    """Create the volunteer profile for the signed-in account."""
+    return service.create_own_profile(user, request)
 
 
 @router.get("/{volunteer_id}", response_model=VolunteerResponse)

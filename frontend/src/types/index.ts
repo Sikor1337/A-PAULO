@@ -12,7 +12,7 @@ export type {
 export type {
   Volunteer,
   VolunteerReadiness,
-  VolunteerStatus, VolunteerInput,
+  VolunteerStatus, VolunteerInput, VolunteerSelfInput,
   VolunteerFunction,
   VolunteerFunctionInput,
 } from './volunteer';

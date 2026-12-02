@@ -24,7 +24,8 @@ const beneficiary: Beneficiary = {
   updated_at: '2026-01-01T00:00:00Z',
 };
 
-vi.mock('@/hooks/useGroups', () => ({ useGroupList: () => ({ data: [] }) }));
+vi.mock('@/hooks/useGroups', () => ({ useGroupList: () => ({ data: [{ id: 3, name: 'Grupa A' }, { id: 4, name: 'Grupa B' }] }),
+}));
 
 const renderPanel = (b: Beneficiary | null = beneficiary) => {
   const onSave = vi.fn();
@@ -58,7 +59,23 @@ describe('BeneficiaryFormPanel', () => {
     expect(screen.getByText('Niezapisane zmiany')).toBeInTheDocument();
   });
 
-  it('never sends the group and formats a bare 9-digit phone on blur', async () => {
+  it('changes and clears the group with the dropdown', async () => {
+    const { onSave } = renderPanel();
+    const select = screen.getByLabelText('Grupa');
+    expect(select).toHaveValue('3');
+
+    fireEvent.change(select, { target: { value: '4' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Zapisz zmiany' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0][0].data.group).toBe(4);
+
+    fireEvent.change(select, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Zapisz zmiany' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+    expect(onSave.mock.calls[1][0].data.group).toBeNull();
+  });
+
+  it('formats a bare 9-digit phone on blur', async () => {
     const { onSave } = renderPanel();
     const phone = screen.getByLabelText('Telefon');
     fireEvent.focus(phone);
@@ -68,7 +85,6 @@ describe('BeneficiaryFormPanel', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     const { id, data } = onSave.mock.calls[0][0];
     expect(id).toBe(5);
-    expect(data).not.toHaveProperty('group');
     expect(data.phone).toBe('123 456 999');
     expect(data.address).toBe('Nowa 1');
   });

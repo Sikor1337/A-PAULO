@@ -3,7 +3,7 @@
 import re
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.modules.pi.constants import PHONE_MAX_LENGTH
 from app.modules.pi.models.enums import VolunteerReadiness, VolunteerStatus
@@ -28,6 +28,22 @@ class VolunteerCreateRequest(BaseModel):
     readiness: VolunteerReadiness = VolunteerReadiness.BRAK
     join_date: datetime | None = None
     notes: str = Field(default="")
+
+
+class VolunteerSelfCreateRequest(BaseModel):
+    """Own-profile creation request; the e-mail always comes from the account."""
+
+    full_name: str = Field(..., min_length=1, max_length=200)
+    phone: str | None = Field(None, max_length=PHONE_MAX_LENGTH)
+    social_link: str | None = Field(None, max_length=500)
+
+    @field_validator("full_name")
+    @classmethod
+    def strip_full_name(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("Imię i nazwisko nie może być puste")
+        return stripped
 
 
 class VolunteerUpdateRequest(BaseModel):

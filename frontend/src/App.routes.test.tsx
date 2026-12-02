@@ -12,6 +12,7 @@ vi.mock('@/hooks/usePermissions', () => ({
   useHasPermission: (code: PermissionCode) => ({ hasPermission: permissions.includes(code) }),
 }));
 vi.mock('./components/BackendWakeupPopup', () => ({ default: () => null }));
+vi.mock('./components/VolunteerProfilePrompt', () => ({ default: () => null }));
 vi.mock('@/services/authService', () => ({ authService: { getUserProfile: () => new Promise(() => undefined) } }));
 vi.mock('./pages/LoginPage', () => ({ default: () => <p>Strona logowania</p> }));
 vi.mock('./pages/RegisterPage', () => ({ default: () => null }));
