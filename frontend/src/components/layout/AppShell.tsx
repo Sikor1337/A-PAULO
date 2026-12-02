@@ -13,14 +13,35 @@ interface AppShellProps {
 }
 
 /** Application chrome: sidebar, top bar with breadcrumb, content area. */
+const COLLAPSED_KEY = 'a-paulo:sidebar-collapsed';
+
 const AppShell = ({ children, cardClassName = '' }: AppShellProps) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem(COLLAPSED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(COLLAPSED_KEY, next ? '1' : '0');
+      } catch {
+        // Storage unavailable: the preference just won't persist.
+      }
+      return next;
+    });
+  };
   const { pathname } = useLocation();
   const crumb = resolveBreadcrumb(pathname);
 
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-900">
-      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <Sidebar collapsed={collapsed} onToggleCollapsed={toggleCollapsed} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       {sidebarOpen && (
         <button
@@ -31,7 +52,7 @@ const AppShell = ({ children, cardClassName = '' }: AppShellProps) => {
         />
       )}
 
-      <div className="flex min-h-dvh flex-col lg:ml-[260px]">
+      <div className={`flex min-h-dvh flex-col transition-[margin] duration-200 ${collapsed ? 'lg:ml-[68px]' : 'lg:ml-[260px]'}`}>
         <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4">
           <div className="flex min-w-0 items-center gap-3">
             <button

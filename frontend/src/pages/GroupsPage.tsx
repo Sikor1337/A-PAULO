@@ -365,6 +365,7 @@ const GroupsPage: React.FC = () => {
                 <RowActionsMenu
                   actions={[
                     { key: 'edit', label: 'Edytuj grupę', hidden: !canManageGroups, onSelect: enterEditMode },
+                    { key: 'delete', label: 'Usuń grupę', tone: 'danger', hidden: !canManageGroups, disabled: deleteGroup.isPending, onSelect: handleDeleteGroup },
                   ]}
                   history={{ path: `v1/groups/${selectedGroupId}/audit`, entityName: `Grupa: ${groupDetail?.name ?? ''}` }}
                   label="Więcej o grupie"
@@ -452,18 +453,6 @@ const GroupsPage: React.FC = () => {
 
               <GroupAssignments {...assignmentsProps} />
 
-              {!isNewGroup && (
-                <div className="mt-8 border-t border-slate-200 pt-4">
-                  <button
-                    type="button"
-                    onClick={handleDeleteGroup}
-                    disabled={deleteGroup.isPending}
-                    className="min-h-10 rounded-lg px-4 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
-                  >
-                    Usuń grupę
-                  </button>
-                </div>
-              )}
             </div>
           ) : activeTab === 'bo' && selectedGroupId !== null ? (
             <GroupBoMatrix
