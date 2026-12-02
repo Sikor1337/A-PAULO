@@ -31,3 +31,15 @@ def test_audit_state_contains_new_fields() -> None:
     assert volunteer_audit_state(volunteer)["readiness"] == "GOTOWY"
     assert group_audit_state(group)["color"] == "#1d4ed8"
     assert assignment_audit_state(assignment)["volunteer_info"] == "vi"
+
+
+def test_volunteer_audit_state_excludes_photo_fields() -> None:
+    volunteer = Volunteer(
+        full_name="Anna",
+        email="a@example.com",
+        photo_key="volunteer_photos/" + "a" * 32 + ".png",
+    )
+
+    state = volunteer_audit_state(volunteer)
+
+    assert not any("photo" in key for key in state)

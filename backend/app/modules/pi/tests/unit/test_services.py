@@ -23,6 +23,7 @@ def build_service(service_cls, session: MagicMock, repo: MagicMock):
     service = service_cls.__new__(service_cls)
     service.repo = repo
     service.audit = MagicMock()
+    service.storage = MagicMock()
     service.history = MagicMock()
     repo.flush = session.flush
     repo.refresh = session.refresh
@@ -270,3 +271,167 @@ def test_assignment_create_commits_new_assignment(session: MagicMock) -> None:
     )
     session.refresh.assert_called_once_with(assignment)
     session.commit.assert_called_once()
+
+
+# ---------------------------------------------------------------------------
+# Volunteer profile photo: storage consistency (AC-05, AC-06)
+# ---------------------------------------------------------------------------
+
+_PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16
+
+
+def _photo_service(session: MagicMock, storage, photo_key: str | None = None):
+    repo = MagicMock()
+    volunteer = SimpleNamespace(
+        id=7,
+        photo_key=photo_key,
+        photo_updated_at=None,
+        full_name="Anna",
+        email="a@example.com",
+        phone=None,
+        social_link=None,
+        status="Nowy",
+        readiness="BRAK",
+        join_date=None,
+        notes="",
+    )
+
+    def set_photo(item, key, updated_at):
+        item.photo_key = key
+        item.photo_updated_at = updated_at
+        return item
+
+    repo.get_by_id_for_update.return_value = volunteer
+    repo.get_by_id.return_value = volunteer
+    repo.enrich.side_effect = lambda item: item
+    repo.set_photo.side_effect = set_photo
+    service = build_service(VolunteerService, session, repo)
+    service.storage = storage
+    return service, repo, volunteer
+
+
+def test_photo_replace_deletes_old_object_after_commit(
+    session: MagicMock, in_memory_storage
+) -> None:
+    old = in_memory_storage.save(_PNG, "x.png", "volunteer_photos").storage_key
+    service, _repo, volunteer = _photo_service(session, in_memory_storage, old)
+    order: list[str] = []
+    session.commit.side_effect = lambda **_: order.append(
+        f"commit:{old in in_memory_storage.objects}"
+    )
+
+    result = service.set_photo(7, "new.png", "image/png", _PNG)
+
+    assert result is volunteer
+    assert order == ["commit:True"]  # old object still present at commit time
+    assert old not in in_memory_storage.objects
+    assert list(in_memory_storage.objects) == [volunteer.photo_key]
+    assert volunteer.photo_updated_at is not None
+    session.commit.assert_called_once_with(skip_audit=True)
+
+
+def test_photo_db_error_removes_new_object_and_keeps_old(
+    session: MagicMock, in_memory_storage
+) -> None:
+    old = in_memory_storage.save(_PNG, "x.png", "volunteer_photos").storage_key
+    service, _repo, _volunteer = _photo_service(session, in_memory_storage, old)
+    session.commit.side_effect = RuntimeError("db down")
+
+    with pytest.raises(RuntimeError):
+        service.set_photo(7, "new.png", "image/png", _PNG)
+
+    session.rollback.assert_called_once()
+    assert list(in_memory_storage.objects) == [old]
+
+
+def test_photo_invalid_file_touches_neither_db_nor_storage(
+    session: MagicMock, in_memory_storage
+) -> None:
+    service, repo, _volunteer = _photo_service(session, in_memory_storage)
+
+    with pytest.raises(ValidationException):
+        service.set_photo(7, "doc.pdf", "application/pdf", b"%PDF-1.7")
+
+    repo.get_by_id_for_update.assert_not_called()
+    assert in_memory_storage.objects == {}
+
+
+def test_photo_delete_clears_field_and_object(
+    session: MagicMock, in_memory_storage
+) -> None:
+    key = in_memory_storage.save(_PNG, "x.png", "volunteer_photos").storage_key
+    service, _repo, volunteer = _photo_service(session, in_memory_storage, key)
+
+    service.delete_photo(7)
+
+    assert volunteer.photo_key is None
+    assert volunteer.photo_updated_at is None
+    assert in_memory_storage.objects == {}
+    session.commit.assert_called_once_with(skip_audit=True)
+
+
+def test_photo_delete_object_failure_is_only_logged(
+    session: MagicMock, in_memory_storage, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    key = in_memory_storage.save(_PNG, "x.png", "volunteer_photos").storage_key
+    service, _repo, volunteer = _photo_service(session, in_memory_storage, key)
+    monkeypatch.setattr(
+        in_memory_storage, "delete", MagicMock(side_effect=RuntimeError("s3 down"))
+    )
+
+    service.delete_photo(7)
+
+    assert volunteer.photo_key is None
+    session.rollback.assert_not_called()
+
+
+def test_volunteer_delete_removes_photo_after_commit(
+    session: MagicMock, in_memory_storage
+) -> None:
+    key = in_memory_storage.save(_PNG, "x.png", "volunteer_photos").storage_key
+    service, repo, _volunteer = _photo_service(session, in_memory_storage, key)
+
+    service.delete_volunteer(7, actor=actor())
+
+    repo.delete.assert_called_once()
+    session.commit.assert_called_once()
+    assert in_memory_storage.objects == {}
+
+
+def test_volunteer_delete_survives_storage_failure(
+    session: MagicMock, in_memory_storage, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    key = in_memory_storage.save(_PNG, "x.png", "volunteer_photos").storage_key
+    service, repo, _volunteer = _photo_service(session, in_memory_storage, key)
+    monkeypatch.setattr(
+        in_memory_storage, "delete", MagicMock(side_effect=RuntimeError("s3 down"))
+    )
+
+    service.delete_volunteer(7, actor=actor())
+
+    repo.delete.assert_called_once()
+    session.commit.assert_called_once()
+    session.rollback.assert_not_called()
+
+
+def test_volunteer_delete_failed_commit_keeps_photo_object(
+    session: MagicMock, in_memory_storage
+) -> None:
+    key = in_memory_storage.save(_PNG, "x.png", "volunteer_photos").storage_key
+    service, _repo, _volunteer = _photo_service(session, in_memory_storage, key)
+    session.commit.side_effect = RuntimeError("db down")
+
+    with pytest.raises(RuntimeError):
+        service.delete_volunteer(7, actor=actor())
+
+    session.rollback.assert_called_once()
+    assert list(in_memory_storage.objects) == [key]
+
+
+def test_open_photo_without_photo_raises_not_found(
+    session: MagicMock, in_memory_storage
+) -> None:
+    service, _repo, _volunteer = _photo_service(session, in_memory_storage)
+
+    with pytest.raises(NotFoundError):
+        service.open_photo(7)

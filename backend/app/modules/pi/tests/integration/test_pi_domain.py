@@ -1,12 +1,13 @@
 from collections.abc import Generator
 from datetime import datetime
 from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_db
+from app.core.dependencies import get_attachment_storage, get_db
 from app.core.errors import register_error_handlers
 from app.modules.audit.repositories import AuditRepository
 from app.modules.audit.services import SqlAuditService
@@ -36,7 +37,9 @@ def test_services_create_group_assignments_and_enriched_volunteer(
     audit = SqlAuditService(AuditRepository(db_session))
     actor = SimpleNamespace(id=999, email="system@example.com")
     function_service = FunctionService(FunctionRepository(db_session))
-    volunteer_service = VolunteerService(VolunteerRepository(db_session), audit)
+    volunteer_service = VolunteerService(
+        VolunteerRepository(db_session), audit, MagicMock()
+    )
     beneficiary_service = BeneficiaryService(
         BeneficiaryRepository(db_session), audit, InfoHistoryRepository(db_session)
     )
@@ -210,6 +213,7 @@ def test_pi_api_requires_authentication(db_session: Session) -> None:
         yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_attachment_storage] = lambda: MagicMock()
 
     with TestClient(app) as client:
         response = client.get("/api/v1/volunteers")

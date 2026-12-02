@@ -28,6 +28,10 @@ export interface Volunteer {
   readiness: VolunteerReadiness;
   join_date: string | null;
   notes: string | null;
+  /** True when a profile photo is stored; fetch it with volunteerService.fetchPhoto. */
+  has_photo: boolean;
+  /** Version of the photo (changes on every upload/removal); null without a photo. */
+  photo_updated_at: string | null;
   // Computed, read-only:
   led_group: string | null;
   /** Comma-joined group names, e.g. "GRUPA A, GRUPA B". */

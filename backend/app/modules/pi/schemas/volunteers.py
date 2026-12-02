@@ -60,6 +60,8 @@ class VolunteerResponse(BaseModel):
     readiness: str = VolunteerReadiness.BRAK.value
     join_date: datetime | None = None
     notes: str
+    has_photo: bool = False
+    photo_updated_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
     led_group: str | None = None

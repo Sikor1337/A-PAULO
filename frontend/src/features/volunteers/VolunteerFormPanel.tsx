@@ -9,6 +9,12 @@ import { toDateInputValue } from '@/lib/date';
 import { volunteerStatusColor } from '@/lib/statusColors';
 import { formatPolishPhone, rules, sanitizePhoneInput } from '@/lib/validation';
 import { useFunctions } from '@/hooks/useFunctions';
+import { useHasPermission } from '@/hooks/usePermissions';
+import { useObjectUrl } from '@/hooks/useObjectUrl';
+import { useVolunteerPhoto } from '@/hooks/useVolunteerPhoto';
+import { parseApiError } from '@/lib/errors';
+import { validateVolunteerPhoto } from '@/services/volunteerService';
+import VolunteerPhotoSection from '@/features/volunteers/VolunteerPhotoSection';
 import type { Volunteer, VolunteerInput } from '@/types';
 
 interface Props {
@@ -20,6 +26,12 @@ interface Props {
 }
 
 type TabKey = 'basic' | 'assignments' | 'notes';
+
+type PhotoState = Pick<Volunteer, 'id' | 'has_photo' | 'photo_updated_at'>;
+
+function photoStateOf(v: Volunteer | null): PhotoState | null {
+  return v ? { id: v.id, has_photo: Boolean(v.has_photo), photo_updated_at: v.photo_updated_at ?? null } : null;
+}
 
 const STATUS_OPTIONS = [
   { value: 'Nowy', label: 'Nowy' },
@@ -53,6 +65,18 @@ const VolunteerFormPanel = ({ volunteer, onClose, onSave, isPending }: Props) =>
   const [newFunctionName, setNewFunctionName] = useState('');
   const [isCreatingFunction, setIsCreatingFunction] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>('basic');
+  const { hasPermission: canManagePhoto } = useHasPermission('CAN_MANAGE_VOLUNTEERS');
+  // Photo changes are only collected until Save; this is the server's view of the photo,
+  // replaced by each upload/removal response (the `volunteer` prop is a stale snapshot).
+  const [photoState, setPhotoState] = useState<PhotoState | null>(() => photoStateOf(volunteer));
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [removePhoto, setRemovePhoto] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const photo = useVolunteerPhoto(photoState);
+  const previewUrl = useObjectUrl(pendingFile);
+  const hasPendingPhoto = pendingFile !== null || removePhoto;
+  const isPhotoBusy = photo.upload.isPending || photo.remove.isPending;
+  const shownPhoto = pendingFile ? previewUrl : removePhoto ? null : photo.url;
   const {
     register,
     handleSubmit,
@@ -92,8 +116,49 @@ const VolunteerFormPanel = ({ volunteer, onClose, onSave, isPending }: Props) =>
     );
   };
 
+  const selectPhoto = (file: File) => {
+    const problem = validateVolunteerPhoto(file);
+    setPhotoError(problem);
+    if (problem) return;
+    setPendingFile(file);
+    setRemovePhoto(false);
+  };
+
+  const removeShownPhoto = () => {
+    setPhotoError(null);
+    if (pendingFile) {
+      setPendingFile(null);
+      return;
+    }
+    setRemovePhoto(true);
+  };
+
+  /** Applies the pending photo change; returns false (and shows why) when it failed. */
+  const applyPhoto = async (): Promise<boolean> => {
+    if (!photoState || !hasPendingPhoto) return true;
+    setPhotoError(null);
+    try {
+      const updated = pendingFile ? await photo.upload.mutateAsync(pendingFile) : await photo.remove.mutateAsync();
+      setPhotoState(photoStateOf(updated));
+      setPendingFile(null);
+      setRemovePhoto(false);
+      return true;
+    } catch (error) {
+      setPhotoError(parseApiError(error, 'Nie udało się zapisać zdjęcia.'));
+      return false;
+    }
+  };
+
   const submit = handleSubmit(
-    (data) => onSave({ id: volunteer?.id ?? null, data: { ...data, join_date: data.join_date || null } }),
+    async (data) => {
+      if (!(await applyPhoto())) return;
+      if (volunteer !== null && !isDirty) {
+        // Only the photo changed: nothing to PATCH, the panel just closes.
+        onClose();
+        return;
+      }
+      onSave({ id: volunteer?.id ?? null, data: { ...data, join_date: data.join_date || null } });
+    },
     (invalid) => {
       // Every validated field lives on the first tab; bring it into view before focusing the error.
       setActiveTab('basic');
@@ -122,8 +187,8 @@ const VolunteerFormPanel = ({ volunteer, onClose, onSave, isPending }: Props) =>
       meta={<StatusBadge status={status} colorClass={volunteerStatusColor(status)} />}
       onClose={onClose}
       onSubmit={submit}
-      isPending={isPending}
-      isDirty={isDirty}
+      isPending={isPending || isPhotoBusy}
+      isDirty={isDirty || hasPendingPhoto}
       requireChanges={volunteer !== null}
       tabs={[
         {
@@ -144,6 +209,20 @@ const VolunteerFormPanel = ({ volunteer, onClose, onSave, isPending }: Props) =>
         hidden={activeTab !== 'basic'}
         className="space-y-4"
       >
+        {canManagePhoto && (
+          <VolunteerPhotoSection
+            name={fullName}
+            src={shownPhoto}
+            enabled={volunteer !== null}
+            canRemove={pendingFile !== null || (Boolean(photoState?.has_photo) && !removePhoto)}
+            markedForRemoval={removePhoto}
+            disabled={isPending || isPhotoBusy}
+            error={photoError}
+            onSelect={selectPhoto}
+            onRemove={removeShownPhoto}
+            onUndoRemove={() => setRemovePhoto(false)}
+          />
+        )}
         <TextInput label="Imię i nazwisko" required autoComplete="off" error={errors.full_name?.message} {...register('full_name', rules.required('Imię i nazwisko jest wymagane'))} />
         <TextInput label="Email" required type="email" inputMode="email" autoComplete="off" error={errors.email?.message} {...register('email', rules.requiredEmail())} />
         <TextInput

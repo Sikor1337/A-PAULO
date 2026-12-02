@@ -92,6 +92,31 @@ więc poniższe zmiany łamiące nie wprowadzają nowej wersji ([BDR-0005](../..
 - `join_date` wolontariusza jest opcjonalne w tworzeniu i odpowiedzi; w edycji jawne `null` czyści datę,
   brak klucza zostawia ją bez zmian.
 
+## Zdjęcie profilowe wolontariusza
+
+Opcjonalne zdjęcie wolontariusza trzymane w Neon Object Storage ([ADR-0009](../../decisions/adr/0009-neon-object-storage-dla-zalacznikow.md)):
+bucket jest niepubliczny, a plik trafia do klienta wyłącznie przez backend (bez presigned URL).
+
+- `PUT /volunteers/{volunteer_id}/photo` — multipart, pole `file`; ustawia lub zastępuje zdjęcie.
+  Wymaga `CAN_MANAGE_VOLUNTEERS`. Zwraca pełny `VolunteerResponse`. Poprzedni obiekt jest usuwany
+  z bucketu po zapisie nowego.
+- `GET /volunteers/{volunteer_id}/photo` — strumień pliku (`Content-Type` wynika z rozszerzenia
+  klucza, `X-Content-Type-Options: nosniff`, `Content-Disposition: inline`). Wymaga
+  `CAN_VIEW_VOLUNTEERS`. Frontend pobiera go jako blob z tokenem. Bez zdjęcia lub dla
+  nieistniejącego wolontariusza → `404`; bez uprawnienia → `403`; bez tokena → `401`.
+- `DELETE /volunteers/{volunteer_id}/photo` — usuwa zdjęcie i obiekt z bucketu; idempotentne
+  (bez zdjęcia też `200`). Wymaga `CAN_MANAGE_VOLUNTEERS`. Zwraca `VolunteerResponse`.
+- Dozwolone: JPG/JPEG, PNG, WEBP, do 5 MB (`VOLUNTEER_PHOTO_*` w `app/core/constants.py`). Sprawdzane
+  są rozszerzenie, `Content-Type` (pusty lub `application/octet-stream` jest dopuszczony) i magic
+  bytes. PDF, HEIC/HEIF, SVG, plik pusty, plik większy niż 5 MB lub niezgodna zawartość → `422`
+  z polskim `detail`; nic nie trafia do storage ani bazy. Obraz nie jest przetwarzany po stronie backendu.
+- `VolunteerResponse` ma pola `has_photo: bool` i `photo_updated_at: datetime | null` (znacznik wersji
+  zdjęcia; `null` bez zdjęcia). Klucz storage nie jest ujawniany. `PATCH /volunteers/{id}` nie zmienia zdjęcia.
+- Usunięcie wolontariusza usuwa także jego obiekt zdjęcia (błąd storage po zatwierdzeniu transakcji
+  jest tylko logowany).
+- Zmiany zdjęcia nie są audytowane (`GET /volunteers/{id}/audit` ich nie zawiera). Zgodę na wizerunek
+  zbiera organizacja poza systemem; API nie ma pola zgody. Brak nowych uprawnień.
+
 ## Działy, magazyn i zadania
 
 **Działy** (`/departments`). Odpowiedzi listy i szczegółu zawierają `tools: list[str]` — klucze
