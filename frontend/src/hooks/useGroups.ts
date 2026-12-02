@@ -4,7 +4,7 @@ import { parseApiError } from '@/lib/errors';
 import { appDialog } from '@/lib/appDialog';
 import type { GroupListItem, GroupDetail, GroupSaveInput } from '@/types';
 
-const invalidateKeys = ['groups', 'beneficiaries', 'group-detail'];
+const invalidateKeys = ['groups', 'beneficiaries', 'group-detail', 'volunteers'];
 
 /** Group list, detail, and save/delete mutations. UI side-effects are passed at the call site. */
 export function useGroups() {

@@ -59,6 +59,17 @@ class GroupRepository(SQLRepository):
     def get_beneficiary(self, beneficiary_id: int) -> Beneficiary | None:
         return self.session.get(Beneficiary, beneficiary_id)
 
+    def get_beneficiaries(self, beneficiary_ids: set[int]) -> dict[int, Beneficiary]:
+        """Load beneficiaries by id in one query (identity map is preserved)."""
+        if not beneficiary_ids:
+            return {}
+        rows = (
+            self.session.query(Beneficiary)
+            .filter(Beneficiary.id.in_(beneficiary_ids))
+            .all()
+        )
+        return {row.id: row for row in rows}
+
     def detail(self, group: Group) -> dict:
         leader = (
             self.session.query(Volunteer)
@@ -146,27 +157,47 @@ class GroupRepository(SQLRepository):
                 BeneficiaryAssignment.beneficiary_id.in_(removed_ids)
             ).delete(synchronize_session=False)
 
+        submitted = self.get_beneficiaries(submitted_ids)
+        for beneficiary_id in submitted_ids:
+            if beneficiary_id not in submitted:
+                raise LookupError(f"beneficiary:{beneficiary_id}")
+        volunteer_ids = {
+            volunteer_row["id"]
+            for row in rows
+            for volunteer_row in row.get("volunteers", [])
+        }
+        known_volunteers = (
+            {
+                item[0]
+                for item in self.session.query(Volunteer.id)
+                .filter(Volunteer.id.in_(volunteer_ids))
+                .all()
+            }
+            if volunteer_ids
+            else set()
+        )
         for row in rows:
             beneficiary_id = row["beneficiary"]
-            beneficiary = self.session.get(Beneficiary, beneficiary_id)
-            if beneficiary is None:
-                raise LookupError(f"beneficiary:{beneficiary_id}")
+            for volunteer_row in row.get("volunteers", []):
+                if volunteer_row["id"] not in known_volunteers:
+                    raise LookupError(f"volunteer:{volunteer_row['id']}")
+        if submitted_ids:
+            self.session.query(BeneficiaryAssignment).filter(
+                BeneficiaryAssignment.beneficiary_id.in_(submitted_ids)
+            ).delete(synchronize_session=False)
+        for row in rows:
+            beneficiary_id = row["beneficiary"]
+            beneficiary = submitted[beneficiary_id]
             beneficiary.group_id = group.id
             if row.get("current_info") is not None:
                 beneficiary.current_info = row["current_info"]
-            self.session.query(BeneficiaryAssignment).filter(
-                BeneficiaryAssignment.beneficiary_id == beneficiary_id
-            ).delete(synchronize_session=False)
             main_volunteer = row.get("main_volunteer")
             for volunteer_row in row.get("volunteers", []):
-                volunteer_id = volunteer_row["id"]
-                if self.session.get(Volunteer, volunteer_id) is None:
-                    raise LookupError(f"volunteer:{volunteer_id}")
                 self.session.add(
                     BeneficiaryAssignment(
                         beneficiary_id=beneficiary_id,
-                        volunteer_id=volunteer_id,
-                        is_main=main_volunteer == volunteer_id,
+                        volunteer_id=volunteer_row["id"],
+                        is_main=main_volunteer == volunteer_row["id"],
                         volunteer_info=volunteer_row.get("volunteer_info", ""),
                     )
                 )

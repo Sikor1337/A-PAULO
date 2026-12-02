@@ -1,7 +1,7 @@
 ---
 id: backend-architecture
 status: current
-last_reviewed: 2026-12-01
+last_reviewed: 2026-12-02
 type: reference
 scope: backend/app
 ---
@@ -134,3 +134,17 @@ Szczegóły: [04_audit_module.md](04_audit_module.md).
 | Integration | endpointy przez `TestClient` + baza testowa | z nagłówkami autoryzacji; sprawdzany kod i kształt odpowiedzi |
 
 Nowe uprawnienie = test pozytywny i test `403`.
+
+Endpointy list i zapisy po wielu wierszach mają test stałej liczby zapytań (`test_query_counts.py`:
+licznik `before_cursor_execute` na połączeniu testu, bez `SET LOCAL` i savepointów). Pętle z
+zapytaniem na wiersz zastępuj zapytaniami zbiorczymi (`IN`, `enrich_many`) w repozytorium.
+
+## Pula połączeń i kompresja
+
+- Silnik PostgreSQL ma jawną pulę: `pool_size=10`, `max_overflow=10`, `pool_recycle=1800`,
+  `pool_timeout=30` (`infrastructure/sql/factory.py`; dla SQLite bez tych opcji). Sync endpointy
+  (ADR-0001) działają na wątkach Starlette, więc pula ogranicza liczbę połączeń do bazy; wartości
+  trzeba zgodzić z limitem połączeń hosta (pooler Neon/Supabase).
+- `JsonGZipMiddleware` (`core/compression.py`, próg 1 KB) kompresuje wyłącznie `application/json`.
+  Autoryzacja idzie nagłówkiem `Authorization` (bez ciasteczek, CORS bez `credentials`), więc ryzyko
+  BREACH dla odpowiedzi JSON jest praktycznie nieistotne.

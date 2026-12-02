@@ -2,7 +2,7 @@
 
 from collections.abc import Iterator
 
-from fastapi import APIRouter, Depends, File, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Header, Query, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from starlette.background import BackgroundTask
@@ -144,18 +144,41 @@ async def upload_volunteer_photo(
     )
 
 
+PHOTO_CACHE_HEADERS = {"Cache-Control": "private, no-cache", "Vary": "Authorization"}
+
+
+def _etag_matches(if_none_match: str | None, etag: str) -> bool:
+    """Match an If-None-Match header (list, weak prefix and `*` supported)."""
+    if not if_none_match:
+        return False
+    candidates = [part.strip() for part in if_none_match.split(",")]
+    if "*" in candidates:
+        return True
+    return any(part.removeprefix("W/") == etag for part in candidates)
+
+
 @router.get("/{volunteer_id}/photo")
 def get_volunteer_photo(
     volunteer_id: int,
+    if_none_match: str | None = Header(None),
     service: VolunteerService = Depends(get_volunteer_service),
     _user: User = Depends(require_permission(CAN_VIEW_VOLUNTEERS)),
 ):
-    """Stream the volunteer's profile photo through the backend (ADR-0009)."""
+    """Stream the volunteer's profile photo through the backend (ADR-0009).
+
+    The browser revalidates on every read (`no-cache`); an unchanged photo answers
+    304 after authorization and without opening the storage object.
+    """
+    etag = service.photo_etag(volunteer_id)
+    headers = {**PHOTO_CACHE_HEADERS, "ETag": etag}
+    if _etag_matches(if_none_match, etag):
+        return Response(status_code=304, headers=headers)
     content_type, stream = service.open_photo(volunteer_id)
     return StreamingResponse(
         _iter_file(stream),
         media_type=content_type,
         headers={
+            **headers,
             "Content-Disposition": "inline",
             "X-Content-Type-Options": "nosniff",
         },

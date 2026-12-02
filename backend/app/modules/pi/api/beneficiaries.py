@@ -10,6 +10,8 @@ from app.modules.pi.dependencies import get_beneficiary_service
 from app.modules.pi.schemas.history import InfoHistoryEntryResponse
 from app.modules.pi.schemas.beneficiaries import (
     BeneficiaryCreateRequest,
+    BeneficiaryPageQuery,
+    BeneficiaryPageResponse,
     BeneficiaryResponse,
     BeneficiaryUpdateRequest,
 )
@@ -42,6 +44,19 @@ def list_beneficiaries(
         bo_enrolled=bo_enrolled,
     )
     return beneficiaries
+
+
+@router.get("/page", response_model=BeneficiaryPageResponse)
+def list_beneficiaries_page(
+    query: BeneficiaryPageQuery = Depends(),
+    service: BeneficiaryService = Depends(get_beneficiary_service),
+    _user: User = Depends(require_permission(CAN_VIEW_BENEFICIARIES)),
+):
+    """List one page of beneficiaries with server-side search, filters and sort."""
+    items, total = service.list_beneficiaries_page(query)
+    return BeneficiaryPageResponse(
+        items=items, total=total, skip=query.skip, limit=query.limit
+    )
 
 
 @router.post("", response_model=BeneficiaryResponse)

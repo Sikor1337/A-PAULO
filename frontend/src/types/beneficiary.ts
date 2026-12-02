@@ -39,3 +39,24 @@ export interface InfoHistoryEntry {
   created_at: string;
   author_display_name: string | null;
 }
+
+/** Query of `GET /v1/beneficiaries/page` (server-side paging, search, filters and sort). */
+export interface BeneficiaryPageParams {
+  skip: number;
+  limit: number;
+  search?: string;
+  group?: number;
+  bo_enrolled?: boolean;
+  status?: BeneficiaryStatus;
+  exclude_status?: BeneficiaryStatus;
+  sort_by?: string;
+  sort_dir?: 'asc' | 'desc';
+}
+
+/** One page of beneficiaries with the total number of matching rows. */
+export interface BeneficiaryPage {
+  items: Beneficiary[];
+  total: number;
+  skip: number;
+  limit: number;
+}

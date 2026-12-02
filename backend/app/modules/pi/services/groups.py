@@ -122,12 +122,11 @@ class GroupService:
         )
 
     def _capture_beneficiaries(self, beneficiary_ids: set[int]) -> dict[int, dict]:
-        states = {}
-        for beneficiary_id in beneficiary_ids:
-            beneficiary = self.repo.get_beneficiary(beneficiary_id)
-            if beneficiary:
-                states[beneficiary_id] = beneficiary_audit_state(beneficiary)
-        return states
+        beneficiaries = self.repo.get_beneficiaries(beneficiary_ids)
+        return {
+            beneficiary_id: beneficiary_audit_state(beneficiary)
+            for beneficiary_id, beneficiary in beneficiaries.items()
+        }
 
     def _record_beneficiary_changes(
         self,
@@ -135,8 +134,9 @@ class GroupService:
         group_id: int,
         actor: User,
     ) -> None:
+        beneficiaries = self.repo.get_beneficiaries(set(before))
         for beneficiary_id, old_state in before.items():
-            beneficiary = self.repo.get_beneficiary(beneficiary_id)
+            beneficiary = beneficiaries.get(beneficiary_id)
             if not beneficiary:
                 continue
             new_state = beneficiary_audit_state(beneficiary)

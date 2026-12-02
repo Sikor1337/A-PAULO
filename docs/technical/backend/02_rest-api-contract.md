@@ -1,7 +1,7 @@
 ---
 id: backend-rest-api-contract
 status: current
-last_reviewed: 2026-12-01
+last_reviewed: 2026-12-02
 type: reference
 scope: backend/api
 ---
@@ -39,8 +39,20 @@ Zmiana konwencji poniżej = aktualizacja tego pliku.
 
 ## Odpowiedzi
 
-- Pojedynczy zasób: płaski obiekt. Kolekcja: **goła tablica**. Wyjątek:
-  `GET /attachments/bo-cards` zwraca `{items, total, skip, limit}`.
+- Pojedynczy zasób: płaski obiekt. Kolekcja: **goła tablica**. Wyjątki zwracające
+  `{items, total, skip, limit}`: `GET /attachments/bo-cards` i `GET /beneficiaries/page`.
+- `GET /beneficiaries/page` (`CAN_VIEW_BENEFICIARIES`) to lista podopiecznych z paginacją, sortowaniem
+  i wyszukiwaniem po stronie serwera; `GET /beneficiaries` nadal zwraca gołą tablicę (bez zmian).
+  Parametry: `skip` (≥ 0), `limit` (1–1000, domyślnie 50), `search` (do 100 znaków; podciąg w
+  `full_name`, `address`, `phone` oraz w wartości lub etykiecie statusu, bez rozróżniania wielkości
+  liter; `%` i `_` są traktowane dosłownie), `group`, `bo_enrolled`, `status`, `exclude_status`,
+  `sort_by` (`status` — domyślnie, `full_name`, `address`, `phone`, `group_name`, `bo_enrolled`, `id`),
+  `sort_dir` (`asc`/`desc`). Sortowanie `status`: OBECNY najpierw, potem nazwisko (ostatni wyraz
+  `full_name`, `lower()` w kolacji bazy — kolejność znaków diakrytycznych zależy od kolacji bazy),
+  potem `full_name`; pozostałe kolumny tekstowe sortują się surową wartością w kolacji bazy (wielkość liter i znaki diakrytyczne zależą od kolacji); `id` jest zawsze ostatnim kluczem, więc strony są stabilne. Nieznany `sort_by`,
+  `limit` poza zakresem lub zbyt długi `search` → `422`.
+- Odpowiedzi JSON większe niż 1 KB są kompresowane GZip (gdy klient wysyła `Accept-Encoding: gzip`);
+  obrazy, ZIP i strumienie nie są kompresowane.
 - Pliki: `GET /attachments/{id}/content` i `GET /attachments/bo-cards/download` (ZIP) strumieniują
   zawartość z magazynu obiektów przez backend (`CAN_VIEW_ATTACHMENTS`); treść jest `inline`,
   z `X-Content-Type-Options: nosniff`, bez `Range`/`ETag`. Nagłówek ZIP `X-BO-Cards-Included`
@@ -120,6 +132,12 @@ bucket jest niepubliczny, a plik trafia do klienta wyłącznie przez backend (be
   klucza, `X-Content-Type-Options: nosniff`, `Content-Disposition: inline`). Wymaga
   `CAN_VIEW_VOLUNTEERS`. Frontend pobiera go jako blob z tokenem. Bez zdjęcia lub dla
   nieistniejącego wolontariusza → `404`; bez uprawnienia → `403`; bez tokena → `401`.
+  Odpowiedź ma `Cache-Control: private, no-cache`, `Vary: Authorization` i silny `ETag` wyliczony
+  z identyfikatora wolontariusza i `photo_updated_at` (klucz storage nie jest ujawniany). Przeglądarka
+  rewaliduje zdjęcie przy każdym odczycie: `If-None-Match` (lista wartości, prefiks `W/` i `*` są
+  obsługiwane) z aktualnym ETagiem daje `304` bez treści i bez otwierania obiektu w storage, z tymi
+  samymi nagłówkami. Autoryzacja jest sprawdzana przed porównaniem ETagu (`401`/`403` mają
+  pierwszeństwo), a po usunięciu zdjęcia stary ETag daje `404`.
 - `DELETE /volunteers/{volunteer_id}/photo` — usuwa zdjęcie i obiekt z bucketu; idempotentne
   (bez zdjęcia też `200`). Wymaga `CAN_MANAGE_VOLUNTEERS`. Zwraca `VolunteerResponse`.
 - Dozwolone: JPG/JPEG, PNG, WEBP, do 5 MB (`VOLUNTEER_PHOTO_*` w `app/core/constants.py`). Sprawdzane

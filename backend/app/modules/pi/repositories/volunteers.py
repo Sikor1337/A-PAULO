@@ -239,6 +239,84 @@ class VolunteerRepository(SQLRepository):
         )
         return volunteer
 
+    def enrich_many(self, volunteers: list[Volunteer]) -> list[Volunteer]:
+        """Populate projection fields for many volunteers with constant queries."""
+        if not volunteers:
+            return volunteers
+        ids = [volunteer.id for volunteer in volunteers]
+        manual: dict[int, list[tuple[int, str]]] = {vid: [] for vid in ids}
+        for volunteer_id, function_id, name in (
+            self.session.query(
+                volunteer_function.c.volunteer_id, Function.id, Function.name
+            )
+            .join(Function, Function.id == volunteer_function.c.function_id)
+            .filter(
+                volunteer_function.c.volunteer_id.in_(ids),
+                Function.is_active.is_(True),
+            )
+            .order_by(Function.name)
+            .all()
+        ):
+            manual[volunteer_id].append((function_id, name))
+        led: dict[int, str] = {}
+        for leader_id, name in (
+            self.session.query(Group.leader_id, Group.name)
+            .filter(Group.leader_id.in_(ids))
+            .order_by(Group.id.desc())
+            .all()
+        ):
+            led[leader_id] = name
+        groups: dict[int, list[str]] = {vid: [] for vid in ids}
+        for volunteer_id, name in (
+            self.session.query(BeneficiaryAssignment.volunteer_id, Group.name)
+            .select_from(BeneficiaryAssignment)
+            .join(Beneficiary, Beneficiary.id == BeneficiaryAssignment.beneficiary_id)
+            .join(Group, Group.id == Beneficiary.group_id)
+            .filter(BeneficiaryAssignment.volunteer_id.in_(ids))
+            .distinct()
+            .order_by(Group.name)
+            .all()
+        ):
+            groups[volunteer_id].append(name)
+        main_for: dict[int, list[str]] = {vid: [] for vid in ids}
+        assigned: dict[int, list[str]] = {vid: [] for vid in ids}
+        for volunteer_id, name, is_main in (
+            self.session.query(
+                BeneficiaryAssignment.volunteer_id,
+                Beneficiary.full_name,
+                BeneficiaryAssignment.is_main,
+            )
+            .join(Beneficiary, Beneficiary.id == BeneficiaryAssignment.beneficiary_id)
+            .filter(BeneficiaryAssignment.volunteer_id.in_(ids))
+            .order_by(Beneficiary.full_name)
+            .all()
+        ):
+            assigned[volunteer_id].append(name)
+            if is_main:
+                main_for[volunteer_id].append(name)
+        needed = {SystemFunctionKey.GROUP_GUIDE} if led else set()
+        if any(main_for.values()):
+            needed.add(SystemFunctionKey.BENEFICIARY_LEADER)
+        names = self._system_function_names(sorted(needed, key=lambda k: k.value))
+        for volunteer in volunteers:
+            vid = volunteer.id
+            volunteer.function_ids = [fid for fid, _ in manual[vid]]
+            volunteer.manual_functions = [name for _, name in manual[vid]]
+            volunteer.led_group = led.get(vid)
+            volunteer.assigned_groups = ", ".join(groups[vid])
+            volunteer.main_for_beneficiaries = main_for[vid]
+            volunteer.assigned_beneficiaries = assigned[vid]
+            derived: list[str] = []
+            if volunteer.led_group:
+                derived.append(names[SystemFunctionKey.GROUP_GUIDE])
+            if volunteer.main_for_beneficiaries:
+                derived.append(names[SystemFunctionKey.BENEFICIARY_LEADER])
+            volunteer.derived_functions = derived
+            volunteer.functions = list(
+                dict.fromkeys([*volunteer.manual_functions, *derived])
+            )
+        return volunteers
+
     def replace_functions(self, volunteer_id: int, function_ids: list[int]) -> None:
         unique_ids = list(dict.fromkeys(function_ids or []))
         if unique_ids:

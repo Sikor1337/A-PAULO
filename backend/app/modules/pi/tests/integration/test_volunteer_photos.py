@@ -339,3 +339,126 @@ def test_get_by_id_for_update_locks_row(db_session: Session, api_client) -> None
     assert missing is None
     selects = [s for s in statements if "FROM volunteers" in s]
     assert selects and all("FOR UPDATE" in s for s in selects)
+
+
+def _photo_url(volunteer: dict) -> str:
+    return f"{API}/volunteers/{volunteer['id']}/photo"
+
+
+def test_photo_has_private_no_cache_headers(api_client) -> None:
+    volunteer = _make_volunteer(api_client)
+    _upload(api_client, volunteer["id"], "a.png", PNG, "image/png")
+
+    response = api_client.get(_photo_url(volunteer))
+
+    assert response.status_code == 200
+    cache_control = response.headers["cache-control"]
+    assert cache_control == "private, no-cache"
+    assert "public" not in cache_control and "max-age" not in cache_control
+    assert response.headers["vary"] == "Authorization"
+    assert response.headers["etag"].startswith('"')
+
+
+def test_photo_etag_304_without_opening_storage(
+    api_client, in_memory_storage, monkeypatch
+) -> None:
+    volunteer = _make_volunteer(api_client)
+    _upload(api_client, volunteer["id"], "a.png", PNG, "image/png")
+    first = api_client.get(_photo_url(volunteer))
+    etag = first.headers["etag"]
+
+    def fail_open(storage_key: str):
+        raise AssertionError("storage must not be opened for a 304")
+
+    monkeypatch.setattr(in_memory_storage, "open", fail_open)
+    conditional = api_client.get(_photo_url(volunteer), headers={"If-None-Match": etag})
+
+    assert conditional.status_code == 304
+    assert conditional.content == b""
+    assert conditional.headers["etag"] == etag
+    assert conditional.headers["cache-control"] == "private, no-cache"
+    assert conditional.headers["vary"] == "Authorization"
+
+
+def test_photo_mismatched_etag_returns_full_response(api_client) -> None:
+    volunteer = _make_volunteer(api_client)
+    _upload(api_client, volunteer["id"], "a.png", PNG, "image/png")
+
+    response = api_client.get(
+        _photo_url(volunteer), headers={"If-None-Match": '"other"'}
+    )
+
+    assert response.status_code == 200
+    assert response.content == PNG
+
+
+def test_photo_304_requires_auth_and_permission(api_client, db_session) -> None:
+    volunteer = _make_volunteer(api_client)
+    _upload(api_client, volunteer["id"], "a.png", PNG, "image/png")
+    etag = api_client.get(_photo_url(volunteer)).headers["etag"]
+    headers = {"If-None-Match": etag}
+
+    _login_as(api_client, db_session, "nobody-etag", [])
+    assert api_client.get(_photo_url(volunteer), headers=headers).status_code == 403
+
+    api_client.app.dependency_overrides.pop(get_current_user)
+    assert api_client.get(_photo_url(volunteer), headers=headers).status_code == 401
+
+
+def test_photo_404_after_delete_with_old_etag(api_client) -> None:
+    volunteer = _make_volunteer(api_client)
+    _upload(api_client, volunteer["id"], "a.png", PNG, "image/png")
+    etag = api_client.get(_photo_url(volunteer)).headers["etag"]
+
+    assert api_client.delete(_photo_url(volunteer)).status_code == 200
+    assert api_client.delete(_photo_url(volunteer)).status_code == 200
+
+    response = api_client.get(_photo_url(volunteer), headers={"If-None-Match": etag})
+    assert response.status_code == 404
+
+
+def test_photo_etag_changes_after_reupload_and_hides_storage_key(
+    api_client, in_memory_storage
+) -> None:
+    volunteer = _make_volunteer(api_client)
+    _upload(api_client, volunteer["id"], "a.png", PNG, "image/png")
+    first = api_client.get(_photo_url(volunteer))
+    _upload(api_client, volunteer["id"], "a.png", PNG, "image/png")
+    second = api_client.get(_photo_url(volunteer))
+
+    assert first.headers["etag"] != second.headers["etag"]
+    for response in (first, second):
+        joined = " ".join(f"{k}={v}" for k, v in response.headers.items())
+        assert "volunteer_photos" not in joined
+        for key in in_memory_storage.objects:
+            assert key not in joined
+
+
+@pytest.mark.parametrize(
+    "header_for",
+    [
+        lambda etag: f'"a", {etag}',
+        lambda etag: f"W/{etag}",
+        lambda etag: "*",
+    ],
+)
+def test_if_none_match_accepts_list_weak_and_star(api_client, header_for) -> None:
+    volunteer = _make_volunteer(api_client)
+    _upload(api_client, volunteer["id"], "a.png", PNG, "image/png")
+    etag = api_client.get(_photo_url(volunteer)).headers["etag"]
+
+    response = api_client.get(
+        _photo_url(volunteer), headers={"If-None-Match": header_for(etag)}
+    )
+
+    assert response.status_code == 304
+
+
+@pytest.mark.parametrize("header", ["", "no-quotes"])
+def test_if_none_match_rejects_empty_or_unquoted_values(api_client, header) -> None:
+    volunteer = _make_volunteer(api_client)
+    _upload(api_client, volunteer["id"], "a.png", PNG, "image/png")
+
+    response = api_client.get(_photo_url(volunteer), headers={"If-None-Match": header})
+
+    assert response.status_code == 200

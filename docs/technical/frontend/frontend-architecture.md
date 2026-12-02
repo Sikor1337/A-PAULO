@@ -1,7 +1,7 @@
 ---
 id: frontend-architecture
 status: current
-last_reviewed: 2026-11-30
+last_reviewed: 2026-12-02
 type: reference
 scope: frontend/src
 ---
@@ -14,6 +14,17 @@ scope: frontend/src
 - Aplikacja używa jednej instancji `QueryClient` z
   `frontend/src/lib/queryClient.ts`.
 - Komponenty i store nie powinny tworzyć dodatkowych globalnych klientów.
+- Domyślny `staleTime` to 60 s (`DEFAULT_STALE_TIME_MS`): powrót na ekran w tym oknie nie wysyła
+  ponownego żądania, a mutacje odświeżają dane przez `invalidateQueries`. Mutacja zasobu musi
+  unieważnić także zasoby, których pola od niej zależą (np. zapis grupy lub podopiecznego unieważnia
+  też `volunteers`, bo `assigned_*` i `led_group` wynikają z grup i przypisań). Wyjątek od domyślnego
+  okna ustawia się per zapytanie.
+- Strony (poza `LoginPage`, `RegisterPage` i `DashboardPage`) są ładowane leniwie (`React.lazy`).
+  `components/RouteBoundary` owija je w `Suspense` w dwóch wariantach: `public` (ciemny, neutralny
+  ekran bez nawigacji — strony publiczne i `/recruitment-required`) oraz `app` (`PageShell` ze
+  statusem ładowania, tylko pod `ProtectedRoute` dla `regular`/`admin`). `vite.config.ts` wydziela
+  `react`, `router` i `query` do osobnych chunków; początkowy JS to suma plików linkowanych z
+  `dist/index.html`.
 
 ## Cykl sesji użytkownika
 
@@ -101,9 +112,14 @@ Decyzja i reguła doboru okna: [ADR-0007](../../decisions/adr/0007-uklad-ui-shel
 - `GroupsPage` ma wspólną kolejność kolumn w `features/groups/groupTableColumns.ts`: Podopieczny,
   Bieżące informacje, Wolontariusz, Informacje o wolontariuszu. Do API trafia `current_info` tylko dla
   zmienionych wierszy.
-- Lista podopiecznych sortuje po stronie frontendu (`features/beneficiaries/beneficiarySort.ts`):
-  domyślnie OBECNY na górze, potem ostatni wyraz nazwy; kolumna Nr sortuje liczbowo. Lista jest
-  pobierana z `limit=1000`, bo sortowanie wymaga pełnego zbioru.
+- Lista podopiecznych (`BeneficiariesPage`) jest stronicowana, sortowana i przeszukiwana po stronie
+  serwera (`GET /beneficiaries/page`, hook `useBeneficiaryPage`, stan tabeli w
+  `useServerTableControls`, wyszukiwanie z debounce 300 ms, strony po 50 w `Pagination`). Domyślnie
+  OBECNY na górze, potem nazwisko. Zmiana wyszukiwania, sortu lub filtra wraca na pierwszą stronę;
+  poprzednia strona zostaje widoczna do czasu załadowania następnej. „Eksport CSV” pobiera wszystkie
+  strony z tymi samymi filtrami (`beneficiaryService.getAllPages`). Pozostałe ekrany (Grupy) używają
+  pełnej listy `GET /beneficiaries?limit=1000`, a Pulpit liczby z `total`. `DataTable` pokazuje
+  komunikat błędu z przyciskiem ponowienia (`isError`, `onRetry`).
 - Okno „Historia” (`HistoryDialog` na `Modal`, treść w `HistoryPanel`) jest podzielone na pola (`features/audit`):
   `historyModel.ts` składa audyt i wpisy historii informacji w listę wersji na pole (audyt ma pierwszeństwo, gdy
   oba źródła opisują to samo pole), `historyLabels.ts` mapuje klucze na polskie etykiety i grupy, a

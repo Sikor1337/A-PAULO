@@ -4,7 +4,7 @@ title: Mapa wiedzy — punkt wejścia do dokumentacji
 status: current
 type: reference
 scope: docs/knowledge-map
-last_reviewed: 2026-12-01
+last_reviewed: 2026-12-02
 ---
 
 # Mapa wiedzy — A-PAULO
@@ -40,6 +40,7 @@ Pliki mają front-matter: `id`, `status` (`current` / `archived`), `type`, `scop
 | [audit](./technical/backend/04_audit_module.md) | `modules/audit` — append-only historia zmian |
 | [calendar](./technical/backend/05_calendar_module.md) | `modules/calendar` — wydarzenia, feed iCalendar |
 | [recruitment](./technical/backend/06_recruitment_module.md) | `modules/recruitment` — dostęp do ankiety, wdrożenie, zgłoszenia podopiecznych |
+| [strategia wydajności](./technical/performance-strategy.md) | pomiary przed/po, priorytetyzowane usprawnienia, backlog |
 
 ## Frontend (`frontend/src/`)
 

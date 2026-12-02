@@ -166,4 +166,30 @@ describe('DataTable mobile cards', () => {
     fireEvent.click(card);
     expect(onRowClick).toHaveBeenCalledTimes(1);
   });
+
+  it('test_data_table_error_state_retry', () => {
+    const onRetry = vi.fn();
+    render(
+      <DataTable
+        columns={columns}
+        rows={[]}
+        isLoading={false}
+        isError
+        onRetry={onRetry}
+        getRowKey={(row) => row.id}
+        toggleSort={vi.fn()}
+        sortIcon={() => ''}
+      />,
+    );
+    const alerts = screen.getAllByRole('alert');
+    expect(alerts[0]).toHaveTextContent('Nie udało się pobrać danych.');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Spróbuj ponownie' })[0]!);
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps showing rows and no error state without isError', () => {
+    renderTable();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getAllByText('Jan').length).toBeGreaterThan(0);
+  });
 });

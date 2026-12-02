@@ -39,6 +39,9 @@ Neon udostępnia Object Storage zgodny z S3 (path-style, podpisy SigV4, bucket p
 ## Konsekwencje
 - Neon Object Storage jest w wersji beta; to zaakceptowane ryzyko.
 - Brak obsługi `Range`, `ETag` i `Last-Modified` w odpowiedzi `/content` (strumień z backendu).
+  Wyjątek: zdjęcia wolontariuszy (`GET /volunteers/{id}/photo`) mają `Cache-Control: private, no-cache`,
+  `Vary: Authorization` i `ETag` z `photo_updated_at`; niezmienione zdjęcie daje `304` po autoryzacji
+  i bez otwierania obiektu. Plik nadal trafia do klienta wyłącznie przez backend.
 - Pobranie ZIP trzyma wątek i sesję DB do końca odpowiedzi; budowa archiwum ma budżet czasu
   (po przekroczeniu `503`), timeouty połączeń i ograniczoną pulę połączeń klienta.
 - Usunięcie załącznika odczytuje obiekt (kopia na wypadek błędu commitu) i przywraca go przy

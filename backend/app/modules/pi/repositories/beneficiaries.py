@@ -1,10 +1,11 @@
 """Beneficiary repository for PI domain."""
 
-from sqlalchemy import func
+from sqlalchemy import Select, case, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.infrastructure.sql.repository import SQLRepository
 from app.modules.pi.models.beneficiary import Beneficiary
+from app.modules.pi.models.enums import BeneficiaryStatus
 from app.modules.pi.models.group import BeneficiaryAssignment, Group
 from app.modules.pi.schemas.beneficiaries import (
     BeneficiaryCreateRequest,
@@ -49,6 +50,131 @@ class BeneficiaryRepository(SQLRepository):
             .first()
         )
         return (row[0], row[1]) if row else (None, None)
+
+    def group_labels(
+        self, group_ids: set[int]
+    ) -> dict[int, tuple[str | None, str | None]]:
+        """Return {group id: (name, color)} for the given groups in one query."""
+        if not group_ids:
+            return {}
+        rows = (
+            self.session.query(Group.id, Group.name, Group.color)
+            .filter(Group.id.in_(group_ids))
+            .all()
+        )
+        return {row[0]: (row[1], row[2]) for row in rows}
+
+    @staticmethod
+    def _page_filters(
+        *,
+        search: str | None,
+        status_matches: set[str],
+        group: int | None,
+        bo_enrolled: bool | None,
+        status: str | None,
+        exclude_status: str | None,
+    ) -> list:
+        conditions = []
+        if search:
+            matchers = [
+                Beneficiary.full_name.icontains(search, autoescape=True),
+                Beneficiary.address.icontains(search, autoescape=True),
+                Beneficiary.phone.icontains(search, autoescape=True),
+            ]
+            if status_matches:
+                matchers.append(Beneficiary.status.in_(status_matches))
+            conditions.append(or_(*matchers))
+        if group is not None:
+            conditions.append(Beneficiary.group_id == group)
+        if bo_enrolled is not None:
+            conditions.append(Beneficiary.bo_enrolled == bo_enrolled)
+        if status:
+            conditions.append(Beneficiary.status == status)
+        if exclude_status:
+            conditions.append(Beneficiary.status != exclude_status)
+        return conditions
+
+    @staticmethod
+    def _page_order(sort_by: str, sort_dir: str) -> tuple[list, bool]:
+        """Return (order-by expressions, needs join with groups)."""
+        descending = sort_dir == "desc"
+
+        def direction(expression):
+            return expression.desc() if descending else expression.asc()
+
+        if sort_by == "status":
+            present_first = case(
+                (Beneficiary.status == BeneficiaryStatus.OBECNY.value, 0), else_=1
+            )
+            surname = func.lower(
+                func.regexp_replace(Beneficiary.full_name, r"^.*\s", "")
+            )
+            keys = [present_first, surname, func.lower(Beneficiary.full_name)]
+            return [direction(key) for key in keys] + [direction(Beneficiary.id)], False
+        if sort_by == "group_name":
+            order = [direction(Group.name).nulls_last(), direction(Beneficiary.id)]
+            return order, True
+        column = getattr(Beneficiary, sort_by)
+        return [direction(column), direction(Beneficiary.id)], False
+
+    def list_page(
+        self,
+        *,
+        skip: int,
+        limit: int,
+        search: str | None,
+        status_matches: set[str],
+        group: int | None,
+        bo_enrolled: bool | None,
+        status: str | None,
+        exclude_status: str | None,
+        sort_by: str,
+        sort_dir: str,
+    ) -> list[Beneficiary]:
+        """Return one sorted page of beneficiaries matching the filters."""
+        order, needs_group_join = self._page_order(sort_by, sort_dir)
+        statement: Select = select(Beneficiary)
+        if needs_group_join:
+            statement = statement.outerjoin(Group, Group.id == Beneficiary.group_id)
+        statement = (
+            statement.where(
+                *self._page_filters(
+                    search=search,
+                    status_matches=status_matches,
+                    group=group,
+                    bo_enrolled=bo_enrolled,
+                    status=status,
+                    exclude_status=exclude_status,
+                )
+            )
+            .order_by(*order)
+            .offset(skip)
+            .limit(limit)
+        )
+        return list(self.session.scalars(statement).all())
+
+    def count_page(
+        self,
+        *,
+        search: str | None,
+        status_matches: set[str],
+        group: int | None,
+        bo_enrolled: bool | None,
+        status: str | None,
+        exclude_status: str | None,
+    ) -> int:
+        """Count beneficiaries matching the same filters as `list_page`."""
+        statement = select(func.count(Beneficiary.id)).where(
+            *self._page_filters(
+                search=search,
+                status_matches=status_matches,
+                group=group,
+                bo_enrolled=bo_enrolled,
+                status=status,
+                exclude_status=exclude_status,
+            )
+        )
+        return self.session.scalar(statement) or 0
 
     def list_all(
         self,

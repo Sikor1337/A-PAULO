@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter, createRoutesFromElements, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildRoutes } from './routes';
@@ -39,14 +39,15 @@ describe('App routes', () => {
     permissions = ['CAN_VIEW_EVENTS'];
   });
 
-  it('test_events_redirect_to_calendar_requires_view_events_permission', () => {
+  it('test_events_redirect_to_calendar_requires_view_events_permission', async () => {
     renderAt('/events');
-    expect(screen.getByText('Kalendarz:/calendar')).toBeInTheDocument();
+    expect(await screen.findByText('Kalendarz:/calendar')).toBeInTheDocument();
   });
 
-  it('denies the redirect without CAN_VIEW_EVENTS', () => {
+  it('denies the redirect without CAN_VIEW_EVENTS', async () => {
     permissions = ['CAN_VIEW_VOLUNTEERS'];
     renderAt('/events');
+    expect(await screen.findByText('Brak dostępu')).toBeInTheDocument();
     expect(screen.queryByText(/^Kalendarz:/)).toBeNull();
   });
 
@@ -56,18 +57,22 @@ describe('App routes', () => {
     expect(screen.getByText('Strona logowania')).toBeInTheDocument();
   });
 
-  it('test_pap_calendar_redirects_to_calendar', () => {
+  it('test_pap_calendar_redirects_to_calendar', async () => {
     renderAt('/pap-calendar');
-    expect(screen.getByText('Kalendarz:/calendar')).toBeInTheDocument();
+    expect(await screen.findByText('Kalendarz:/calendar')).toBeInTheDocument();
   });
 
-  it('test_view_only_user_cannot_open_calendar_event_form', () => {
+  it('test_view_only_user_cannot_open_calendar_event_form', async () => {
     renderAt('/calendar/events/new');
+    expect(await screen.findByText('Brak dostępu')).toBeInTheDocument();
     expect(screen.queryByText(/Formularz wydarzenia/)).toBeNull();
+    cleanup();
     renderAt('/calendar/events/3/edit');
+    expect(await screen.findByText('Brak dostępu')).toBeInTheDocument();
     expect(screen.queryByText(/Formularz wydarzenia/)).toBeNull();
+    cleanup();
     renderAt('/calendar');
-    expect(screen.getAllByText('Kalendarz:/calendar').length).toBeGreaterThan(0);
+    expect(await screen.findByText('Kalendarz:/calendar')).toBeInTheDocument();
   });
 
   it('does not render a tasks page at /tasks', () => {
@@ -83,9 +88,11 @@ describe('App routes', () => {
     expect(screen.getByText('Strona logowania')).toBeInTheDocument();
   });
 
-  it('lets managers open the event form', () => {
+  it('lets managers open the event form', async () => {
     permissions = ['CAN_VIEW_EVENTS', 'CAN_MANAGE_EVENTS'];
     renderAt('/calendar/events/3/edit');
-    expect(screen.getByText('Formularz wydarzenia:/calendar/events/3/edit')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Formularz wydarzenia:/calendar/events/3/edit'),
+    ).toBeInTheDocument();
   });
 });

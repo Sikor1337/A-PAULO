@@ -1,6 +1,7 @@
 """Beneficiary schemas for PI domain."""
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -59,3 +60,28 @@ class BeneficiaryResponse(BaseModel):
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)
+
+
+class BeneficiaryPageQuery(BaseModel):
+    """Query parameters of the paginated beneficiary list."""
+
+    skip: int = Field(0, ge=0)
+    limit: int = Field(50, ge=1, le=1000)
+    search: str | None = Field(None, max_length=100)
+    group: int | None = Field(None, ge=1)
+    bo_enrolled: bool | None = None
+    status: BeneficiaryStatus | None = None
+    exclude_status: BeneficiaryStatus | None = None
+    sort_by: Literal[
+        "status", "full_name", "address", "phone", "group_name", "bo_enrolled", "id"
+    ] = "status"
+    sort_dir: Literal["asc", "desc"] = "asc"
+
+
+class BeneficiaryPageResponse(BaseModel):
+    """One page of beneficiaries with the total number of matching rows."""
+
+    items: list[BeneficiaryResponse]
+    total: int
+    skip: int
+    limit: int

@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
+from app.core.compression import JsonGZipMiddleware
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.infrastructure.sql import models_registry  # noqa: F401 - Register all models
@@ -44,6 +45,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.add_middleware(JsonGZipMiddleware, minimum_size=1024)
 
 register_error_handlers(app)
 install_calendar_access_log_filter()

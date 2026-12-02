@@ -17,7 +17,14 @@ export type {
   VolunteerFunctionInput,
 } from './volunteer';
 export type { ImportEntity, ImportReport, ImportRowIssue } from './imports';
-export type { Beneficiary, BeneficiaryStatus, BeneficiaryInput, InfoHistoryEntry } from './beneficiary';
+export type {
+  Beneficiary,
+  BeneficiaryInput,
+  BeneficiaryPage,
+  BeneficiaryPageParams,
+  BeneficiaryStatus,
+  InfoHistoryEntry,
+} from './beneficiary';
 export type {
   DepartmentDetail,
   DepartmentInput,

@@ -29,7 +29,7 @@ export function buildBeneficiaryColumns({ onEdit, onDelete, canManage }: Handler
       header: 'Adres',
       widthClass: 'w-[26%]',
       sortKey: 'address',
-      cellClassName: 'text-gray-500',
+      cellClassName: 'text-gray-600',
       render: (b) => b.address || '—',
     },
     {
@@ -38,7 +38,7 @@ export function buildBeneficiaryColumns({ onEdit, onDelete, canManage }: Handler
       header: 'Tel',
       widthClass: 'w-[16%]',
       sortKey: 'phone',
-      cellClassName: 'text-gray-500',
+      cellClassName: 'text-gray-600',
       render: (b) => b.phone || '—',
     },
     {
@@ -58,7 +58,7 @@ export function buildBeneficiaryColumns({ onEdit, onDelete, canManage }: Handler
       align: 'center',
       sortKey: 'bo_enrolled',
       cellClassName: 'text-xs font-bold',
-      render: (b) => <span className={b.bo_enrolled ? 'text-green-600' : 'text-slate-600'}>{b.bo_enrolled ? 'TAK' : 'NIE'}</span>,
+      render: (b) => <span className={b.bo_enrolled ? 'text-green-700' : 'text-slate-600'}>{b.bo_enrolled ? 'TAK' : 'NIE'}</span>,
     },
     {
       id: 'status',

@@ -4,7 +4,7 @@ import PageShell from '@/components/layout/PageShell';
 import { NavIcon } from '@/components/icons/NavIcons';
 import type { NavIconName } from '@/components/icons/NavIcons';
 import { useAuthStore } from '../stores/authStore';
-import { useBeneficiaryList } from '@/hooks/useBeneficiaries';
+import { useBeneficiaryCount } from '@/hooks/useBeneficiaries';
 import { useVolunteerList } from '@/hooks/useVolunteers';
 import { useGroupList } from '@/hooks/useGroups';
 
@@ -34,7 +34,7 @@ const StatTile = ({ to, label, value, icon, accent }: StatTileProps) => (
 const DashboardPage = () => {
   const { user } = useAuthStore();
 
-  const { data: beneficiaries } = useBeneficiaryList();
+  const { data: beneficiaryCount } = useBeneficiaryCount();
   const { data: volunteers } = useVolunteerList();
   const { data: groups } = useGroupList();
 
@@ -45,7 +45,7 @@ const DashboardPage = () => {
       <PageHeader title="Pulpit" description={`Witaj ponownie, ${name ?? ''}`} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <StatTile to="/beneficiaries" label="Podopieczni" value={beneficiaries?.length ?? 0} icon="heart" accent="bg-indigo-50 text-indigo-700" />
+        <StatTile to="/beneficiaries" label="Podopieczni" value={beneficiaryCount ?? 0} icon="heart" accent="bg-indigo-50 text-indigo-700" />
         <StatTile to="/volunteers" label="Wolontariusze" value={volunteers?.length ?? 0} icon="users" accent="bg-violet-50 text-violet-700" />
         <StatTile to="/groups" label="Grupy" value={groups?.length ?? 0} icon="group" accent="bg-emerald-50 text-emerald-700" />
       </div>

@@ -5,14 +5,35 @@ from app.core.errors import NotFoundError
 from app.modules.core_data.models import User
 from app.modules.pi.audit_state import beneficiary_audit_state
 from app.modules.pi.models.beneficiary import Beneficiary
+from app.modules.pi.models.enums import BeneficiaryStatus
 from app.modules.pi.models.history import INFO_FIELD_CURRENT_INFO, InfoHistoryEntry
 from app.modules.pi.repositories.beneficiaries import BeneficiaryRepository
 from app.modules.pi.repositories.history import InfoHistoryRepository
 from app.modules.pi.schemas.beneficiaries import (
     BeneficiaryCreateRequest,
+    BeneficiaryPageQuery,
     BeneficiaryUpdateRequest,
 )
 from app.modules.pi.services.info_history import record_previous_value
+
+_STATUS_LABELS = {
+    BeneficiaryStatus.OBECNY: "Obecny",
+    BeneficiaryStatus.ZMARLY: "Zmarły",
+    BeneficiaryStatus.BYLY: "Były",
+    BeneficiaryStatus.DPS_ZOL: "DPS/ZOL",
+}
+
+
+def _matching_statuses(term: str | None) -> set[str]:
+    """Status values whose raw value or label contains the search term."""
+    if not term:
+        return set()
+    needle = term.casefold()
+    return {
+        status.value
+        for status, label in _STATUS_LABELS.items()
+        if needle in status.value.casefold() or needle in label.casefold()
+    }
 
 
 class BeneficiaryService:
@@ -58,6 +79,17 @@ class BeneficiaryService:
             beneficiary.group_color = None
         return beneficiary
 
+    def _enrich_many(self, beneficiaries: list[Beneficiary]) -> list[Beneficiary]:
+        """Enrich beneficiaries with group labels using a single group query."""
+        labels = self.repo.group_labels(
+            {b.group_id for b in beneficiaries if b.group_id}
+        )
+        for beneficiary in beneficiaries:
+            name, color = labels.get(beneficiary.group_id, (None, None))
+            beneficiary.group_name = name
+            beneficiary.group_color = color
+        return beneficiaries
+
     def _ensure_group_exists(self, group_id: int | None) -> None:
         if group_id is not None and not self.repo.group_exists(group_id):
             raise NotFoundError(f"Group with ID {group_id} not found")
@@ -68,6 +100,31 @@ class BeneficiaryService:
         """List previous current_info values, newest first."""
         self.get_beneficiary_by_id(beneficiary_id)
         return self.history.list_for_beneficiary(beneficiary_id, limit, offset)
+
+    def list_beneficiaries_page(
+        self, query: BeneficiaryPageQuery
+    ) -> tuple[list[Beneficiary], int]:
+        """Return one page of beneficiaries and the total number of matches."""
+        search = query.search.strip() if query.search else None
+        filters = {
+            "search": search or None,
+            "status_matches": _matching_statuses(search),
+            "group": query.group,
+            "bo_enrolled": query.bo_enrolled,
+            "status": query.status.value if query.status else None,
+            "exclude_status": (
+                query.exclude_status.value if query.exclude_status else None
+            ),
+        }
+        items = self.repo.list_page(
+            skip=query.skip,
+            limit=query.limit,
+            sort_by=query.sort_by,
+            sort_dir=query.sort_dir,
+            **filters,
+        )
+        total = self.repo.count_page(**filters)
+        return self._enrich_many(items), total
 
     def get_beneficiary_by_id(self, beneficiary_id: int) -> Beneficiary:
         """Get beneficiary by ID or raise NotFoundError."""
@@ -96,8 +153,7 @@ class BeneficiaryService:
             full_name=full_name, status=status, bo_enrolled=bo_enrolled
         )
 
-        # Enrich each beneficiary with computed fields
-        beneficiaries = [self._enrich_beneficiary(b) for b in beneficiaries]
+        beneficiaries = self._enrich_many(list(beneficiaries))
         return beneficiaries, count
 
     def prepare_beneficiary(

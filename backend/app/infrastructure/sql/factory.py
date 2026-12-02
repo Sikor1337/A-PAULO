@@ -8,6 +8,13 @@ from app.modules.audit.exceptions import MissingAuditRecordError
 
 logger = logging.getLogger(__name__)
 
+# Explicit pool sizing for sync endpoints (Starlette runs them on up to 40 threads);
+# recycle below typical idle-connection limits of managed Postgres poolers.
+POOL_SIZE = 10
+POOL_MAX_OVERFLOW = 10
+POOL_RECYCLE_SECONDS = 1800
+POOL_TIMEOUT_SECONDS = 30
+
 
 class AuditAwareSession(Session):
     """Block commits unless an audit event exists or skipping is explicit."""
@@ -63,10 +70,21 @@ class SQLConnectionFactory:
         connect_args = (
             {"check_same_thread": False} if database_url.startswith("sqlite") else {}
         )
+        pool_options: dict[str, int] = (
+            {}
+            if database_url.startswith("sqlite")
+            else {
+                "pool_size": POOL_SIZE,
+                "max_overflow": POOL_MAX_OVERFLOW,
+                "pool_recycle": POOL_RECYCLE_SECONDS,
+                "pool_timeout": POOL_TIMEOUT_SECONDS,
+            }
+        )
         engine = create_engine(
             database_url,
             pool_pre_ping=True,
             connect_args=connect_args,
+            **pool_options,
         )
 
         if engine.dialect.name == "postgresql" and target_schema:

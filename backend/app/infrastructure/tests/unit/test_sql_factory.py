@@ -63,6 +63,35 @@ class TestSQLConnectionFactory:
 
         assert mock_create_engine.call_args[1]["pool_pre_ping"] is True
 
+    @patch("app.infrastructure.sql.factory.create_engine")
+    def test_pool_options_applied_for_postgres(self, mock_create_engine):
+        """Non-SQLite engines get explicit pool sizing and recycling."""
+        mock_create_engine.return_value = MagicMock()
+
+        factory = SQLConnectionFactory()
+        factory.get_or_create_engine(POSTGRES_URL)
+        factory.get_or_create_engine(POSTGRES_URL)
+
+        mock_create_engine.assert_called_once()
+        kwargs = mock_create_engine.call_args[1]
+        assert kwargs["pool_size"] == 10
+        assert kwargs["max_overflow"] == 10
+        assert kwargs["pool_recycle"] == 1800
+        assert kwargs["pool_timeout"] == 30
+        assert kwargs["pool_pre_ping"] is True
+
+    @patch("app.infrastructure.sql.factory.create_engine")
+    def test_pool_options_not_applied_for_sqlite(self, mock_create_engine):
+        """SQLite keeps its default pool; in-memory SQLite rejects max_overflow."""
+        mock_create_engine.return_value = MagicMock()
+
+        SQLConnectionFactory().get_or_create_engine(SQLITE_URL)
+
+        kwargs = mock_create_engine.call_args[1]
+        for name in ("pool_size", "max_overflow", "pool_recycle", "pool_timeout"):
+            assert name not in kwargs
+        assert kwargs["connect_args"] == {"check_same_thread": False}
+
     @patch("app.infrastructure.sql.factory.event.listen")
     @patch("app.infrastructure.sql.factory.create_engine")
     def test_postgres_schema_is_selected_for_every_transaction(

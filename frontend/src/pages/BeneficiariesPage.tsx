@@ -1,21 +1,26 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import PageHeader, { PageActions } from '@/components/layout/PageHeader';
 import PageShell from '@/components/layout/PageShell';
 import DataTable from '@/components/ui/DataTable';
 import FilterBar from '@/components/ui/FilterBar';
-import { useBeneficiaries } from '@/hooks/useBeneficiaries';
+import Pagination from '@/components/ui/Pagination';
+import { useBeneficiaries, useBeneficiaryPage } from '@/hooks/useBeneficiaries';
 import { useGroupList } from '@/hooks/useGroups';
 import { useColumnVisibility } from '@/hooks/useColumnVisibility';
-import { useTableControls } from '@/hooks/useTableControls';
+import { useServerTableControls } from '@/hooks/useServerTableControls';
 import { useHasPermission } from '@/hooks/usePermissions';
 import { useUrlFilters } from '@/hooks/useUrlFilters';
-import { compareById, compareByStatusThenName } from '@/features/beneficiaries/beneficiarySort';
 import { buildBeneficiaryColumns } from '@/features/beneficiaries/beneficiaryColumns';
 import BeneficiaryDrawer from '@/features/beneficiaries/BeneficiaryDrawer';
 import BeneficiaryFormPanel from '@/features/beneficiaries/BeneficiaryFormPanel';
 import CsvImportModal from '@/features/imports/CsvImportModal';
+import { appDialog } from '@/lib/appDialog';
 import { exportRowsToCsv } from '@/lib/csv';
-import type { Beneficiary } from '@/types';
+import { parseApiError } from '@/lib/errors';
+import { beneficiaryService } from '@/services/beneficiaryService';
+import type { Beneficiary, BeneficiaryPageParams } from '@/types';
+
+const PAGE_SIZE = 50;
 
 const FILTER_DEFAULTS = { group: '', bo: '', status: 'wszyscy' };
 const FILTER_OPTIONS = {
@@ -28,6 +33,14 @@ const STATUS_SEGMENTS = [
   { value: 'obecni', label: 'Obecni' },
   { value: 'pozostali', label: 'Pozostali' },
 ];
+
+/** Maps the URL filters onto the server-side query parameters. */
+const filterParams = (filters: typeof FILTER_DEFAULTS) => ({
+  group: filters.group !== '' ? Number(filters.group) : undefined,
+  bo_enrolled: filters.bo === '' ? undefined : filters.bo === 'yes',
+  status: filters.status === 'obecni' ? ('OBECNY' as const) : undefined,
+  exclude_status: filters.status === 'pozostali' ? ('OBECNY' as const) : undefined,
+});
 
 const BeneficiariesPage: React.FC = () => {
   const { hasPermission: canManage } = useHasPermission('CAN_MANAGE_BENEFICIARIES');
@@ -42,32 +55,33 @@ const BeneficiariesPage: React.FC = () => {
     setIsAdding(false);
   };
   // After a successful save the details drawer closes too; cancelling the form still returns to it.
-  const { data, isLoading, save, remove } = useBeneficiaries({
+  // Rows come from the paged query below; this hook only provides the save/delete mutations.
+  const { save, remove } = useBeneficiaries({
+    enabled: false,
     onSaved: () => {
       closeForm();
       setDetailsId(null);
     },
   });
   const { data: groups } = useGroupList();
-  const details = data?.find((b) => b.id === detailsId) ?? null;
 
-  const { search, setSearch, toggleSort, sortIcon, rows } = useTableControls(data, {
-    searchFields: ['full_name', 'address', 'phone', 'status'],
-    initialSort: 'status',
-    comparators: {
-      status: compareByStatusThenName,
-      id: compareById,
-      bo_enrolled: (a, b) => (a.bo_enrolled ? 1 : 0) - (b.bo_enrolled ? 1 : 0),
-    },
-    filterPredicate: (b) => {
-      if (filters.group !== '' && b.group !== Number(filters.group)) return false;
-      if (filters.bo === 'yes' && b.bo_enrolled !== true) return false;
-      if (filters.bo === 'no' && b.bo_enrolled) return false;
-      if (filters.status === 'obecni' && b.status !== 'OBECNY') return false;
-      if (filters.status === 'pozostali' && b.status === 'OBECNY') return false;
-      return true;
-    },
+  const { skip, search, debouncedSearch, sortBy, sortDir, setSearch, toggleSort, sortIcon, setSkip, resetPage } =
+    useServerTableControls({ initialSort: 'status', pageSize: PAGE_SIZE });
+  useEffect(resetPage, [filters.group, filters.bo, filters.status]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const queryFilters = {
+    search: debouncedSearch.trim() || undefined,
+    ...filterParams(filters),
+    sort_by: sortBy,
+    sort_dir: sortDir,
+  } satisfies Omit<BeneficiaryPageParams, 'skip' | 'limit'>;
+  const { data: page, isLoading, isError, refetch } = useBeneficiaryPage({
+    ...queryFilters,
+    skip,
+    limit: PAGE_SIZE,
   });
+  const rows = page?.items ?? [];
+  const details = rows.find((b) => b.id === detailsId) ?? null;
 
   const allColumns = buildBeneficiaryColumns({
     onEdit: setEditing,
@@ -76,7 +90,19 @@ const BeneficiariesPage: React.FC = () => {
   });
   const { visibleColumns: columns, options: columnOptions, toggle: toggleColumn } = useColumnVisibility('beneficiaries', allColumns);
 
-  const exportBeneficiaries = () => {
+  const [isExporting, setIsExporting] = useState(false);
+  const exportBeneficiaries = async () => {
+    if (isExporting) return;
+    setIsExporting(true);
+    let exported: Beneficiary[];
+    try {
+      exported = await beneficiaryService.getAllPages(queryFilters);
+    } catch (error) {
+      appDialog.error(parseApiError(error));
+      return;
+    } finally {
+      setIsExporting(false);
+    }
     exportRowsToCsv(
       'podopieczni.csv',
       [
@@ -89,7 +115,7 @@ const BeneficiariesPage: React.FC = () => {
         { header: 'BO', value: (b) => (b.bo_enrolled ? 'TAK' : 'NIE') },
         { header: 'Status', value: (b) => b.status },
       ],
-      rows,
+      exported,
     );
   };
 
@@ -120,7 +146,7 @@ const BeneficiariesPage: React.FC = () => {
           <PageActions
             primaryAction={{ label: '+ Dodaj', onClick: () => setIsAdding(true) }}
             moreActions={[
-              { key: 'export', label: 'Eksport CSV', onSelect: exportBeneficiaries, hidden: !canManage },
+              { key: 'export', label: 'Eksport CSV', onSelect: exportBeneficiaries, hidden: !canManage, disabled: isExporting },
               { key: 'import', label: 'Import CSV', onSelect: () => setIsImporting(true), hidden: !canManage },
             ]}
           />
@@ -165,11 +191,14 @@ const BeneficiariesPage: React.FC = () => {
         columns={columns}
         rows={rows}
         isLoading={isLoading}
+        isError={isError}
+        onRetry={() => void refetch()}
         getRowKey={(b) => b.id}
         toggleSort={toggleSort}
         sortIcon={sortIcon}
         onRowClick={(b) => setDetailsId(b.id)}
       />
+      <Pagination skip={skip} limit={PAGE_SIZE} total={page?.total ?? 0} onChange={setSkip} />
 
       {/* The edit panel takes the drawer's place; cancelling returns to the details, saving closes both. */}
       {details && !editing && (

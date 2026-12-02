@@ -36,7 +36,26 @@ interface DataTableProps<T> {
   emptyText?: string;
   /** Makes whole rows (desktop) and cards (mobile) clickable and keyboard-operable. */
   onRowClick?: (row: T) => void;
+  /** Shows an error message (with a retry button when `onRetry` is set) instead of an empty list. */
+  isError?: boolean;
+  errorText?: string;
+  onRetry?: () => void;
 }
+
+const ErrorState = ({ text, onRetry }: { text: string; onRetry?: () => void }) => (
+  <div role="alert" className="flex flex-col items-center gap-3 text-sm font-medium text-red-700">
+    <p>{text}</p>
+    {onRetry && (
+      <button
+        type="button"
+        onClick={onRetry}
+        className="min-h-10 rounded-lg border border-red-300 bg-white px-4 text-sm font-medium text-red-700 hover:bg-red-50"
+      >
+        Spróbuj ponownie
+      </button>
+    )}
+  </div>
+);
 
 const headerLabel = <T,>(column: Column<T>) => {
   if (column.mobileLabel) return column.mobileLabel;
@@ -73,7 +92,11 @@ function DataTable<T>({
   sortIcon,
   emptyText = 'Brak wyników',
   onRowClick,
+  isError = false,
+  errorText = 'Nie udało się pobrać danych.',
+  onRetry,
 }: DataTableProps<T>) {
+  const showError = isError && rows.length === 0;
   const [tableRef, tableStyle] = useFillViewportHeight<HTMLDivElement>();
   const lastIndex = columns.length - 1;
   const mobileColumns = columns.filter((column) => !column.hideOnMobile);
@@ -104,6 +127,10 @@ function DataTable<T>({
         {isLoading ? (
           <div className="rounded-lg border border-gray-200 p-8 text-center text-sm font-medium text-slate-600">
             Ładowanie...
+          </div>
+        ) : showError ? (
+          <div className="rounded-lg border border-gray-200 p-8 text-center">
+            <ErrorState text={errorText} onRetry={onRetry} />
           </div>
         ) : rows.length === 0 ? (
           <div className="rounded-lg border border-gray-200 p-8 text-center text-sm font-medium text-slate-600">
@@ -201,6 +228,12 @@ function DataTable<T>({
               <tr>
                 <td colSpan={columns.length} className="p-10 text-center text-slate-600">
                   Ładowanie...
+                </td>
+              </tr>
+            ) : showError ? (
+              <tr>
+                <td colSpan={columns.length} className="p-10 text-center">
+                  <ErrorState text={errorText} onRetry={onRetry} />
                 </td>
               </tr>
             ) : rows.length === 0 ? (

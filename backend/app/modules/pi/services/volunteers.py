@@ -1,5 +1,6 @@
 """Volunteer service for PI domain."""
 
+import hashlib
 import logging
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
@@ -104,7 +105,7 @@ class VolunteerService:
         count = self.repo.count(full_name=full_name, email=email, status=status)
 
         # Enrich each volunteer with computed fields
-        volunteers = [self._enrich_volunteer(v) for v in volunteers]
+        volunteers = self.repo.enrich_many(list(volunteers))
         return volunteers, count
 
     def create_volunteer(
@@ -280,6 +281,16 @@ class VolunteerService:
             raise
         self._remove_photo_object(old_key)
         return volunteer
+
+    def photo_etag(self, volunteer_id: int) -> str:
+        """Return a strong ETag for the current photo without opening storage."""
+        volunteer = self.repo.get_by_id(volunteer_id)
+        if not volunteer:
+            raise NotFoundError(f"Volunteer with ID {volunteer_id} not found")
+        if volunteer.photo_key is None or volunteer.photo_updated_at is None:
+            raise NotFoundError(f"Volunteer with ID {volunteer_id} has no photo")
+        version = f"{volunteer.id}:{volunteer.photo_updated_at.isoformat()}"
+        return f'"{hashlib.sha256(version.encode()).hexdigest()[:32]}"'
 
     def open_photo(self, volunteer_id: int) -> tuple[str, StorageStream]:
         """Return the photo Content-Type and an open stream (caller closes it)."""
