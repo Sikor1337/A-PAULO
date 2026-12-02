@@ -89,18 +89,36 @@ const AccountMenu = ({ onAction, compact = false }: AccountMenuProps) => {
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
         title={compact ? displayName : undefined}
-        className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-white/10${compact ? ' lg:justify-center lg:px-0' : ''}`}
+        className={
+          compact
+            ? 'flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-white/10 lg:justify-center lg:px-0'
+            : 'flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-white/10'
+        }
       >
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-sm font-bold text-white">
           {initial}
         </span>
-        <span className={`min-w-0 flex-1 truncate text-sm font-medium text-slate-200${compact ? ' lg:hidden' : ''}`}>
+        <span
+          className={
+            compact
+              ? 'min-w-0 flex-1 truncate text-sm font-medium text-slate-200 lg:hidden'
+              : 'min-w-0 flex-1 truncate text-sm font-medium text-slate-200'
+          }
+        >
           {displayName}
         </span>
-        <NavIcon name="chevronDown" size={16} className={`shrink-0 rotate-180 text-slate-400${compact ? ' lg:hidden' : ''}`} />
+        <NavIcon
+          name="chevronDown"
+          size={16}
+          className={compact ? 'shrink-0 rotate-180 text-slate-400 lg:hidden' : 'shrink-0 rotate-180 text-slate-400'}
+        />
       </button>
       {open && (
-        <div role="menu" className={`absolute inset-x-0 bottom-full z-40 mb-1${compact ? ' lg:right-auto lg:w-48' : ''} rounded-lg border border-slate-200 bg-white py-1 shadow-lg`}>
+        <div role="menu" className={
+          compact
+            ? 'absolute inset-x-0 bottom-full z-40 mb-1 rounded-lg border border-slate-200 bg-white py-1 shadow-lg lg:right-auto lg:w-48'
+            : 'absolute inset-x-0 bottom-full z-40 mb-1 rounded-lg border border-slate-200 bg-white py-1 shadow-lg'
+        }>
           {visible.map((entry) => (
             <button
               key={entry.key}
