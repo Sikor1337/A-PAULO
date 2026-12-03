@@ -70,12 +70,41 @@ alembic upgrade head
 # Wgraj wymagane dane startowe (po każdej migracji/deploymentcie)
 python -m scripts.seed_required_data
 
+# (opcjonalnie, tylko środowiska demo/dev) Wgraj kompletne dane demonstracyjne
+python -m scripts.seed_sample_data
+
 # Utwórz nową migrację (jeśli edytujesz modele)
 alembic revision --autogenerate -m "Opis zmian"
 
 # Cofnij ostatnią migrację
 alembic downgrade -1
 ```
+
+#### Dane demonstracyjne
+
+`python -m scripts.seed_sample_data` ładuje do **pustej** bazy (sam wykona też
+`seed_required_data`) komplet danych pokazujących wszystkie funkcje aplikacji, w jednej
+transakcji. Przy bazie z danymi odmawia z czytelnym komunikatem. Treść danych jest w
+`scripts/sample_data_content.py`; logika ładowania w `scripts/seed_sample_data.py`.
+
+| Obszar | Co zawiera |
+|---|---|
+| Konta (hasło `DemoChangeMe123!`) | `demo.admin@example.com` (admin, bez profilu wolontariusza), `demo.coordinator@example.com` (staff, z profilem), `demo.viewer@example.com` (własna grupa tylko do odczytu), `demo.candidate@example.com` i `demo.onboarding{0,2,3,4}@example.com` (kandydaci) |
+| Wolontariusze | 13: statusy Nowy/Aktywny/Były, gotowość BRAK/GOTOWY/NIE_CHCE, funkcje ręczne (w tym nieaktywna) i wyliczane (Przewodnik, Lider Podopiecznego) |
+| Podopieczni i grupy | 12 podopiecznych we wszystkich 4 statusach, grupy A–D z kolorami i przewodnikami, wolontariusz główny + pomocnicy, jeden podopieczny bez grupy (ze zgłoszenia), historia zmian informacji |
+| Działy | 12 działów + 1 zarchiwizowany; narzędzia Zadania/Magazyn włączone w wybranych, członkowie ACTIVE i PENDING, magazyn z wypożyczeniami |
+| Zadania | 8 zadań we wszystkich statusach (w tym po terminie), z checklistami, osobami i wydarzeniem |
+| Kalendarz | wydarzenia: cykliczne, całodniowe, szkic, odwołane, tylko dla adminów, minione (daty liczone względem dnia ładowania) |
+| Rekrutacja wolontariuszy | każdy etap: SUBMITTED, ONBOARDING (0/4, 2/4, 3/4, 4/4), ACCEPTED, REJECTED, RETURNED |
+| Zgłoszenia podopiecznych | NEW, BENEFICIARY_CREATED, REJECTED, ARCHIVED |
+| Zgłoszenia błędów | NOWY, W_TRAKCIE, ROZWIĄZANY, ODRZUCONY |
+
+Karty BO (pliki PDF) są **opcjonalne**: `python -m scripts.seed_sample_data --with-bo-cards`
+wysyła przykładowe pliki do magazynu załączników (wymaga zmiennych `AWS_*`; bez nich
+skrypt kończy się komunikatem przed zapisem czegokolwiek), więc ekran Kart BO jest bez
+tej flagi pusty. Plików nie obejmuje transakcja bazy — ponowne uruchomienie dodaje tylko brakujące.
+`--recruitment-only` dodaje wyłącznie brakujące scenariusze wdrażania do istniejących danych.
+Nie ładujemy: zdjęć profilowych, tokenów kalendarza (osobisty sekret) i wpisów audytu.
 
 ### 5. Uruchomienie serwera
 
